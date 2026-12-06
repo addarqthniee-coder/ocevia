@@ -1,0 +1,2783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OCEVIA — JAKIM Halal & USM Lab-Verified Gamat Emas | Langkawi, Malaysia</title>
+  <meta name="description" content="OCEVIA (Ocevia Wellness Sdn. Bhd.) — Malaysian marine wellness and skincare brand from Langkawi, Kedah specializing in JAKIM Halal Certified and USM Lab-Verified Gamat Emas (Stichopus hermanni)." />
+
+  <!-- Google Fonts: Cormorant Garamond + Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ocean: {
+              deep: '#0B3B3C',
+              lagoon: '#14595B',
+              soft: '#1E6F72',
+              mist: '#E6F0EF',
+            },
+            sand: {
+              cream: '#F8F5F0',
+              shell: '#EFE9DF',
+              warm: '#E5DDD0',
+            },
+            gold: {
+              gamat: '#C59B43',
+              light: '#DFBE71',
+              pale: '#FBF5E6',
+            },
+            slateink: {
+              DEFAULT: '#1A2B2C',
+              muted: '#5A6D6E',
+            },
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="assets/css/styles.css" />
+
+  <!-- React 18, ReactDOM 18, Lucide Icons, Babel Standalone (jsDelivr CDN) -->
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.2/babel.min.js"></script>
+
+  <!-- OCEVIA Catalog & COA Data -->
+  <script src="assets/js/data.js"></script>
+</head>
+<body class="bg-sand-cream text-slateink selection:bg-ocean-deep selection:text-white">
+  <div id="root">
+    <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',sans-serif;color:#0B3B3C;padding:24px;text-align:center;">
+      <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:36px;font-weight:700;letter-spacing:0.18em;">OCEVIA</div>
+      <p id="ocevia-boot-msg" style="margin-top:10px;font-size:14px;color:#5A6D6E;">Loading Langkawi Marine Apothecary...</p>
+    </div>
+  </div>
+  <script>
+    window.addEventListener("error", function (e) {
+      var el = document.getElementById("ocevia-boot-msg");
+      if (el) {
+        el.style.color = "#b91c1c";
+        el.textContent = "Error loading storefront: " + (e.message || "Please check internet connection for CDN scripts.");
+      }
+    });
+  </script>
+
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect, useMemo, useContext, createContext } = React;
+    const DATA = window.OCEVIA_DATA;
+
+    // ==================== HELPER UTILITIES ====================
+    const formatRM = (amount) => `RM${Number(amount || 0).toFixed(2)}`;
+
+    const getSavingsPercent = (reg, sale) => {
+      if (!reg || reg <= sale) return 0;
+      return Math.round(((reg - sale) / reg) * 100);
+    };
+
+    // Pure React Lucide Icon Renderer (bulletproof across Lucide UMD formats)
+    function toCamelAttrs(attrs) {
+      if (!attrs || typeof attrs !== "object") return {};
+      const map = {
+        "stroke-width": "strokeWidth",
+        "stroke-linecap": "strokeLinecap",
+        "stroke-linejoin": "strokeLinejoin",
+        "fill-rule": "fillRule",
+        "clip-rule": "clipRule",
+      };
+      const out = {};
+      for (const k in attrs) {
+        if (k === "key") continue;
+        out[map[k] || k] = attrs[k];
+      }
+      return out;
+    }
+
+    function Icon({ name, className = "w-5 h-5", strokeWidth = 1.75 }) {
+      try {
+        const icons = window.lucide && window.lucide.icons ? window.lucide.icons : null;
+        const iconDef = icons ? icons[name] : null;
+        let nodes = null;
+        if (Array.isArray(iconDef)) {
+          if (iconDef[0] === "svg" && Array.isArray(iconDef[2])) {
+            nodes = iconDef[2];
+          } else if (Array.isArray(iconDef[0])) {
+            nodes = iconDef;
+          }
+        }
+        if (!nodes) {
+          return <span className={`inline-block ${className}`} aria-hidden="true" />;
+        }
+        return (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={className}
+            aria-hidden="true"
+          >
+            {nodes.map((entry, i) => {
+              if (!Array.isArray(entry) || typeof entry[0] !== "string") return null;
+              return React.createElement(entry[0], { ...toCamelAttrs(entry[1]), key: i });
+            })}
+          </svg>
+        );
+      } catch (err) {
+        return <span className={`inline-block ${className}`} aria-hidden="true" />;
+      }
+    }
+
+    class ErrorBoundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { hasError: false, message: "" };
+      }
+      static getDerivedStateFromError(error) {
+        return { hasError: true, message: error ? error.message : "Unexpected error" };
+      }
+      render() {
+        if (this.state.hasError) {
+          return (
+            <div className="min-h-screen flex items-center justify-center p-6 bg-sand-cream text-ocean-deep">
+              <div className="bg-white border border-sand-warm rounded-2xl p-6 max-w-md text-center shadow">
+                <h2 className="font-serif text-2xl font-bold">Something went wrong</h2>
+                <p className="text-xs text-red-700 mt-2">{this.state.message}</p>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="mt-4 px-5 py-2 rounded-full bg-ocean-deep text-white text-xs font-semibold"
+                >
+                  Reload Page
+                </button>
+              </div>
+            </div>
+          );
+        }
+        return this.props.children;
+      }
+    }
+
+    // ==================== STORE CONTEXT ====================
+    const StoreContext = createContext(null);
+
+    const STORAGE_KEYS = {
+      PRODUCTS: "ocevia_products_v1",
+      CART: "ocevia_cart_v1",
+      PROMO: "ocevia_promo_v1",
+      ORDERS: "ocevia_orders_v1",
+    };
+
+    function StoreProvider({ children }) {
+      // Routing / Page State (syncs with URL hash for deep linking)
+      const getInitialPage = () => {
+        const hash = window.location.hash.replace(/^#\/?/, "").toLowerCase();
+        if (["home", "shop", "about", "quality", "contact"].includes(hash)) {
+          return hash;
+        }
+        return "home";
+      };
+
+      const [page, setPage] = useState(getInitialPage);
+      const [selectedCategory, setSelectedCategory] = useState("All");
+      const [selectedCollection, setSelectedCollection] = useState(null);
+
+      // Products catalog
+      const products = DATA.initialProducts;
+
+      // Cart (persisted in localStorage)
+      const [cart, setCart] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.CART);
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+          return [];
+        }
+      });
+
+      const [promoApplied, setPromoApplied] = useState(() => {
+        return localStorage.getItem(STORAGE_KEYS.PROMO) === DATA.brand.promoCode;
+      });
+
+      const [orders, setOrders] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.ORDERS);
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+          return [];
+        }
+      });
+
+      // Global UI Modals & Drawers
+      const [isCartOpen, setIsCartOpen] = useState(false);
+      const [isSearchOpen, setIsSearchOpen] = useState(false);
+      const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+      const [activeProduct, setActiveProduct] = useState(null);
+      const [activeCoaBatch, setActiveCoaBatch] = useState(null);
+      const [legalModal, setLegalModal] = useState(null); // 'privacy' | 'terms' | 'quality' | null
+      const [toast, setToast] = useState(null);
+
+      // Persist changes to localStorage
+      useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart)); } catch (e) {}
+      }, [cart]);
+
+      useEffect(() => {
+        try {
+          if (promoApplied) localStorage.setItem(STORAGE_KEYS.PROMO, DATA.brand.promoCode);
+          else localStorage.removeItem(STORAGE_KEYS.PROMO);
+        } catch (e) {}
+      }, [promoApplied]);
+
+      useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders)); } catch (e) {}
+      }, [orders]);
+
+      // Hash listener
+      useEffect(() => {
+        const onHashChange = () => {
+          const h = window.location.hash.replace(/^#\/?/, "").toLowerCase();
+          if (["home", "shop", "about", "quality", "contact"].includes(h)) {
+            setPage(h);
+          }
+        };
+        window.addEventListener("hashchange", onHashChange);
+        return () => window.removeEventListener("hashchange", onHashChange);
+      }, []);
+
+      const showToast = (message, type = "success") => {
+        setToast({ message, type, id: Date.now() });
+        setTimeout(() => {
+          setToast((curr) => (curr && curr.message === message ? null : curr));
+        }, 3200);
+      };
+
+      const navigate = (targetPage, options = {}) => {
+        setPage(targetPage);
+        window.location.hash = targetPage === "home" ? "" : `/${targetPage}`;
+        if (options.category !== undefined) {
+          setSelectedCategory(options.category);
+          setSelectedCollection(null);
+        }
+        if (options.collection !== undefined) {
+          setSelectedCollection(options.collection);
+          if (options.category === undefined) setSelectedCategory("All");
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      // Cart Actions
+      const addToCart = (product, quantity = 1) => {
+        if (!product.inStock) {
+          showToast(`${product.name} is currently out of stock.`, "error");
+          return;
+        }
+        setCart((prev) => {
+          const existing = prev.find((item) => item.id === product.id);
+          if (existing) {
+            return prev.map((item) =>
+              item.id === product.id ? { ...item, qty: item.qty + quantity } : item
+            );
+          }
+          return [...prev, { id: product.id, qty: quantity }];
+        });
+        showToast(`Added ${product.name} to your cart`);
+        setIsCartOpen(true);
+      };
+
+      const updateCartQty = (productId, delta) => {
+        setCart((prev) =>
+          prev
+            .map((item) =>
+              item.id === productId ? { ...item, qty: item.qty + delta } : item
+            )
+            .filter((item) => item.qty > 0)
+        );
+      };
+
+      const removeFromCart = (productId) => {
+        setCart((prev) => prev.filter((item) => item.id !== productId));
+      };
+
+      const clearCart = () => {
+        setCart([]);
+        setPromoApplied(false);
+      };
+
+      // Hydrate cart items with live product prices/details
+      const cartItems = useMemo(() => {
+        return cart
+          .map((item) => {
+            const prod = products.find((p) => p.id === item.id);
+            return prod ? { ...prod, qty: item.qty } : null;
+          })
+          .filter(Boolean);
+      }, [cart, products]);
+
+      const cartCount = useMemo(
+        () => cartItems.reduce((sum, item) => sum + item.qty, 0),
+        [cartItems]
+      );
+
+      const cartSubtotal = useMemo(
+        () => cartItems.reduce((sum, item) => sum + item.salePrice * item.qty, 0),
+        [cartItems]
+      );
+
+      const discountAmount = promoApplied ? cartSubtotal * DATA.brand.promoDiscountRate : 0;
+      const discountedSubtotal = Math.max(0, cartSubtotal - discountAmount);
+      const shippingCost =
+        cartItems.length === 0
+          ? 0
+          : discountedSubtotal >= DATA.brand.freeShippingThreshold
+          ? 0
+          : 10.0;
+      const cartTotal = discountedSubtotal + shippingCost;
+      const remainingForFreeShipping = Math.max(
+        0,
+        DATA.brand.freeShippingThreshold - discountedSubtotal
+      );
+
+      const placeOrder = (orderDetails) => {
+        const orderRecord = {
+          id: "OCV-" + Math.floor(100000 + Math.random() * 900000),
+          date: new Date().toLocaleDateString("en-MY", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          }),
+          items: cartItems,
+          subtotal: cartSubtotal,
+          discount: discountAmount,
+          shipping: shippingCost,
+          total: cartTotal,
+          ...orderDetails,
+        };
+        setOrders((prev) => [orderRecord, ...prev]);
+        clearCart();
+        return orderRecord;
+      };
+
+      const openCoa = (batchId = "OCV-2026-B041") => {
+        setActiveCoaBatch(batchId);
+      };
+
+      const value = {
+        page,
+        navigate,
+        selectedCategory,
+        setSelectedCategory,
+        selectedCollection,
+        setSelectedCollection,
+        products,
+        cartItems,
+        cartCount,
+        cartSubtotal,
+        discountAmount,
+        discountedSubtotal,
+        shippingCost,
+        cartTotal,
+        remainingForFreeShipping,
+        promoApplied,
+        setPromoApplied,
+        addToCart,
+        updateCartQty,
+        removeFromCart,
+        clearCart,
+        placeOrder,
+        orders,
+        isCartOpen,
+        setIsCartOpen,
+        isSearchOpen,
+        setIsSearchOpen,
+        isCheckoutOpen,
+        setIsCheckoutOpen,
+        activeProduct,
+        setActiveProduct,
+        activeCoaBatch,
+        setActiveCoaBatch,
+        openCoa,
+        legalModal,
+        setLegalModal,
+        toast,
+        showToast,
+      };
+
+      return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+    }
+
+    const useStore = () => useContext(StoreContext);
+
+    // ==================== GLOBAL HEADER & ANNOUNCEMENT BAR ====================
+    function Header() {
+      const {
+        page,
+        navigate,
+        cartCount,
+        setIsCartOpen,
+        setIsSearchOpen,
+      } = useStore();
+
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+      const navLinks = [
+        { id: "home", label: "Home" },
+        { id: "shop", label: "Shop" },
+        { id: "about", label: "About Us" },
+        { id: "quality", label: "Our Quality" },
+        { id: "contact", label: "Contact" },
+      ];
+
+      return (
+        <header className="sticky top-0 z-40 shadow-sm">
+          {/* Top Announcement Bar */}
+          <div className="bg-ocean-deep text-sand-cream text-xs sm:text-[13px] py-2.5 px-4 text-center tracking-wide border-b border-white/10">
+            <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 text-gold-light font-medium">
+                <Icon name="ShieldCheck" className="w-3.5 h-3.5" />
+                JAKIM Halal Certified &amp; USM Lab-Verified Gamat Emas
+              </span>
+              <span className="opacity-50 hidden sm:inline">•</span>
+              <span className="font-medium">Free Shipping on Orders Over RM100</span>
+            </div>
+          </div>
+
+          {/* Main Header */}
+          <div className="bg-white/95 backdrop-blur-md border-b border-sand-warm">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3.5 flex items-center justify-between gap-4">
+              {/* Mobile Menu Button */}
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="lg:hidden p-2 rounded-lg text-ocean-deep hover:bg-sand-shell transition"
+                aria-label="Toggle Menu"
+              >
+                <Icon name={mobileMenuOpen ? "X" : "Menu"} className="w-6 h-6" />
+              </button>
+
+              {/* Brand Logo */}
+              <button
+                onClick={() => navigate("home")}
+                className="flex items-center gap-2.5 text-left group"
+              >
+                <div className="w-9 h-9 rounded-full bg-ocean-deep flex items-center justify-center text-gold-light shadow-sm group-hover:bg-ocean-lagoon transition">
+                  <Icon name="Waves" className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="font-serif text-2xl sm:text-[26px] font-bold tracking-[0.16em] text-ocean-deep block leading-none">
+                    OCEVIA
+                  </span>
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-slateink-muted hidden sm:block mt-0.5">
+                    Langkawi • Gamat Emas
+                  </span>
+                </div>
+              </button>
+
+              {/* Desktop Navigation */}
+              <nav className="hidden lg:flex items-center gap-7">
+                {navLinks.map((link) => {
+                  const active = page === link.id;
+                  return (
+                    <button
+                      key={link.id}
+                      onClick={() =>
+                        link.id === "shop"
+                          ? navigate("shop", { category: "All" })
+                          : navigate(link.id)
+                      }
+                      className={`text-sm font-medium transition relative py-1 ${
+                        active
+                          ? "text-ocean-deep font-semibold"
+                          : "text-slateink-muted hover:text-ocean-deep"
+                      }`}
+                    >
+                      {link.label}
+                      {active && (
+                        <span className="absolute left-0 right-0 -bottom-1 h-0.5 bg-gold-gamat rounded-full" />
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Right Utility Icons */}
+              <div className="flex items-center gap-1.5 sm:gap-3">
+                {/* Search Button */}
+                <button
+                  onClick={() => setIsSearchOpen(true)}
+                  className="p-2.5 rounded-full text-ocean-deep hover:bg-sand-shell transition"
+                  aria-label="Search products"
+                  title="Search products"
+                >
+                  <Icon name="Search" className="w-5 h-5" />
+                </button>
+
+                {/* Shopping Cart Button */}
+                <button
+                  onClick={() => setIsCartOpen(true)}
+                  className="relative flex items-center gap-2 px-3 py-2 rounded-full bg-ocean-deep text-white hover:bg-ocean-lagoon transition shadow-sm"
+                  aria-label="Open Shopping Cart"
+                >
+                  <Icon name="ShoppingBag" className="w-4 h-4" />
+                  <span className="text-xs font-semibold">{cartCount}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile Dropdown Navigation */}
+            {mobileMenuOpen && (
+              <div className="lg:hidden bg-white border-t border-sand-warm px-4 py-4 space-y-1 animate-fade-in">
+                {navLinks.map((link) => (
+                  <button
+                    key={link.id}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      link.id === "shop"
+                        ? navigate("shop", { category: "All" })
+                        : navigate(link.id);
+                    }}
+                    className={`block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium ${
+                      page === link.id
+                        ? "bg-ocean-mist text-ocean-deep font-semibold"
+                        : "text-slateink hover:bg-sand-cream"
+                    }`}
+                  >
+                    {link.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </header>
+      );
+    }
+
+    // ==================== REUSABLE PRODUCT CARD ====================
+    function ProductCard({ product }) {
+      const { addToCart, setActiveProduct } = useStore();
+      const savings = getSavingsPercent(product.regularPrice, product.salePrice);
+
+      return (
+        <div className="group bg-white rounded-2xl border border-sand-warm/80 overflow-hidden flex flex-col hover:shadow-lg hover:border-ocean-lagoon/30 transition-all duration-300">
+          {/* Image */}
+          <div
+            onClick={() => setActiveProduct(product)}
+            className="relative aspect-square bg-sand-shell overflow-hidden cursor-pointer"
+          >
+            <img
+              src={product.image}
+              alt={product.name}
+              loading="lazy"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            {/* Badges */}
+            <div className="absolute top-3 left-3 flex flex-col gap-1.5">
+              {savings > 0 && (
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-ocean-deep text-gold-light shadow-sm">
+                  SAVE {savings}%
+                </span>
+              )}
+              {!product.inStock && (
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-700 text-white">
+                  OUT OF STOCK
+                </span>
+              )}
+            </div>
+            <div className="absolute top-3 right-3">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/90 backdrop-blur text-ocean-deep border border-sand-warm">
+                JAKIM Halal
+              </span>
+            </div>
+            {/* Quick View Pill on Hover */}
+            <div className="absolute inset-x-3 bottom-3 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="w-full py-2 rounded-xl bg-white/95 backdrop-blur text-ocean-deep text-xs font-semibold text-center shadow">
+                View Ingredients &amp; Lab Batch
+              </div>
+            </div>
+          </div>
+
+          {/* Info */}
+          <div className="p-4 flex flex-col flex-1">
+            <p className="text-[11px] uppercase tracking-wider text-ocean-lagoon font-semibold mb-1">
+              {product.category}
+            </p>
+            <h3
+              onClick={() => setActiveProduct(product)}
+              className="font-serif text-lg font-semibold text-ocean-deep leading-snug cursor-pointer hover:text-ocean-lagoon transition line-clamp-2"
+            >
+              {product.name}
+            </h3>
+            <p className="text-xs text-slateink-muted mt-1 line-clamp-2 flex-1">
+              {product.shortDesc}
+            </p>
+
+            {/* Rating & Volume */}
+            <div className="flex items-center justify-between text-xs text-slateink-muted mt-3 pt-2.5 border-t border-sand-shell">
+              <span className="inline-flex items-center gap-1 text-gold-gamat font-semibold">
+                <Icon name="Star" className="w-3.5 h-3.5 fill-current" />
+                {product.rating.toFixed(1)}
+                <span className="text-slateink-muted font-normal">({product.reviewCount})</span>
+              </span>
+              <span className="truncate max-w-[115px]">{product.volume}</span>
+            </div>
+
+            {/* Pricing & Add to Cart */}
+            <div className="mt-3 flex items-end justify-between gap-2">
+              <div>
+                <div className="text-xs text-slateink-muted line-through">
+                  {formatRM(product.regularPrice)}
+                </div>
+                <div className="text-lg font-bold text-ocean-deep leading-tight">
+                  {formatRM(product.salePrice)}
+                </div>
+              </div>
+              <button
+                disabled={!product.inStock}
+                onClick={() => addToCart(product, 1)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
+                  product.inStock
+                    ? "bg-ocean-deep text-white hover:bg-ocean-lagoon active:scale-95"
+                    : "bg-sand-warm text-slateink-muted cursor-not-allowed"
+                }`}
+              >
+                <Icon name="Plus" className="w-3.5 h-3.5" />
+                {product.inStock ? "Add to Cart" : "Sold Out"}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== SEARCH MODAL ====================
+    function SearchModal() {
+      const { isSearchOpen, setIsSearchOpen, products, setActiveProduct, navigate } = useStore();
+      const [query, setQuery] = useState("");
+
+      if (!isSearchOpen) return null;
+
+      const results = query.trim()
+        ? products.filter(
+            (p) =>
+              p.name.toLowerCase().includes(query.toLowerCase()) ||
+              p.category.toLowerCase().includes(query.toLowerCase()) ||
+              p.shortDesc.toLowerCase().includes(query.toLowerCase())
+          )
+        : products.slice(0, 6);
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-ocean-deep/50 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-sand-warm overflow-hidden animate-slide-up">
+            <div className="flex items-center gap-3 px-5 py-4 border-b border-sand-shell">
+              <Icon name="Search" className="w-5 h-5 text-ocean-lagoon" />
+              <input
+                autoFocus
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search Gamat sunscreen, collagen drink, healing oil, gelato..."
+                className="flex-1 text-sm sm:text-base outline-none bg-transparent text-ocean-deep placeholder:text-slateink-muted"
+              />
+              <button
+                onClick={() => setIsSearchOpen(false)}
+                className="p-1.5 rounded-full hover:bg-sand-shell text-slateink-muted"
+              >
+                <Icon name="X" className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="max-h-[60vh] overflow-y-auto ocevia-scroll p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slateink-muted px-2 mb-3">
+                {query.trim() ? `${results.length} matching products` : "Popular Gamat Emas Products"}
+              </p>
+
+              {results.length === 0 ? (
+                <div className="text-center py-10">
+                  <p className="text-sm text-slateink-muted">No products found for "{query}".</p>
+                  <button
+                    onClick={() => {
+                      setIsSearchOpen(false);
+                      navigate("shop", { category: "All" });
+                    }}
+                    className="mt-3 text-sm font-semibold text-ocean-deep underline"
+                  >
+                    Browse all 25 products →
+                  </button>
+                </div>
+              ) : (
+                <div className="divide-y divide-sand-shell">
+                  {results.map((prod) => (
+                    <button
+                      key={prod.id}
+                      onClick={() => {
+                        setIsSearchOpen(false);
+                        setActiveProduct(prod);
+                      }}
+                      className="w-full flex items-center gap-4 p-2.5 rounded-xl hover:bg-sand-cream transition text-left"
+                    >
+                      <img
+                        src={prod.image}
+                        alt={prod.name}
+                        className="w-14 h-14 rounded-xl object-cover bg-sand-shell shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs text-ocean-lagoon font-medium">{prod.category}</p>
+                        <p className="font-semibold text-sm text-ocean-deep truncate">{prod.name}</p>
+                        <p className="text-xs text-slateink-muted truncate">{prod.volume}</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-xs text-slateink-muted line-through">
+                          {formatRM(prod.regularPrice)}
+                        </p>
+                        <p className="text-sm font-bold text-ocean-deep">{formatRM(prod.salePrice)}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== SLIDE-OUT SHOPPING CART DRAWER ====================
+    function CartDrawer() {
+      const {
+        isCartOpen,
+        setIsCartOpen,
+        cartItems,
+        cartSubtotal,
+        discountAmount,
+        discountedSubtotal,
+        shippingCost,
+        cartTotal,
+        remainingForFreeShipping,
+        promoApplied,
+        setPromoApplied,
+        updateCartQty,
+        removeFromCart,
+        setIsCheckoutOpen,
+        navigate,
+        showToast,
+      } = useStore();
+
+      const [promoInput, setPromoInput] = useState("");
+      const [promoError, setPromoError] = useState("");
+
+      if (!isCartOpen) return null;
+
+      const progressPct = Math.min(
+        100,
+        (discountedSubtotal / DATA.brand.freeShippingThreshold) * 100
+      );
+
+      const handleApplyPromo = (e) => {
+        e.preventDefault();
+        if (promoInput.trim().toUpperCase() === DATA.brand.promoCode) {
+          setPromoApplied(true);
+          setPromoError("");
+          setPromoInput("");
+          showToast("Promo code OCEVIA15 applied — 15% OFF!");
+        } else {
+          setPromoError("Invalid code. Try OCEVIA15 for 15% off.");
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex justify-end bg-ocean-deep/50 backdrop-blur-xs animate-fade-in">
+          <div className="fixed inset-0" onClick={() => setIsCartOpen(false)} />
+          <aside className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col z-10 animate-slide-right">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-sand-warm flex items-center justify-between bg-sand-cream">
+              <div className="flex items-center gap-2.5">
+                <Icon name="ShoppingBag" className="w-5 h-5 text-ocean-deep" />
+                <h2 className="font-serif text-2xl font-bold text-ocean-deep">Your Cart</h2>
+              </div>
+              <button
+                onClick={() => setIsCartOpen(false)}
+                className="p-2 rounded-full hover:bg-sand-warm text-slateink-muted transition"
+              >
+                <Icon name="X" className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Free Shipping Progress Bar */}
+            <div className="px-6 py-3.5 bg-ocean-mist/60 border-b border-sand-warm">
+              <div className="flex items-center justify-between text-xs font-medium text-ocean-deep mb-2">
+                {remainingForFreeShipping > 0 ? (
+                  <span>
+                    Add <strong>{formatRM(remainingForFreeShipping)}</strong> more for{" "}
+                    <strong className="text-ocean-lagoon">FREE Shipping</strong>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-ocean-deep font-semibold">
+                    <Icon name="CheckCircle2" className="w-4 h-4 text-emerald-700" />
+                    You unlocked FREE Malaysia Shipping!
+                  </span>
+                )}
+                <span>{Math.round(progressPct)}%</span>
+              </div>
+              <div className="w-full h-2 bg-white rounded-full overflow-hidden border border-ocean-deep/10">
+                <div
+                  className="h-full bg-gradient-to-r from-ocean-deep to-gold-gamat transition-all duration-300"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Cart Items */}
+            <div className="flex-1 overflow-y-auto ocevia-scroll px-6 py-4">
+              {cartItems.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center py-12">
+                  <div className="w-16 h-16 rounded-full bg-sand-shell flex items-center justify-center text-ocean-lagoon mb-4">
+                    <Icon name="ShoppingBag" className="w-7 h-7" />
+                  </div>
+                  <h3 className="font-serif text-2xl font-semibold text-ocean-deep">
+                    Your cart is empty
+                  </h3>
+                  <p className="text-sm text-slateink-muted mt-1 max-w-xs">
+                    Explore our JAKIM Halal Certified &amp; USM Lab-Verified Gamat Emas collection.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setIsCartOpen(false);
+                      navigate("shop", { category: "All" });
+                    }}
+                    className="mt-5 px-6 py-2.5 rounded-full bg-ocean-deep text-white text-sm font-semibold hover:bg-ocean-lagoon transition"
+                  >
+                    Shop All Products →
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {cartItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex gap-3.5 pb-4 border-b border-sand-shell last:border-b-0"
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="w-20 h-20 rounded-xl object-cover bg-sand-shell shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="font-semibold text-sm text-ocean-deep leading-snug">
+                            {item.name}
+                          </h4>
+                          <button
+                            onClick={() => removeFromCart(item.id)}
+                            className="text-slateink-muted hover:text-red-600 p-0.5"
+                            title="Remove item"
+                          >
+                            <Icon name="Trash2" className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <p className="text-xs text-slateink-muted mt-0.5">{item.volume}</p>
+                        <div className="mt-2.5 flex items-center justify-between">
+                          <div className="inline-flex items-center border border-sand-warm rounded-lg overflow-hidden">
+                            <button
+                              onClick={() => updateCartQty(item.id, -1)}
+                              className="px-2.5 py-1 text-ocean-deep hover:bg-sand-cream text-sm font-bold"
+                            >
+                              −
+                            </button>
+                            <span className="px-2.5 py-1 text-xs font-semibold text-ocean-deep">
+                              {item.qty}
+                            </span>
+                            <button
+                              onClick={() => updateCartQty(item.id, 1)}
+                              className="px-2.5 py-1 text-ocean-deep hover:bg-sand-cream text-sm font-bold"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-sm font-bold text-ocean-deep">
+                              {formatRM(item.salePrice * item.qty)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Footer Totals & Promo */}
+            {cartItems.length > 0 && (
+              <div className="border-t border-sand-warm bg-sand-cream px-6 py-4 space-y-3.5">
+                {/* Promo Code */}
+                {promoApplied ? (
+                  <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                    <span className="font-semibold inline-flex items-center gap-1.5">
+                      <Icon name="Tag" className="w-3.5 h-3.5" />
+                      OCEVIA15 (15% OFF applied)
+                    </span>
+                    <button
+                      onClick={() => setPromoApplied(false)}
+                      className="text-emerald-700 hover:underline font-medium"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleApplyPromo} className="space-y-1">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={promoInput}
+                        onChange={(e) => setPromoInput(e.target.value)}
+                        placeholder="Promo code (try OCEVIA15)"
+                        className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-sand-warm bg-white outline-none focus:border-ocean-deep"
+                      />
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-xl bg-ocean-lagoon text-white text-xs font-semibold hover:bg-ocean-deep transition"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                    {promoError && <p className="text-[11px] text-red-600">{promoError}</p>}
+                  </form>
+                )}
+
+                {/* Summary Lines */}
+                <div className="space-y-1.5 text-sm">
+                  <div className="flex justify-between text-slateink-muted">
+                    <span>Subtotal</span>
+                    <span>{formatRM(cartSubtotal)}</span>
+                  </div>
+                  {promoApplied && (
+                    <div className="flex justify-between text-emerald-700 font-medium">
+                      <span>Discount (OCEVIA15 • 15%)</span>
+                      <span>−{formatRM(discountAmount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-slateink-muted">
+                    <span>Malaysia Shipping</span>
+                    <span>{shippingCost === 0 ? "FREE" : formatRM(shippingCost)}</span>
+                  </div>
+                  <div className="flex justify-between text-base font-bold text-ocean-deep pt-2 border-t border-sand-warm">
+                    <span>Total (MYR)</span>
+                    <span>{formatRM(cartTotal)}</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    setIsCartOpen(false);
+                    setIsCheckoutOpen(true);
+                  }}
+                  className="w-full py-3.5 rounded-xl bg-ocean-deep text-white font-semibold text-sm hover:bg-ocean-lagoon transition shadow-md flex items-center justify-center gap-2"
+                >
+                  Proceed to Checkout • {formatRM(cartTotal)}
+                  <Icon name="ArrowRight" className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </aside>
+        </div>
+      );
+    }
+
+    // ==================== SIMULATED CHECKOUT MODAL (FPX / VISA / MASTERCARD) ====================
+    function CheckoutModal() {
+      const { isCheckoutOpen, setIsCheckoutOpen, cartItems, cartTotal, placeOrder } = useStore();
+      const [form, setForm] = useState({
+        fullName: "",
+        email: "",
+        phone: "+60 ",
+        address: "",
+        state: "Kedah",
+        paymentMethod: "FPX",
+        fpxBank: "Maybank2u",
+      });
+      const [confirmedOrder, setConfirmedOrder] = useState(null);
+
+      if (!isCheckoutOpen) return null;
+
+      const malaysianStates = [
+        "Kedah", "Kuala Lumpur", "Selangor", "Pulau Pinang", "Johor",
+        "Perak", "Melaka", "Negeri Sembilan", "Pahang", "Terengganu",
+        "Kelantan", "Perlis", "Sabah", "Sarawak", "Putrajaya",
+      ];
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const order = placeOrder(form);
+        setConfirmedOrder(order);
+      };
+
+      const closeModal = () => {
+        setConfirmedOrder(null);
+        setIsCheckoutOpen(false);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ocean-deep/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white w-full max-w-xl rounded-3xl shadow-2xl border border-sand-warm overflow-hidden max-h-[90vh] flex flex-col animate-slide-up">
+            <div className="px-6 py-4 bg-ocean-deep text-white flex items-center justify-between">
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-gold-light font-semibold">
+                  Secure Malaysian Checkout
+                </p>
+                <h3 className="font-serif text-2xl font-bold">
+                  {confirmedOrder ? "Order Confirmed" : "Complete Your Order"}
+                </h3>
+              </div>
+              <button onClick={closeModal} className="p-1.5 rounded-full hover:bg-white/10">
+                <Icon name="X" className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto ocevia-scroll">
+              {confirmedOrder ? (
+                <div className="text-center py-4 space-y-4">
+                  <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                    <Icon name="CheckCircle2" className="w-9 h-9" />
+                  </div>
+                  <div>
+                    <h4 className="font-serif text-3xl font-bold text-ocean-deep">
+                      Terima Kasih, {confirmedOrder.fullName}!
+                    </h4>
+                    <p className="text-sm text-slateink-muted mt-1">
+                      Order <strong className="text-ocean-deep">{confirmedOrder.id}</strong> has been placed via{" "}
+                      <strong>
+                        {confirmedOrder.paymentMethod === "FPX"
+                          ? `FPX (${confirmedOrder.fpxBank})`
+                          : confirmedOrder.paymentMethod}
+                      </strong>.
+                    </p>
+                  </div>
+                  <div className="bg-sand-cream rounded-2xl p-4 text-left text-xs space-y-1.5 border border-sand-warm">
+                    <div className="flex justify-between">
+                      <span className="text-slateink-muted">Date</span>
+                      <span className="font-semibold text-ocean-deep">{confirmedOrder.date}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slateink-muted">Shipping To</span>
+                      <span className="font-semibold text-ocean-deep">{confirmedOrder.state}, Malaysia</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slateink-muted">Total Paid</span>
+                      <span className="font-bold text-ocean-deep text-sm">{formatRM(confirmedOrder.total)}</span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-slateink-muted">
+                    * Front-end demo checkout simulation. A USM Batch COA copy is included with every parcel dispatched from Langkawi, Kedah.
+                  </p>
+                  <button
+                    onClick={closeModal}
+                    className="px-8 py-3 rounded-full bg-ocean-deep text-white text-sm font-semibold hover:bg-ocean-lagoon transition"
+                  >
+                    Continue Shopping
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="grid sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1">Full Name</label>
+                      <input
+                        required
+                        type="text"
+                        value={form.fullName}
+                        onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                        placeholder="e.g. Aisyah Rahman"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1">Email</label>
+                      <input
+                        required
+                        type="email"
+                        value={form.email}
+                        onChange={(e) => setForm({ ...form, email: e.target.value })}
+                        placeholder="you@example.com"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1">Phone (Malaysia)</label>
+                      <input
+                        required
+                        type="text"
+                        value={form.phone}
+                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1">State</label>
+                      <select
+                        value={form.state}
+                        onChange={(e) => setForm({ ...form, state: e.target.value })}
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-sand-warm bg-white focus:border-ocean-deep outline-none"
+                      >
+                        {malaysianStates.map((st) => (
+                          <option key={st} value={st}>{st}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-ocean-deep mb-1">Delivery Address</label>
+                    <textarea
+                      required
+                      rows={2}
+                      value={form.address}
+                      onChange={(e) => setForm({ ...form, address: e.target.value })}
+                      placeholder="Street address, postcode, city"
+                      className="w-full px-3.5 py-2 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                    />
+                  </div>
+
+                  {/* Payment Method Selection */}
+                  <div>
+                    <label className="block text-xs font-semibold text-ocean-deep mb-2">
+                      Payment Method
+                    </label>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {["FPX", "VISA", "Mastercard"].map((method) => (
+                        <button
+                          type="button"
+                          key={method}
+                          onClick={() => setForm({ ...form, paymentMethod: method })}
+                          className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition ${
+                            form.paymentMethod === method
+                              ? "border-ocean-deep bg-ocean-mist text-ocean-deep ring-1 ring-ocean-deep"
+                              : "border-sand-warm text-slateink-muted hover:border-ocean-lagoon"
+                          }`}
+                        >
+                          {method}
+                        </button>
+                      ))}
+                    </div>
+
+                    {form.paymentMethod === "FPX" && (
+                      <div className="mt-2.5">
+                        <select
+                          value={form.fpxBank}
+                          onChange={(e) => setForm({ ...form, fpxBank: e.target.value })}
+                          className="w-full px-3.5 py-2 text-xs rounded-xl border border-sand-warm bg-sand-cream outline-none"
+                        >
+                          <option>Maybank2u</option>
+                          <option>CIMB Clicks</option>
+                          <option>Public Bank PBe</option>
+                          <option>RHB Now</option>
+                          <option>Bank Islam</option>
+                          <option>Hong Leong Connect</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-sand-warm flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-slateink-muted">{cartItems.length} item(s)</p>
+                      <p className="text-xl font-bold text-ocean-deep">{formatRM(cartTotal)}</p>
+                    </div>
+                    <button
+                      type="submit"
+                      className="px-7 py-3 rounded-xl bg-ocean-deep text-white text-sm font-semibold hover:bg-ocean-lagoon transition shadow"
+                    >
+                      Pay {formatRM(cartTotal)} →
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== PRODUCT DETAIL MODAL ====================
+    function ProductModal() {
+      const { activeProduct, setActiveProduct, addToCart, openCoa } = useStore();
+      const [qty, setQty] = useState(1);
+
+      useEffect(() => {
+        setQty(1);
+      }, [activeProduct]);
+
+      if (!activeProduct) return null;
+      const savings = getSavingsPercent(activeProduct.regularPrice, activeProduct.salePrice);
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ocean-deep/60 backdrop-blur-sm animate-fade-in">
+          <div className="fixed inset-0" onClick={() => setActiveProduct(null)} />
+          <div className="relative bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-sand-warm overflow-hidden max-h-[90vh] flex flex-col md:flex-row z-10 animate-slide-up">
+            <button
+              onClick={() => setActiveProduct(null)}
+              className="absolute top-4 right-4 z-20 p-2 rounded-full bg-white/90 text-ocean-deep hover:bg-sand-shell shadow"
+            >
+              <Icon name="X" className="w-5 h-5" />
+            </button>
+
+            {/* Left Image */}
+            <div className="md:w-5/12 bg-sand-shell relative min-h-[240px]">
+              <img
+                src={activeProduct.image}
+                alt={activeProduct.name}
+                className="w-full h-full object-cover"
+              />
+              {savings > 0 && (
+                <span className="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-bold bg-ocean-deep text-gold-light">
+                  SAVE {savings}%
+                </span>
+              )}
+            </div>
+
+            {/* Right Details */}
+            <div className="md:w-7/12 p-6 sm:p-7 overflow-y-auto ocevia-scroll space-y-4">
+              <div>
+                <p className="text-xs uppercase tracking-wider font-semibold text-ocean-lagoon">
+                  {activeProduct.category} • {activeProduct.volume}
+                </p>
+                <h2 className="font-serif text-3xl font-bold text-ocean-deep mt-1">
+                  {activeProduct.name}
+                </h2>
+                <div className="flex items-center gap-3 mt-2">
+                  <span className="text-2xl font-bold text-ocean-deep">
+                    {formatRM(activeProduct.salePrice)}
+                  </span>
+                  <span className="text-sm text-slateink-muted line-through">
+                    {formatRM(activeProduct.regularPrice)}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-gold-gamat ml-auto">
+                    <Icon name="Star" className="w-3.5 h-3.5 fill-current" />
+                    {activeProduct.rating.toFixed(1)} ({activeProduct.reviewCount} reviews)
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-sm text-slateink leading-relaxed">{activeProduct.shortDesc}</p>
+
+              {/* JAKIM & USM Lab Verification Badge */}
+              <div className="p-3.5 rounded-2xl bg-ocean-mist/60 border border-ocean-lagoon/20 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Icon name="ShieldCheck" className="w-5 h-5 text-ocean-deep shrink-0" />
+                  <div className="text-xs">
+                    <p className="font-bold text-ocean-deep">JAKIM Halal &amp; USM Lab-Verified</p>
+                    <p className="text-slateink-muted">Batch ID: {activeProduct.batchId}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => openCoa(activeProduct.batchId)}
+                  className="text-xs font-semibold text-ocean-deep underline hover:text-ocean-lagoon shrink-0"
+                >
+                  Inspect COA
+                </button>
+              </div>
+
+              {/* Ingredients & Usage */}
+              <div className="space-y-3 text-xs leading-relaxed">
+                <div className="p-3.5 rounded-xl bg-sand-cream border border-sand-warm">
+                  <p className="font-bold uppercase tracking-wider text-ocean-deep mb-1">
+                    Key Ingredients (Stichopus hermanni)
+                  </p>
+                  <p className="text-slateink-muted">{activeProduct.ingredients}</p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-sand-cream border border-sand-warm">
+                  <p className="font-bold uppercase tracking-wider text-ocean-deep mb-1">
+                    How to Use
+                  </p>
+                  <p className="text-slateink-muted">{activeProduct.usage}</p>
+                </div>
+              </div>
+
+              {/* Qty & Add */}
+              <div className="pt-2 flex items-center gap-3">
+                <div className="inline-flex items-center border border-sand-warm rounded-xl bg-sand-cream">
+                  <button
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    className="px-3.5 py-2.5 text-ocean-deep font-bold hover:bg-sand-shell rounded-l-xl"
+                  >
+                    −
+                  </button>
+                  <span className="px-3 text-sm font-semibold text-ocean-deep">{qty}</span>
+                  <button
+                    onClick={() => setQty((q) => q + 1)}
+                    className="px-3.5 py-2.5 text-ocean-deep font-bold hover:bg-sand-shell rounded-r-xl"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <button
+                  disabled={!activeProduct.inStock}
+                  onClick={() => {
+                    addToCart(activeProduct, qty);
+                    setActiveProduct(null);
+                  }}
+                  className={`flex-1 py-3 px-5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 ${
+                    activeProduct.inStock
+                      ? "bg-ocean-deep text-white hover:bg-ocean-lagoon shadow"
+                      : "bg-sand-warm text-slateink-muted cursor-not-allowed"
+                  }`}
+                >
+                  <Icon name="ShoppingBag" className="w-4 h-4" />
+                  {activeProduct.inStock
+                    ? `Add to Cart • ${formatRM(activeProduct.salePrice * qty)}`
+                    : "Currently Out of Stock"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== USM CERTIFICATE OF ANALYSIS (COA) MODAL ====================
+    function CoaModal() {
+      const { activeCoaBatch, setActiveCoaBatch } = useStore();
+      if (!activeCoaBatch) return null;
+
+      const report =
+        DATA.coaReports.find((r) => r.batchId === activeCoaBatch) || DATA.coaReports[0];
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ocean-deep/65 backdrop-blur-sm animate-fade-in">
+          <div className="fixed inset-0" onClick={() => setActiveCoaBatch(null)} />
+          <div
+            id="coa-printable"
+            className="relative bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-sand-warm overflow-hidden max-h-[90vh] flex flex-col z-10 animate-slide-up"
+          >
+            {/* Header */}
+            <div className="px-6 py-5 bg-ocean-deep text-white flex items-start justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-gold-light font-semibold">
+                  <Icon name="FileCheck2" className="w-4 h-4" />
+                  Official Certificate of Analysis (COA)
+                </div>
+                <h3 className="font-serif text-2xl sm:text-3xl font-bold mt-1">
+                  Batch {report.batchId}
+                </h3>
+                <p className="text-xs text-sand-cream/80 mt-0.5">{report.labName}</p>
+              </div>
+              <button
+                onClick={() => setActiveCoaBatch(null)}
+                className="p-2 rounded-full hover:bg-white/10"
+              >
+                <Icon name="X" className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 overflow-y-auto ocevia-scroll space-y-5">
+              {/* Batch Selector Pills */}
+              <div className="flex flex-wrap gap-2">
+                {DATA.coaReports.map((r) => (
+                  <button
+                    key={r.batchId}
+                    onClick={() => setActiveCoaBatch(r.batchId)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                      r.batchId === report.batchId
+                        ? "bg-ocean-deep text-white"
+                        : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
+                    }`}
+                  >
+                    {r.batchId}
+                  </button>
+                ))}
+              </div>
+
+              {/* Metadata Grid */}
+              <div className="grid sm:grid-cols-2 gap-3 text-xs bg-sand-cream p-4 rounded-2xl border border-sand-warm">
+                <div>
+                  <span className="text-slateink-muted block">Product Line</span>
+                  <strong className="text-ocean-deep">{report.productGroup}</strong>
+                </div>
+                <div>
+                  <span className="text-slateink-muted block">Species Verification</span>
+                  <strong className="text-ocean-deep">{report.speciesVerified}</strong>
+                </div>
+                <div>
+                  <span className="text-slateink-muted block">JAKIM Halal Certification</span>
+                  <strong className="text-ocean-deep">{report.jakimCert}</strong>
+                </div>
+                <div>
+                  <span className="text-slateink-muted block">Analysis / Validity Date</span>
+                  <strong className="text-ocean-deep">
+                    {report.testDate} — {report.expiryDate}
+                  </strong>
+                </div>
+              </div>
+
+              {/* Lab Test Table */}
+              <div className="border border-sand-warm rounded-2xl overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-ocean-mist text-ocean-deep uppercase tracking-wider text-[10px]">
+                    <tr>
+                      <th className="py-2.5 px-3.5">Test Parameter</th>
+                      <th className="py-2.5 px-3.5 hidden sm:table-cell">Method</th>
+                      <th className="py-2.5 px-3.5">Spec</th>
+                      <th className="py-2.5 px-3.5">Result</th>
+                      <th className="py-2.5 px-3.5 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-sand-shell">
+                    {report.metrics.map((m, idx) => (
+                      <tr key={idx} className="hover:bg-sand-cream/60">
+                        <td className="py-2.5 px-3.5 font-medium text-ocean-deep">{m.parameter}</td>
+                        <td className="py-2.5 px-3.5 text-slateink-muted hidden sm:table-cell">{m.method}</td>
+                        <td className="py-2.5 px-3.5 text-slateink-muted">{m.spec}</td>
+                        <td className="py-2.5 px-3.5 font-semibold text-ocean-deep">{m.result}</td>
+                        <td className="py-2.5 px-3.5 text-right">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                            PASS
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Footer Actions */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+                  <Icon name="CheckCircle2" className="w-4 h-4" />
+                  {report.status}
+                </span>
+                <button
+                  onClick={() => window.print()}
+                  className="px-4 py-2 rounded-xl bg-ocean-deep text-white text-xs font-semibold hover:bg-ocean-lagoon transition inline-flex items-center gap-1.5"
+                >
+                  <Icon name="Download" className="w-4 h-4" />
+                  Download / Print PDF
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== LEGAL INFO MODAL ====================
+    function LegalModal() {
+      const { legalModal, setLegalModal } = useStore();
+      if (!legalModal) return null;
+
+      const copy = {
+        privacy: {
+          title: "Privacy & Cookies Policy",
+          body: "Ocevia Wellness Sdn. Bhd. respects your privacy in full compliance with Malaysia's Personal Data Protection Act (PDPA) 2010. This front-end storefront stores your shopping cart and preferences locally in your browser's localStorage and never sells personal data to third parties.",
+        },
+        terms: {
+          title: "Terms & Conditions",
+          body: "All prices are displayed in Malaysian Ringgit (RM). Orders above RM100 qualify for complimentary tracked shipping across Peninsular and East Malaysia. Promo code OCEVIA15 applies 15% off eligible storefront items.",
+        },
+        quality: {
+          title: "Quality Assurance Guarantee",
+          body: "Every batch of OCEVIA Gamat Emas (Stichopus hermanni) is harvested sustainably in Langkawi, Kedah, certified Halal by JAKIM (MS 1500:2019 / MS 2634:2019), and independently verified by Universiti Sains Malaysia (USM) laboratories for purity, heavy metals, and microbiological safety.",
+        },
+      }[legalModal];
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ocean-deep/60 backdrop-blur-sm animate-fade-in">
+          <div className="fixed inset-0" onClick={() => setLegalModal(null)} />
+          <div className="relative bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-sand-warm p-6 z-10 animate-slide-up">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-serif text-2xl font-bold text-ocean-deep">{copy.title}</h3>
+              <button onClick={() => setLegalModal(null)} className="p-1.5 rounded-full hover:bg-sand-shell">
+                <Icon name="X" className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-sm text-slateink-muted leading-relaxed">{copy.body}</p>
+            <div className="mt-5 text-right">
+              <button
+                onClick={() => setLegalModal(null)}
+                className="px-5 py-2 rounded-xl bg-ocean-deep text-white text-xs font-semibold"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== GLOBAL NEWSLETTER & 4-COLUMN FOOTER ====================
+    function NewsletterFooter() {
+      const { navigate, setIsCartOpen, setLegalModal, setPromoApplied, showToast } =
+        useStore();
+      const [email, setEmail] = useState("");
+      const [subscribed, setSubscribed] = useState(false);
+
+      const handleSubscribe = (e) => {
+        e.preventDefault();
+        if (!email.trim()) return;
+        setSubscribed(true);
+        setEmail("");
+        showToast("Subscribed! Use code OCEVIA15 for 15% OFF");
+      };
+
+      const copyCode = () => {
+        if (navigator.clipboard) navigator.clipboard.writeText("OCEVIA15");
+        setPromoApplied(true);
+        showToast("Code OCEVIA15 copied & applied to your cart!");
+      };
+
+      return (
+        <footer className="mt-20">
+          {/* Newsletter Banner */}
+          <section className="bg-ocean-deep text-white relative overflow-hidden">
+            <div className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_top_right,#DFBE71,transparent_55%)]" />
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14 text-center relative z-10">
+              <p className="text-xs sm:text-sm font-bold tracking-[0.22em] text-gold-light uppercase">
+                JAKIM HALAL CERTIFIED &amp; USM LAB-VERIFIED GAMAT EMAS
+              </p>
+              <h2 className="font-serif text-3xl sm:text-5xl font-bold mt-2 tracking-wide">
+                SUBSCRIBE FOR 15% OFF YOUR FIRST ORDER
+              </h2>
+
+              {subscribed ? (
+                <div className="mt-7 inline-flex flex-col sm:flex-row items-center gap-3 bg-white/10 border border-gold-light/40 rounded-2xl px-6 py-4">
+                  <div className="text-left">
+                    <p className="text-xs text-gold-light uppercase tracking-wider font-semibold">
+                      Your Instant Welcome Code
+                    </p>
+                    <p className="text-2xl font-bold tracking-widest text-white">OCEVIA15</p>
+                  </div>
+                  <button
+                    onClick={copyCode}
+                    className="px-5 py-2.5 rounded-xl bg-gold-gamat text-ocean-deep font-bold text-xs uppercase tracking-wider hover:bg-gold-light transition"
+                  >
+                    Copy &amp; Apply to Cart
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleSubscribe}
+                  className="mt-7 max-w-lg mx-auto flex flex-col sm:flex-row gap-2.5"
+                >
+                  <input
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email address"
+                    className="flex-1 px-5 py-3.5 rounded-full bg-white text-ocean-deep text-sm outline-none placeholder:text-slateink-muted"
+                  />
+                  <button
+                    type="submit"
+                    className="px-8 py-3.5 rounded-full bg-gold-gamat text-ocean-deep font-bold text-xs sm:text-sm tracking-wider uppercase hover:bg-gold-light transition shadow-lg"
+                  >
+                    SUBSCRIBE
+                  </button>
+                </form>
+              )}
+
+              <p className="text-xs text-sand-cream/70 mt-4">
+                By subscribing you agree to receive marketing emails. Unsubscribe anytime.
+              </p>
+            </div>
+          </section>
+
+          {/* 4-Column Footer */}
+          <div className="bg-[#082B2C] text-sand-cream/85 border-t border-white/10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+              {/* Col 1: Main Menu */}
+              <div>
+                <h4 className="font-serif text-xl font-bold text-white mb-4">Main Menu</h4>
+                <ul className="space-y-2.5 text-sm">
+                  <li><button onClick={() => navigate("home")} className="hover:text-gold-light transition">Home</button></li>
+                  <li><button onClick={() => navigate("shop", { category: "All" })} className="hover:text-gold-light transition">Shop</button></li>
+                  <li><button onClick={() => navigate("about")} className="hover:text-gold-light transition">About us</button></li>
+                  <li><button onClick={() => navigate("quality")} className="hover:text-gold-light transition">Our quality</button></li>
+                  <li><button onClick={() => navigate("contact")} className="hover:text-gold-light transition">Contact</button></li>
+                </ul>
+              </div>
+
+              {/* Col 2: About Ocevia */}
+              <div>
+                <h4 className="font-serif text-xl font-bold text-white mb-4">About Ocevia</h4>
+                <ul className="space-y-2.5 text-sm">
+                  <li><button onClick={() => navigate("about")} className="hover:text-gold-light transition">Brand Story</button></li>
+                  <li><button onClick={() => navigate("about")} className="hover:text-gold-light transition">Sustainable Gamat Sourcing</button></li>
+                  <li><button onClick={() => navigate("quality")} className="hover:text-gold-light transition">USM Lab Certificates</button></li>
+                  <li><button onClick={() => navigate("contact")} className="hover:text-gold-light transition">B2B Wholesale</button></li>
+                </ul>
+              </div>
+
+              {/* Col 3: Shop Categories */}
+              <div>
+                <h4 className="font-serif text-xl font-bold text-white mb-4">Shop Categories</h4>
+                <ul className="space-y-2.5 text-sm">
+                  <li><button onClick={() => navigate("shop", { category: "Beauty & Skincare" })} className="hover:text-gold-light transition">Beauty &amp; Skincare</button></li>
+                  <li><button onClick={() => navigate("shop", { category: "Health & Supplements" })} className="hover:text-gold-light transition">Health &amp; Supplements</button></li>
+                  <li><button onClick={() => navigate("shop", { category: "Topical & First Aid" })} className="hover:text-gold-light transition">Topical &amp; First Aid</button></li>
+                  <li><button onClick={() => navigate("shop", { category: "Personal Care & Bath" })} className="hover:text-gold-light transition">Personal Care &amp; Bath</button></li>
+                  <li><button onClick={() => setIsCartOpen(true)} className="hover:text-gold-light transition">Shopping Cart</button></li>
+                </ul>
+              </div>
+
+              {/* Col 4: Customer Care */}
+              <div>
+                <h4 className="font-serif text-xl font-bold text-white mb-4">Customer Care</h4>
+                <ul className="space-y-2.5 text-sm">
+                  <li className="inline-flex items-center gap-2 text-gold-light font-medium">
+                    <Icon name="Globe" className="w-4 h-4" />
+                    Malaysia (MYR)
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Icon name="Phone" className="w-4 h-4 text-gold-light shrink-0" />
+                    <span>+60 12-345 6789</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Icon name="Mail" className="w-4 h-4 text-gold-light shrink-0" />
+                    <span>gamat@ocevia.com</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Icon name="MapPin" className="w-4 h-4 text-gold-light shrink-0" />
+                    <span>Langkawi, Kedah</span>
+                  </li>
+                </ul>
+                <div className="flex items-center gap-3 mt-4">
+                  {["Instagram", "Facebook", "MessageCircle"].map((iconName) => (
+                    <button
+                      key={iconName}
+                      onClick={() => navigate("contact")}
+                      className="w-9 h-9 rounded-full bg-white/10 hover:bg-gold-gamat hover:text-ocean-deep flex items-center justify-center transition"
+                      aria-label={iconName}
+                    >
+                      <Icon name={iconName} className="w-4 h-4" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Footer Bar */}
+            <div className="border-t border-white/10">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-sand-cream/70">
+                {/* Payment Badges */}
+                <div className="flex items-center gap-2">
+                  {["FPX", "VISA", "Mastercard"].map((badge) => (
+                    <span
+                      key={badge}
+                      className="px-3 py-1 rounded-md bg-white/10 border border-white/15 font-bold tracking-wider text-white text-[11px]"
+                    >
+                      {badge}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Copyright */}
+                <p className="font-medium text-sand-cream/90">
+                  © 2026 Ocevia Wellness Sdn. Bhd.
+                </p>
+
+                {/* Legal Links */}
+                <div className="flex items-center gap-2.5 flex-wrap justify-center">
+                  <button onClick={() => setLegalModal("privacy")} className="hover:text-white transition">
+                    Privacy &amp; Cookies
+                  </button>
+                  <span>|</span>
+                  <button onClick={() => setLegalModal("terms")} className="hover:text-white transition">
+                    Terms &amp; Conditions
+                  </button>
+                  <span>|</span>
+                  <button onClick={() => setLegalModal("quality")} className="hover:text-white transition">
+                    Quality Assurance
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </footer>
+      );
+    }
+
+    // ==================== 1. HOME PAGE VIEW (8 SECTIONS) ====================
+    function HomePage() {
+      const { products, navigate, openCoa, setActiveProduct } = useStore();
+
+      const featuredProducts = useMemo(
+        () => products.filter((p) => p.featured).slice(0, 5),
+        [products]
+      );
+
+      const topSellerProducts = useMemo(
+        () => products.filter((p) => p.topSeller).slice(0, 5),
+        [products]
+      );
+
+      const handleReviewProductClick = (productId) => {
+        const found = products.find((p) => p.id === productId);
+        if (found) setActiveProduct(found);
+        else navigate("shop", { category: "All" });
+      };
+
+      return (
+        <div>
+          {/* 1. HERO SECTION */}
+          <section className="relative overflow-hidden bg-ocean-deep text-white">
+            <img
+              src="assets/images/hero-langkawi.jpg"
+              alt="OCEVIA Langkawi Marine Wellness & Gamat Emas Skincare"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-85"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#062425]/92 via-[#0B3B3C]/72 to-[#0B3B3C]/20" />
+            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-36">
+              <div className="max-w-2xl space-y-6">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur border border-gold-light/40 text-xs font-semibold text-gold-light tracking-wider uppercase">
+                  <Icon name="Sparkles" className="w-3.5 h-3.5" />
+                  Langkawi Marine Apothecary • Stichopus hermanni
+                </div>
+                <h1 className="font-serif text-4xl sm:text-6xl lg:text-[64px] font-bold leading-[1.06] tracking-tight">
+                  OCEVIA — Inspired by the Ocean, Crafted for You
+                </h1>
+                <p className="text-base sm:text-lg text-sand-cream/90 leading-relaxed max-w-xl">
+                  JAKIM Halal Certified &amp; USM Lab-Verified Gamat Emas from Langkawi, Malaysia.
+                </p>
+                <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                  <button
+                    onClick={() => navigate("shop", { category: "All" })}
+                    className="px-8 py-4 rounded-full bg-gold-gamat text-ocean-deep font-bold text-sm tracking-wide hover:bg-gold-light transition shadow-xl inline-flex items-center gap-2"
+                  >
+                    Shop Now →
+                  </button>
+                  <button
+                    onClick={() => openCoa("OCV-2026-B041")}
+                    className="px-6 py-4 rounded-full bg-white/10 backdrop-blur border border-white/25 text-white font-semibold text-sm hover:bg-white/20 transition inline-flex items-center gap-2"
+                  >
+                    <Icon name="FileCheck2" className="w-4 h-4 text-gold-light" />
+                    Inspect USM Lab COA
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. OUR PRODUCT CATEGORIES (5 MAIN PILLARS) */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-gamat">
+                  Five Wellness Pillars
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-1">
+                  Our Product Categories
+                </h2>
+              </div>
+              <button
+                onClick={() => navigate("shop", { category: "All" })}
+                className="text-sm font-semibold text-ocean-deep hover:text-ocean-lagoon inline-flex items-center gap-1"
+              >
+                Explore All 25 Products <Icon name="ArrowRight" className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+              {DATA.categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => navigate("shop", { category: cat.id })}
+                  className="group text-left bg-white rounded-2xl border border-sand-warm overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                >
+                  <div className="aspect-[4/3] bg-sand-shell overflow-hidden relative">
+                    <img
+                      src={cat.image}
+                      alt={cat.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-ocean-deep">
+                      {cat.badge}
+                    </span>
+                  </div>
+                  <div className="p-4 flex flex-col flex-1">
+                    <h3 className="font-serif text-xl font-bold text-ocean-deep group-hover:text-ocean-lagoon transition">
+                      {cat.name}
+                    </h3>
+                    <p className="text-xs text-slateink-muted mt-1.5 leading-relaxed flex-1">
+                      {cat.shortDesc}
+                    </p>
+                    <span className="mt-3 text-xs font-bold text-ocean-deep inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+                      Browse Category <Icon name="ArrowRight" className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 3. SHOP BY CATEGORY (5 SPECIALIZED COLLECTIONS) */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+            <div className="text-center max-w-2xl mx-auto mb-9">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-gamat">
+                Curated For Your Ritual
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-1">
+                Shop by Category
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              {DATA.collections.map((col) => (
+                <button
+                  key={col.id}
+                  onClick={() => navigate("shop", { collection: col.id })}
+                  className="group text-left p-5 rounded-2xl bg-sand-shell/75 border border-sand-warm hover:bg-ocean-deep hover:text-white hover:border-ocean-deep transition-all duration-300 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="w-10 h-10 rounded-xl bg-white text-ocean-deep group-hover:bg-gold-gamat group-hover:text-ocean-deep flex items-center justify-center shadow-sm transition">
+                      <Icon name={col.icon} className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-serif text-xl font-bold text-ocean-deep group-hover:text-white mt-4 leading-snug">
+                      {col.name}
+                    </h3>
+                    <p className="text-xs text-slateink-muted group-hover:text-sand-cream/85 mt-1.5 leading-relaxed">
+                      {col.description}
+                    </p>
+                  </div>
+                  <span className="mt-4 text-xs font-semibold text-ocean-lagoon group-hover:text-gold-light inline-flex items-center gap-1">
+                    View Collection →
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 4. FEATURED PRODUCTS */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-gamat">
+                  Handpicked Highlights
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-1">
+                  Featured Products
+                </h2>
+              </div>
+              <button
+                onClick={() => navigate("shop", { category: "All" })}
+                className="text-sm font-semibold text-ocean-deep hover:text-ocean-lagoon inline-flex items-center gap-1"
+              >
+                Shop All <Icon name="ArrowRight" className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+              {featuredProducts.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </section>
+
+          {/* 5. TOP SELLER PRODUCTS */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-gamat">
+                  Most Loved Across Malaysia
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-1">
+                  Top Seller Products
+                </h2>
+              </div>
+              <button
+                onClick={() => navigate("shop", { category: "All" })}
+                className="text-sm font-semibold text-ocean-deep hover:text-ocean-lagoon inline-flex items-center gap-1"
+              >
+                View Full Catalog <Icon name="ArrowRight" className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+              {topSellerProducts.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </section>
+
+          {/* 6. OUR RANGES */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+            <div className="bg-sand-shell rounded-3xl p-6 sm:p-10 lg:p-12 border border-sand-warm">
+              <div className="max-w-2xl mb-8">
+                <p className="text-xs font-bold uppercase tracking-[0.25em] text-gold-gamat">
+                  OUR RANGES
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-2">
+                  Four Halal ranges built on lab-verified Gamat Emas, each one made to care for skin and recovery, batch by batch.
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {DATA.ranges.map((rng) => (
+                  <button
+                    key={rng.id}
+                    onClick={() => navigate("shop", { category: rng.filterCategory })}
+                    className="group relative rounded-2xl overflow-hidden bg-ocean-deep text-left min-h-[260px] flex flex-col justify-end p-5 shadow-md"
+                  >
+                    <img
+                      src={rng.image}
+                      alt={rng.title}
+                      loading="lazy"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-85"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#062425]/95 via-[#062425]/45 to-transparent" />
+                    <div className="relative z-10 text-white">
+                      <h3 className="font-serif text-2xl font-bold">{rng.title}</h3>
+                      <p className="text-xs text-sand-cream/85 mt-1 leading-relaxed">
+                        {rng.description}
+                      </p>
+                      <span className="mt-4 inline-block px-4 py-2 rounded-full bg-white/95 text-ocean-deep text-xs font-bold group-hover:bg-gold-gamat transition">
+                        {rng.cta}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* 7. TRUST, MEASURED (METRICS BAR) */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+            <div className="bg-ocean-deep text-white rounded-3xl p-8 sm:p-12 shadow-xl relative overflow-hidden">
+              <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_bottom_left,#C59B43,transparent_50%)]" />
+              <div className="relative z-10">
+                <div className="text-center max-w-xl mx-auto mb-10">
+                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-light">
+                    Clinical Transparency
+                  </p>
+                  <h2 className="font-serif text-3xl sm:text-4xl font-bold mt-1">
+                    Trust, Measured
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                  <div className="p-6 rounded-2xl bg-white/5 border border-white/10">
+                    <div className="font-serif text-5xl font-bold text-gold-light">100%</div>
+                    <p className="text-base font-semibold mt-2">Lab-verified at USM</p>
+                    <p className="text-xs text-sand-cream/75 mt-1">
+                      Tested for species purity, saponins, heavy metals &amp; microbial safety.
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-2xl bg-white/5 border border-white/10">
+                    <div className="font-serif text-5xl font-bold text-gold-light">JAKIM</div>
+                    <p className="text-base font-semibold mt-2">Halal certified</p>
+                    <p className="text-xs text-sand-cream/75 mt-1">
+                      MS 1500:2019 &amp; MS 2634:2019 compliant across all 5 product pillars.
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-2xl bg-white/5 border border-gold-light/30 flex flex-col items-center justify-between">
+                    <div>
+                      <div className="font-serif text-4xl sm:text-5xl font-bold text-gold-light">
+                        Every batch
+                      </div>
+                      <p className="text-base font-semibold mt-2">
+                        Certificate of Analysis to download
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => openCoa("OCV-2026-B041")}
+                      className="mt-4 px-5 py-2.5 rounded-full bg-gold-gamat text-ocean-deep text-xs font-bold hover:bg-gold-light transition inline-flex items-center gap-1.5"
+                    >
+                      <Icon name="FileText" className="w-4 h-4" />
+                      Preview Sample USM COA
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 8. WHAT OUR CUSTOMERS SAY (REVIEWS SECTION) */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+            <div className="text-center max-w-2xl mx-auto mb-10">
+              <p className="text-sm font-bold text-gold-gamat tracking-wide">
+                ★★★★★ 4.9/5 based on 1,240+ verified reviews
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-1">
+                What Our Customers Say
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {DATA.reviews.map((rev) => (
+                <div
+                  key={rev.id}
+                  className="bg-white rounded-2xl p-6 border border-sand-warm shadow-sm flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-gold-gamat text-sm tracking-widest">★★★★★</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                        ✓ Verified Buyer
+                      </span>
+                    </div>
+                    <h3 className="font-serif text-2xl font-bold text-ocean-deep leading-snug">
+                      {rev.title}
+                    </h3>
+                    <p className="text-sm text-slateink-muted italic mt-3 leading-relaxed">
+                      "{rev.quote}"
+                    </p>
+                  </div>
+
+                  <div className="mt-6 pt-4 border-t border-sand-shell flex items-center justify-between gap-2">
+                    <div className="text-xs">
+                      <span className="font-bold text-ocean-deep">{rev.author}</span>
+                      <span className="text-slateink-muted"> • {rev.context}</span>
+                    </div>
+                    <button
+                      onClick={() => handleReviewProductClick(rev.targetProductId)}
+                      className="text-xs font-bold text-ocean-lagoon hover:text-ocean-deep underline shrink-0"
+                    >
+                      {rev.linkLabel}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      );
+    }
+
+    // ==================== 2. SHOP & CATEGORY PAGE VIEW ====================
+    function ShopPage() {
+      const {
+        products,
+        navigate,
+        selectedCategory,
+        setSelectedCategory,
+        selectedCollection,
+        setSelectedCollection,
+      } = useStore();
+
+      const [checkedCategories, setCheckedCategories] = useState([]);
+      const [minPrice, setMinPrice] = useState(0);
+      const [maxPrice, setMaxPrice] = useState(130);
+      const [sortBy, setSortBy] = useState("recommended");
+      const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+      // Sync checkbox filter when selectedCategory changes from header/home
+      useEffect(() => {
+        if (selectedCategory && selectedCategory !== "All") {
+          setCheckedCategories([selectedCategory]);
+        } else {
+          setCheckedCategories([]);
+        }
+      }, [selectedCategory]);
+
+      const toggleCategoryCheckbox = (catId) => {
+        setSelectedCollection(null);
+        setCheckedCategories((prev) => {
+          const next = prev.includes(catId)
+            ? prev.filter((c) => c !== catId)
+            : [...prev, catId];
+          if (next.length === 1) setSelectedCategory(next[0]);
+          else setSelectedCategory("All");
+          return next;
+        });
+      };
+
+      const selectBrowseCategory = (catId) => {
+        setSelectedCollection(null);
+        setSelectedCategory(catId);
+        if (catId === "All") setCheckedCategories([]);
+        else setCheckedCategories([catId]);
+      };
+
+      const resetAllFilters = () => {
+        setSelectedCategory("All");
+        setSelectedCollection(null);
+        setCheckedCategories([]);
+        setMinPrice(0);
+        setMaxPrice(130);
+        setSortBy("recommended");
+      };
+
+      const activeCategoryObj = DATA.categories.find((c) => c.id === selectedCategory);
+      const activeCollectionObj = DATA.collections.find((c) => c.id === selectedCollection);
+
+      const pageTitle = activeCollectionObj
+        ? activeCollectionObj.name
+        : activeCategoryObj
+        ? activeCategoryObj.name
+        : "All Products";
+
+      const pageDesc = activeCollectionObj
+        ? activeCollectionObj.description
+        : activeCategoryObj
+        ? activeCategoryObj.headerDesc
+        : "Explore our complete range of 25 JAKIM Halal Certified and USM Lab-Verified Gamat Emas wellness, skincare, bath, first-aid, and functional food products from Langkawi.";
+
+      const filteredProducts = useMemo(() => {
+        let list = [...products];
+
+        if (selectedCollection) {
+          list = list.filter(
+            (p) => p.collections && p.collections.includes(selectedCollection)
+          );
+        } else if (checkedCategories.length > 0) {
+          list = list.filter((p) => checkedCategories.includes(p.category));
+        }
+
+        list = list.filter(
+          (p) => p.salePrice >= minPrice && p.salePrice <= maxPrice
+        );
+
+        if (sortBy === "price-asc") {
+          list.sort((a, b) => a.salePrice - b.salePrice);
+        } else if (sortBy === "price-desc") {
+          list.sort((a, b) => b.salePrice - a.salePrice);
+        } else if (sortBy === "newest") {
+          list.sort((a, b) => Number(b.isNew) - Number(a.isNew));
+        }
+
+        return list;
+      }, [products, selectedCollection, checkedCategories, minPrice, maxPrice, sortBy]);
+
+      const SidebarContent = (
+        <div className="space-y-7">
+          {/* Browse By */}
+          <div>
+            <h3 className="font-serif text-xl font-bold text-ocean-deep mb-3">Browse by</h3>
+            <ul className="space-y-1">
+              <li>
+                <button
+                  onClick={() => selectBrowseCategory("All")}
+                  className={`w-full text-left px-3 py-2 rounded-xl text-sm transition ${
+                    selectedCategory === "All" && !selectedCollection && checkedCategories.length === 0
+                      ? "bg-ocean-deep text-white font-semibold"
+                      : "text-slateink hover:bg-sand-shell"
+                  }`}
+                >
+                  All Products ({products.length})
+                </button>
+              </li>
+              {DATA.categories.map((cat) => {
+                const count = products.filter((p) => p.category === cat.id).length;
+                const active = selectedCategory === cat.id && !selectedCollection;
+                return (
+                  <li key={cat.id}>
+                    <button
+                      onClick={() => selectBrowseCategory(cat.id)}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-sm transition flex items-center justify-between ${
+                        active
+                          ? "bg-ocean-deep text-white font-semibold"
+                          : "text-slateink hover:bg-sand-shell"
+                      }`}
+                    >
+                      <span>{cat.name}</span>
+                      <span className={`text-xs ${active ? "text-gold-light" : "text-slateink-muted"}`}>
+                        {count}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* Filter by Product Type (Checkboxes) */}
+          <div className="pt-5 border-t border-sand-warm">
+            <h3 className="font-serif text-xl font-bold text-ocean-deep mb-3">
+              Filter by Product Type
+            </h3>
+            <div className="space-y-2.5">
+              {DATA.categories.map((cat) => (
+                <label
+                  key={cat.id}
+                  className="flex items-center gap-2.5 text-sm text-slateink cursor-pointer hover:text-ocean-deep"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checkedCategories.includes(cat.id)}
+                    onChange={() => toggleCategoryCheckbox(cat.id)}
+                    className="w-4 h-4 rounded accent-[#0B3B3C]"
+                  />
+                  <span>{cat.name}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Filter by Price */}
+          <div className="pt-5 border-t border-sand-warm">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-serif text-xl font-bold text-ocean-deep">Filter by Price</h3>
+              <span className="text-xs font-bold text-ocean-lagoon">
+                RM{minPrice} – RM{maxPrice}
+              </span>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <div className="flex justify-between text-[11px] text-slateink-muted mb-1">
+                  <span>Min: RM{minPrice}</span>
+                  <span>RM0 – RM120</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="120"
+                  step="5"
+                  value={minPrice}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setMinPrice(val);
+                    if (val > maxPrice) setMaxPrice(val);
+                  }}
+                  className="w-full ocevia-range"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between text-[11px] text-slateink-muted mb-1">
+                  <span>Max: RM{maxPrice}</span>
+                  <span>RM10 – RM130</span>
+                </div>
+                <input
+                  type="range"
+                  min="10"
+                  max="130"
+                  step="5"
+                  value={maxPrice}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setMaxPrice(val);
+                    if (val < minPrice) setMinPrice(val);
+                  }}
+                  className="w-full ocevia-range"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={resetAllFilters}
+            className="w-full py-2.5 rounded-xl border border-ocean-deep text-ocean-deep text-xs font-semibold hover:bg-ocean-deep hover:text-white transition"
+          >
+            Reset All Filters
+          </button>
+        </div>
+      );
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+          {/* Breadcrumbs */}
+          <nav className="flex items-center gap-2 text-xs text-slateink-muted mb-5">
+            <button onClick={() => navigate("home")} className="hover:text-ocean-deep">
+              Home
+            </button>
+            <span>&gt;</span>
+            <span className="font-semibold text-ocean-deep">{pageTitle}</span>
+          </nav>
+
+          {/* Dynamic Category Header & Description */}
+          <div className="bg-white rounded-3xl p-6 sm:p-9 border border-sand-warm mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-gamat">
+                OCEVIA Langkawi Catalog
+              </p>
+              <h1 className="font-serif text-3xl sm:text-5xl font-bold text-ocean-deep mt-1">
+                {pageTitle}
+              </h1>
+              <p className="text-sm text-slateink-muted mt-2 leading-relaxed">{pageDesc}</p>
+            </div>
+            {selectedCollection && (
+              <button
+                onClick={() => setSelectedCollection(null)}
+                className="self-start md:self-center px-4 py-2 rounded-full bg-ocean-mist text-ocean-deep text-xs font-semibold hover:bg-sand-shell"
+              >
+                Clear Collection Filter ✕
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-col lg:flex-row gap-8">
+            {/* Desktop Left Sidebar */}
+            <aside className="hidden lg:block w-68 shrink-0">
+              <div className="sticky top-28 bg-white rounded-2xl p-5 border border-sand-warm">
+                {SidebarContent}
+              </div>
+            </aside>
+
+            {/* Main Catalog Column */}
+            <div className="flex-1">
+              {/* Top Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-sand-warm">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
+                    className="lg:hidden px-3.5 py-2 rounded-xl bg-white border border-sand-warm text-xs font-semibold text-ocean-deep inline-flex items-center gap-1.5"
+                  >
+                    <Icon name="SlidersHorizontal" className="w-4 h-4" />
+                    Filters
+                  </button>
+                  <p className="text-sm font-semibold text-ocean-deep">
+                    {filteredProducts.length}{" "}
+                    {filteredProducts.length === 1 ? "product" : "products"}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label className="text-xs text-slateink-muted">Sort by:</label>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="px-3.5 py-2 rounded-xl bg-white border border-sand-warm text-xs font-semibold text-ocean-deep outline-none focus:border-ocean-deep"
+                  >
+                    <option value="recommended">Recommended</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                    <option value="newest">Newest</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Mobile Filters Drawer */}
+              {mobileFiltersOpen && (
+                <div className="lg:hidden bg-white rounded-2xl p-5 border border-sand-warm mb-6 animate-fade-in">
+                  {SidebarContent}
+                </div>
+              )}
+
+              {/* Product Grid OR Empty State */}
+              {filteredProducts.length === 0 ? (
+                <div className="bg-white rounded-3xl border border-sand-warm p-12 text-center">
+                  <div className="w-16 h-16 rounded-full bg-sand-shell text-ocean-lagoon flex items-center justify-center mx-auto mb-4">
+                    <Icon name="PackageSearch" className="w-8 h-8" />
+                  </div>
+                  <h3 className="font-serif text-3xl font-bold text-ocean-deep">
+                    No products here yet...
+                  </h3>
+                  <p className="text-sm text-slateink-muted mt-2 max-w-md mx-auto">
+                    In the meantime, you can choose a different category to continue shopping.
+                  </p>
+                  <button
+                    onClick={resetAllFilters}
+                    className="mt-6 px-7 py-3 rounded-full bg-ocean-deep text-white text-sm font-semibold hover:bg-ocean-lagoon transition"
+                  >
+                    Reset Filters &amp; Show All Products
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {filteredProducts.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== 3. ABOUT US & SUSTAINABLE SOURCING ====================
+    function AboutPage() {
+      const { navigate, openCoa } = useStore();
+      return (
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-14">
+          <div className="grid lg:grid-cols-2 gap-10 items-center bg-white rounded-3xl p-6 sm:p-10 border border-sand-warm">
+            <div className="space-y-5">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-gamat">
+                Brand Story • Langkawi, Kedah
+              </p>
+              <h1 className="font-serif text-4xl sm:text-5xl font-bold text-ocean-deep leading-tight">
+                Rooted in Langkawi's Coastal Heritage, Verified by Modern Science
+              </h1>
+              <p className="text-sm sm:text-base text-slateink-muted leading-relaxed">
+                For generations, coastal families in Langkawi, Kedah have treasured{" "}
+                <strong className="text-ocean-deep">Gamat Emas (Stichopus hermanni)</strong> for
+                skin repair, postpartum recovery, and daily vitality. At{" "}
+                <strong className="text-ocean-deep">Ocevia Wellness Sdn. Bhd.</strong>, we honor
+                this Malaysian marine heritage by pairing ethical wild-reef stewardship with
+                modern cold-extraction and independent Universiti Sains Malaysia (USM) testing.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <button
+                  onClick={() => navigate("shop", { category: "All" })}
+                  className="px-6 py-3 rounded-full bg-ocean-deep text-white text-sm font-semibold hover:bg-ocean-lagoon transition"
+                >
+                  Explore Our Catalog →
+                </button>
+                <button
+                  onClick={() => openCoa("OCV-2026-B041")}
+                  className="px-6 py-3 rounded-full border border-ocean-deep text-ocean-deep text-sm font-semibold hover:bg-ocean-mist transition"
+                >
+                  View USM Lab Report
+                </button>
+              </div>
+            </div>
+            <div className="rounded-2xl overflow-hidden aspect-[4/3] bg-sand-shell">
+              <img
+                src="assets/images/hero-langkawi.jpg"
+                alt="Langkawi Sustainable Gamat Emas"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {[
+              {
+                icon: "Waves",
+                title: "Sustainable Langkawi Harvesting",
+                desc: "We partner with licensed Langkawi marine cooperatives using seasonal rotational harvesting to protect coral ecosystems and juvenile sea cucumber populations.",
+              },
+              {
+                icon: "FlaskConical",
+                title: "Cold-Extraction Purity",
+                desc: "Our low-temperature extraction preserves delicate saponins, marine collagen peptides, and mucopolysaccharides without harsh solvents or synthetic preservatives.",
+              },
+              {
+                icon: "ShieldCheck",
+                title: "JAKIM Halal & USM Audited",
+                desc: "Every production run is manufactured in GMP-compliant Malaysian facilities, JAKIM Halal certified, and batch-tested at USM before reaching your home.",
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="bg-white rounded-2xl p-6 border border-sand-warm space-y-3"
+              >
+                <div className="w-11 h-11 rounded-xl bg-ocean-mist text-ocean-deep flex items-center justify-center">
+                  <Icon name={item.icon} className="w-5 h-5" />
+                </div>
+                <h3 className="font-serif text-2xl font-bold text-ocean-deep">{item.title}</h3>
+                <p className="text-sm text-slateink-muted leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== 4. OUR QUALITY & USM LAB CERTIFICATES ====================
+    function QualityPage() {
+      const { openCoa } = useStore();
+      return (
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-10">
+          <div className="bg-ocean-deep text-white rounded-3xl p-8 sm:p-12">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-light">
+              Quality Assurance &amp; Batch Transparency
+            </p>
+            <h1 className="font-serif text-4xl sm:text-5xl font-bold mt-2">
+              USM Lab Certificates &amp; JAKIM Halal Verification
+            </h1>
+            <p className="text-sm sm:text-base text-sand-cream/85 mt-3 max-w-2xl leading-relaxed">
+              We publish batch-level Certificates of Analysis (COA) from Universiti Sains Malaysia
+              so every customer, clinic, and pharmacy can verify species authenticity, heavy-metal
+              safety, and Halal integrity before use.
+            </p>
+          </div>
+
+          {/* Batch COA Cards */}
+          <div className="grid md:grid-cols-3 gap-6">
+            {DATA.coaReports.map((rep) => (
+              <div
+                key={rep.batchId}
+                className="bg-white rounded-2xl p-6 border border-sand-warm flex flex-col justify-between shadow-sm"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="px-3 py-1 rounded-full bg-ocean-mist text-ocean-deep text-xs font-bold">
+                      {rep.batchId}
+                    </span>
+                    <span className="text-xs font-bold text-emerald-700">✓ PASSED</span>
+                  </div>
+                  <h3 className="font-serif text-2xl font-bold text-ocean-deep">
+                    {rep.productGroup}
+                  </h3>
+                  <p className="text-xs text-slateink-muted">
+                    <strong>Species:</strong> {rep.speciesVerified}
+                  </p>
+                  <p className="text-xs text-slateink-muted">
+                    <strong>JAKIM:</strong> {rep.jakimCert}
+                  </p>
+                  <p className="text-xs text-slateink-muted">
+                    <strong>Tested:</strong> {rep.testDate}
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => openCoa(rep.batchId)}
+                  className="mt-6 w-full py-2.5 rounded-xl bg-ocean-deep text-white text-xs font-semibold hover:bg-ocean-lagoon transition inline-flex items-center justify-center gap-2"
+                >
+                  <Icon name="FileCheck2" className="w-4 h-4" />
+                  Inspect &amp; Download COA
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== 5. B2B WHOLESALE & CONTACT PAGE ====================
+    function ContactPage() {
+      const { showToast } = useStore();
+      const [submitted, setSubmitted] = useState(false);
+      const [form, setForm] = useState({
+        name: "",
+        company: "",
+        type: "Pharmacy / Clinic",
+        email: "",
+        phone: "",
+        message: "",
+      });
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        setSubmitted(true);
+        showToast("Inquiry received! Our Langkawi team will reply within 1 business day.");
+      };
+
+      return (
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+          <div className="grid lg:grid-cols-5 gap-8">
+            {/* Contact Info */}
+            <div className="lg:col-span-2 bg-ocean-deep text-white rounded-3xl p-8 flex flex-col justify-between">
+              <div className="space-y-4">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-light">
+                  Ocevia Wellness Sdn. Bhd.
+                </p>
+                <h1 className="font-serif text-4xl font-bold leading-tight">
+                  Get in Touch &amp; B2B Wholesale
+                </h1>
+                <p className="text-sm text-sand-cream/80 leading-relaxed">
+                  Looking to stock JAKIM Halal &amp; USM Lab-Verified Gamat Emas products at your
+                  pharmacy, confinement center, aesthetic clinic, or retail store? Reach our Langkawi
+                  headquarters directly.
+                </p>
+
+                <div className="space-y-3.5 pt-4 text-sm">
+                  <div className="flex items-start gap-3">
+                    <Icon name="MapPin" className="w-5 h-5 text-gold-light shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold">Headquarters &amp; Extraction Lab</p>
+                      <p className="text-sand-cream/75 text-xs">
+                        Lot 18, Kuah Marine Wellness Park, 07000 Langkawi, Kedah, Malaysia
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Icon name="Phone" className="w-5 h-5 text-gold-light shrink-0" />
+                    <span>+60 12-345 6789</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Icon name="Mail" className="w-5 h-5 text-gold-light shrink-0" />
+                    <span>gamat@ocevia.com</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-8 pt-6 border-t border-white/15 text-xs text-sand-cream/70">
+                Business Hours: Mon – Sat, 9:00 AM – 6:00 PM (MYT)
+              </div>
+            </div>
+
+            {/* Inquiry Form */}
+            <div className="lg:col-span-3 bg-white rounded-3xl p-8 border border-sand-warm">
+              {submitted ? (
+                <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-4">
+                  <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                    <Icon name="CheckCircle2" className="w-8 h-8" />
+                  </div>
+                  <h2 className="font-serif text-3xl font-bold text-ocean-deep">
+                    Thank You for Reaching Out
+                  </h2>
+                  <p className="text-sm text-slateink-muted max-w-md">
+                    We have received your message for <strong>{form.type}</strong>. Our Langkawi
+                    partnership desk will respond to <strong>{form.email}</strong> shortly.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setSubmitted(false);
+                      setForm({ name: "", company: "", type: "Pharmacy / Clinic", email: "", phone: "", message: "" });
+                    }}
+                    className="px-6 py-2.5 rounded-full bg-ocean-deep text-white text-xs font-semibold"
+                  >
+                    Send Another Inquiry
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <h2 className="font-serif text-3xl font-bold text-ocean-deep">
+                    Wholesale &amp; Customer Inquiry Form
+                  </h2>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1">Your Name</label>
+                      <input
+                        required
+                        type="text"
+                        value={form.name}
+                        onChange={(e) => setForm({ ...form, name: e.target.value })}
+                        placeholder="Dr. Farah / Encik Amir"
+                        className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1">Organization / Store</label>
+                      <input
+                        type="text"
+                        value={form.company}
+                        onChange={(e) => setForm({ ...form, company: e.target.value })}
+                        placeholder="Optional for personal inquiries"
+                        className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1">Inquiry Type</label>
+                      <select
+                        value={form.type}
+                        onChange={(e) => setForm({ ...form, type: e.target.value })}
+                        className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm bg-white focus:border-ocean-deep outline-none"
+                      >
+                        <option>Pharmacy / Clinic</option>
+                        <option>Retail Distributor / Stockist</option>
+                        <option>Postpartum Confinement Center</option>
+                        <option>Customer Product Support</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1">Phone Number</label>
+                      <input
+                        required
+                        type="text"
+                        value={form.phone}
+                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                        placeholder="+60 12-xxx xxxx"
+                        className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-ocean-deep mb-1">Email Address</label>
+                    <input
+                      required
+                      type="email"
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                      placeholder="you@company.com.my"
+                      className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-ocean-deep mb-1">Message / Order Volume</label>
+                    <textarea
+                      required
+                      rows={4}
+                      value={form.message}
+                      onChange={(e) => setForm({ ...form, message: e.target.value })}
+                      placeholder="Tell us which OCEVIA product lines you are interested in..."
+                      className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-ocean-deep text-white text-sm font-semibold hover:bg-ocean-lagoon transition shadow"
+                  >
+                    Submit Inquiry →
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== TOAST NOTIFICATION ====================
+    function ToastBanner() {
+      const { toast } = useStore();
+      if (!toast) return null;
+      return (
+        <div className="fixed bottom-5 right-5 z-50 animate-slide-up">
+          <div
+            className={`px-5 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 ${
+              toast.type === "error"
+                ? "bg-red-700 text-white"
+                : "bg-ocean-deep text-white border border-gold-light/40"
+            }`}
+          >
+            <Icon
+              name={toast.type === "error" ? "AlertCircle" : "CheckCircle2"}
+              className="w-4 h-4 text-gold-light shrink-0"
+            />
+            <span>{toast.message}</span>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== MAIN APP SHELL ====================
+    function AppContent() {
+      const { page } = useStore();
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          <Header />
+          <main className="flex-1">
+            {page === "home" && <HomePage />}
+            {page === "shop" && <ShopPage />}
+            {page === "about" && <AboutPage />}
+            {page === "quality" && <QualityPage />}
+            {page === "contact" && <ContactPage />}
+          </main>
+          <NewsletterFooter />
+
+          {/* Global Interactive Drawers & Modals */}
+          <SearchModal />
+          <CartDrawer />
+          <CheckoutModal />
+          <ProductModal />
+          <CoaModal />
+          <LegalModal />
+          <ToastBanner />
+        </div>
+      );
+    }
+
+    function App() {
+      return (
+        <ErrorBoundary>
+          <StoreProvider>
+            <AppContent />
+          </StoreProvider>
+        </ErrorBoundary>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
