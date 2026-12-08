@@ -1,15 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OCEVIA — JAKIM Halal & USM Lab-Verified Gamat Emas | Langkawi, Malaysia</title>
-  <meta name="description" content="OCEVIA (Ocevia Wellness Sdn. Bhd.) — Malaysian marine wellness and skincare brand from Langkawi, Kedah specializing in JAKIM Halal Certified and USM Lab-Verified Gamat Emas (Stichopus hermanni)." />
+  <link rel="icon" type="image/jpeg" href="assets/images/LogoOcevia.jpeg" />
+  <meta name="description"
+    content="OCEVIA (Ocevia Wellness Sdn. Bhd.) — Malaysian marine wellness and skincare brand from Langkawi, Kedah specializing in JAKIM Halal Certified and USM Lab-Verified Gamat Emas (Stichopus hermanni)." />
 
   <!-- Google Fonts: Cormorant Garamond + Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -60,11 +65,15 @@
   <!-- OCEVIA Catalog & COA Data -->
   <script src="assets/js/data.js"></script>
 </head>
+
 <body class="bg-sand-cream text-slateink selection:bg-ocean-deep selection:text-white">
   <div id="root">
-    <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',sans-serif;color:#0B3B3C;padding:24px;text-align:center;">
-      <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:36px;font-weight:700;letter-spacing:0.18em;">OCEVIA</div>
-      <p id="ocevia-boot-msg" style="margin-top:10px;font-size:14px;color:#5A6D6E;">Loading Langkawi Marine Apothecary...</p>
+    <div
+      style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',sans-serif;color:#0B3B3C;padding:24px;text-align:center;">
+      <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:36px;font-weight:700;letter-spacing:0.18em;">
+        OCEVIA</div>
+      <p id="ocevia-boot-msg" style="margin-top:10px;font-size:14px;color:#5A6D6E;">Loading Langkawi Marine
+        Apothecary...</p>
     </div>
   </div>
   <script>
@@ -176,6 +185,139 @@
       }
     }
 
+    // In-memory cache for transparent standalone product cutouts
+    const STANDALONE_CUTOUT_CACHE = {};
+
+    function StandaloneProductImage({ src, alt, className = "", draggable = "false" }) {
+      const [displaySrc, setDisplaySrc] = useState(() => STANDALONE_CUTOUT_CACHE[src] || src);
+
+      useEffect(() => {
+        if (!src) return;
+        // PNGs and SVGs are already transparent cutouts; only process JPG/JPEG backgrounds
+        const isJpg = /\.(jpe?g)$/i.test(src);
+        if (!isJpg) {
+          setDisplaySrc(src);
+          return;
+        }
+        if (STANDALONE_CUTOUT_CACHE[src]) {
+          setDisplaySrc(STANDALONE_CUTOUT_CACHE[src]);
+          return;
+        }
+
+        let cancelled = false;
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            const maxDim = 540;
+            const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+            const w = Math.max(1, Math.round((img.naturalWidth || 400) * scale));
+            const h = Math.max(1, Math.round((img.naturalHeight || 400) * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const imageData = ctx.getImageData(0, 0, w, h);
+            const data = imageData.data;
+
+            // Sample average background color from the 4 corners
+            const cornerIdx = [
+              0,
+              (w - 1) * 4,
+              (h - 1) * w * 4,
+              ((h - 1) * w + (w - 1)) * 4,
+            ];
+            let bgR = 0, bgG = 0, bgB = 0;
+            cornerIdx.forEach((ci) => {
+              bgR += data[ci];
+              bgG += data[ci + 1];
+              bgB += data[ci + 2];
+            });
+            bgR /= 4; bgG /= 4; bgB /= 4;
+
+            // Flood-fill from outer border so internal white labels stay 100% intact
+            const visited = new Uint8Array(w * h);
+            const stack = [];
+            const isBg = (pIdx) => {
+              const i = pIdx * 4;
+              const r = data[i], g = data[i + 1], b = data[i + 2];
+              const dr = r - bgR, dg = g - bgG, db = b - bgB;
+              const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+              const isNearWhite = r > 232 && g > 232 && b > 232;
+              return dist < 44 || (bgR > 215 && bgG > 215 && bgB > 215 && isNearWhite);
+            };
+
+            const seed = (x, y) => {
+              const p = y * w + x;
+              if (!visited[p] && isBg(p)) {
+                visited[p] = 1;
+                stack.push(p);
+              }
+            };
+
+            for (let x = 0; x < w; x++) {
+              seed(x, 0);
+              seed(x, h - 1);
+            }
+            for (let y = 0; y < h; y++) {
+              seed(0, y);
+              seed(w - 1, y);
+            }
+
+            while (stack.length > 0) {
+              const p = stack.pop();
+              data[p * 4 + 3] = 0; // make background pixel fully transparent
+              const x = p % w;
+              const y = (p - x) / w;
+              if (x > 0) { const np = p - 1; if (!visited[np] && isBg(np)) { visited[np] = 1; stack.push(np); } }
+              if (x < w - 1) { const np = p + 1; if (!visited[np] && isBg(np)) { visited[np] = 1; stack.push(np); } }
+              if (y > 0) { const np = p - w; if (!visited[np] && isBg(np)) { visited[np] = 1; stack.push(np); } }
+              if (y < h - 1) { const np = p + w; if (!visited[np] && isBg(np)) { visited[np] = 1; stack.push(np); } }
+            }
+
+            // Soft 1px edge feathering on boundary pixels for smooth real-product contour
+            for (let y = 1; y < h - 1; y++) {
+              for (let x = 1; x < w - 1; x++) {
+                const p = y * w + x;
+                if (data[p * 4 + 3] > 0) {
+                  const transparentNeighbors =
+                    (data[(p - 1) * 4 + 3] === 0 ? 1 : 0) +
+                    (data[(p + 1) * 4 + 3] === 0 ? 1 : 0) +
+                    (data[(p - w) * 4 + 3] === 0 ? 1 : 0) +
+                    (data[(p + w) * 4 + 3] === 0 ? 1 : 0);
+                  if (transparentNeighbors >= 2) {
+                    data[p * 4 + 3] = Math.round(data[p * 4 + 3] * 0.55);
+                  }
+                }
+              }
+            }
+
+            ctx.putImageData(imageData, 0, 0);
+            const cutoutUrl = canvas.toDataURL("image/png");
+            STANDALONE_CUTOUT_CACHE[src] = cutoutUrl;
+            if (!cancelled) setDisplaySrc(cutoutUrl);
+          } catch (e) {
+            // Graceful fallback on file:// protocol
+            if (!cancelled) setDisplaySrc(src);
+          }
+        };
+        img.src = src;
+
+        return () => { cancelled = true; };
+      }, [src]);
+
+      return (
+        <img
+          src={displaySrc}
+          alt={alt}
+          draggable={draggable}
+          className={className}
+        />
+      );
+    }
+
     // ==================== STORE CONTEXT ====================
     const StoreContext = createContext(null);
 
@@ -187,17 +329,23 @@
     };
 
     function StoreProvider({ children }) {
-      // Routing / Page State (syncs with URL hash for deep linking)
-      const getInitialPage = () => {
+      // Routing / Page State (syncs with URL hash for deep linking & dedicated category pages)
+      const parseHash = () => {
         const hash = window.location.hash.replace(/^#\/?/, "").toLowerCase();
-        if (["home", "shop", "about", "quality", "contact"].includes(hash)) {
-          return hash;
+        if (hash.startsWith("category/")) {
+          const slug = hash.replace("category/", "");
+          const match = DATA.categories.find((c) => c.slug === slug);
+          if (match) return { page: "category", category: match.id };
         }
-        return "home";
+        if (["home", "shop", "about", "quality", "contact"].includes(hash)) {
+          return { page: hash, category: "All" };
+        }
+        return { page: "home", category: "All" };
       };
 
-      const [page, setPage] = useState(getInitialPage);
-      const [selectedCategory, setSelectedCategory] = useState("All");
+      const initialRoute = parseHash();
+      const [page, setPage] = useState(initialRoute.page);
+      const [selectedCategory, setSelectedCategory] = useState(initialRoute.category);
       const [selectedCollection, setSelectedCollection] = useState(null);
 
       // Products catalog
@@ -237,26 +385,27 @@
 
       // Persist changes to localStorage
       useEffect(() => {
-        try { localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart)); } catch (e) {}
+        try { localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart)); } catch (e) { }
       }, [cart]);
 
       useEffect(() => {
         try {
           if (promoApplied) localStorage.setItem(STORAGE_KEYS.PROMO, DATA.brand.promoCode);
           else localStorage.removeItem(STORAGE_KEYS.PROMO);
-        } catch (e) {}
+        } catch (e) { }
       }, [promoApplied]);
 
       useEffect(() => {
-        try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders)); } catch (e) {}
+        try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders)); } catch (e) { }
       }, [orders]);
 
       // Hash listener
       useEffect(() => {
         const onHashChange = () => {
-          const h = window.location.hash.replace(/^#\/?/, "").toLowerCase();
-          if (["home", "shop", "about", "quality", "contact"].includes(h)) {
-            setPage(h);
+          const parsed = parseHash();
+          setPage(parsed.page);
+          if (parsed.page === "category") {
+            setSelectedCategory(parsed.category);
           }
         };
         window.addEventListener("hashchange", onHashChange);
@@ -268,6 +417,15 @@
         setTimeout(() => {
           setToast((curr) => (curr && curr.message === message ? null : curr));
         }, 3200);
+      };
+
+      const openCategory = (categoryId) => {
+        const catObj = DATA.categories.find((c) => c.id === categoryId) || DATA.categories[0];
+        setSelectedCategory(catObj.id);
+        setSelectedCollection(null);
+        setPage("category");
+        window.location.hash = `/category/${catObj.slug}`;
+        window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
       const navigate = (targetPage, options = {}) => {
@@ -284,42 +442,106 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
-      // Cart Actions
-      const addToCart = (product, quantity = 1) => {
+      const openProduct = (product) => {
+        setActiveProduct(product);
+        setPage("product");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      const [b1f1Applied, setB1f1Applied] = useState(false);
+
+      // First-time user (0 past orders) -> Buy 1 Free 1 voucher eligible
+      // Second purchase (1 past order) -> Automatic Free Shipping unlocked
+      const isFirstPurchase = orders.length === 0;
+      const isSecondPurchase = orders.length === 1;
+
+      // Claim & sync Buy 1 Free 1 Voucher (syncs quantity to 2 items if cart has 1 item)
+      const claimB1f1 = () => {
+        if (!isFirstPurchase) {
+          showToast("Buy 1 Free 1 is for 1st-time orders. Enjoy Free Shipping on your 2nd order!", "error");
+          return;
+        }
+        setB1f1Applied(true);
+        const totalUnits = cart.reduce((sum, item) => sum + item.qty, 0);
+        if (totalUnits > 0) {
+          if (totalUnits === 1) {
+            setCart((prev) =>
+              prev.map((item, idx) => (idx === 0 ? { ...item, qty: 2 } : item))
+            );
+          }
+          setIsCartOpen(true);
+          showToast("🎉 Buy 1 Free 1 applied! Quantity synced to 2 items (1 Paid + 1 FREE).");
+        } else {
+          showToast("🎉 Buy 1 Free 1 Voucher claimed successfully! Add any product to get 2 items for the price of 1.");
+        }
+      };
+
+      // Cart Actions (supports variants, flavors, bundles & auto-syncs B1F1 to 2 items)
+      const addToCart = (product, quantity = 1, variant = null) => {
         if (!product.inStock) {
           showToast(`${product.name} is currently out of stock.`, "error");
           return;
         }
+        const chosen = variant || (product.variants && product.variants[0]) || null;
+        const variantLabel = chosen ? chosen.label : null;
+        const variantImage = chosen && chosen.image ? chosen.image : product.image;
+        const cartKey = variantLabel ? `${product.id}__${variantLabel}` : product.id;
+
+        const isAutoB1f1Pair = b1f1Applied && isFirstPurchase && cart.length === 0 && quantity === 1;
+        const effectiveQty = isAutoB1f1Pair ? 2 : quantity;
+
         setCart((prev) => {
-          const existing = prev.find((item) => item.id === product.id);
+          const existing = prev.find((item) => (item.cartKey || item.id) === cartKey);
           if (existing) {
             return prev.map((item) =>
-              item.id === product.id ? { ...item, qty: item.qty + quantity } : item
+              (item.cartKey || item.id) === cartKey
+                ? { ...item, qty: item.qty + effectiveQty }
+                : item
             );
           }
-          return [...prev, { id: product.id, qty: quantity }];
+          return [
+            ...prev,
+            {
+              cartKey,
+              id: product.id,
+              qty: effectiveQty,
+              variantLabel,
+              variantImage,
+              salePrice: chosen ? chosen.salePrice : product.salePrice,
+              regularPrice: chosen ? chosen.regularPrice : product.regularPrice,
+            },
+          ];
         });
-        showToast(`Added ${product.name} to your cart`);
+        showToast(
+          isAutoB1f1Pair
+            ? `🎁 Buy 1 Free 1 applied! Added 2 × ${product.name} (1 Paid + 1 FREE)`
+            : variantLabel
+            ? `Added ${product.name} — ${variantLabel} to your cart`
+            : `Added ${product.name} to your cart`
+        );
         setIsCartOpen(true);
       };
 
-      const updateCartQty = (productId, delta) => {
+      const updateCartQty = (cartKey, delta) => {
         setCart((prev) =>
           prev
             .map((item) =>
-              item.id === productId ? { ...item, qty: item.qty + delta } : item
+              (item.cartKey || item.id) === cartKey
+                ? { ...item, qty: item.qty + delta }
+                : item
             )
             .filter((item) => item.qty > 0)
         );
       };
 
-      const removeFromCart = (productId) => {
-        setCart((prev) => prev.filter((item) => item.id !== productId));
+      const removeFromCart = (cartKey) => {
+        setCart((prev) => prev.filter((item) => (item.cartKey || item.id) !== cartKey));
       };
 
       const clearCart = () => {
         setCart([]);
         setPromoApplied(false);
+        setB1f1Applied(false);
       };
 
       // Hydrate cart items with live product prices/details
@@ -327,7 +549,17 @@
         return cart
           .map((item) => {
             const prod = products.find((p) => p.id === item.id);
-            return prod ? { ...prod, qty: item.qty } : null;
+            if (!prod) return null;
+            return {
+              ...prod,
+              cartKey: item.cartKey || item.id,
+              image: item.variantImage || prod.image,
+              variantLabel: item.variantLabel || null,
+              volume: item.variantLabel || prod.volume,
+              salePrice: item.salePrice != null ? item.salePrice : prod.salePrice,
+              regularPrice: item.regularPrice != null ? item.regularPrice : prod.regularPrice,
+              qty: item.qty,
+            };
           })
           .filter(Boolean);
       }, [cart, products]);
@@ -342,19 +574,32 @@
         [cartItems]
       );
 
-      const discountAmount = promoApplied ? cartSubtotal * DATA.brand.promoDiscountRate : 0;
+      // Buy 1 Free 1 discount: deducts lowest-priced item when 2+ units are in cart
+      const b1f1Discount = useMemo(() => {
+        if (!isFirstPurchase || !b1f1Applied || cartCount < 2) return 0;
+        const unitPrices = [];
+        cartItems.forEach((item) => {
+          for (let i = 0; i < item.qty; i++) unitPrices.push(item.salePrice);
+        });
+        unitPrices.sort((a, b) => a - b);
+        return unitPrices[0] || 0;
+      }, [isFirstPurchase, b1f1Applied, cartCount, cartItems]);
+
+      const promoDiscount = promoApplied
+        ? Math.max(0, cartSubtotal - b1f1Discount) * DATA.brand.promoDiscountRate
+        : 0;
+      const discountAmount = b1f1Discount + promoDiscount;
       const discountedSubtotal = Math.max(0, cartSubtotal - discountAmount);
       const shippingCost =
         cartItems.length === 0
           ? 0
-          : discountedSubtotal >= DATA.brand.freeShippingThreshold
-          ? 0
-          : 10.0;
+          : isSecondPurchase || discountedSubtotal >= DATA.brand.freeShippingThreshold
+            ? 0
+            : 10.0;
       const cartTotal = discountedSubtotal + shippingCost;
-      const remainingForFreeShipping = Math.max(
-        0,
-        DATA.brand.freeShippingThreshold - discountedSubtotal
-      );
+      const remainingForFreeShipping = isSecondPurchase
+        ? 0
+        : Math.max(0, DATA.brand.freeShippingThreshold - discountedSubtotal);
 
       const placeOrder = (orderDetails) => {
         const orderRecord = {
@@ -383,6 +628,7 @@
       const value = {
         page,
         navigate,
+        openCategory,
         selectedCategory,
         setSelectedCategory,
         selectedCollection,
@@ -398,6 +644,13 @@
         remainingForFreeShipping,
         promoApplied,
         setPromoApplied,
+        b1f1Applied,
+        setB1f1Applied,
+        claimB1f1,
+        b1f1Discount,
+        promoDiscount,
+        isFirstPurchase,
+        isSecondPurchase,
         addToCart,
         updateCartQty,
         removeFromCart,
@@ -411,7 +664,8 @@
         isCheckoutOpen,
         setIsCheckoutOpen,
         activeProduct,
-        setActiveProduct,
+        setActiveProduct: openProduct,
+        openProduct,
         activeCoaBatch,
         setActiveCoaBatch,
         openCoa,
@@ -477,9 +731,11 @@
                 onClick={() => navigate("home")}
                 className="flex items-center gap-2.5 text-left group"
               >
-                <div className="w-9 h-9 rounded-full bg-ocean-deep flex items-center justify-center text-gold-light shadow-sm group-hover:bg-ocean-lagoon transition">
-                  <Icon name="Waves" className="w-5 h-5" />
-                </div>
+                <img
+                  src="assets/images/LogoOcevia.jpeg"
+                  alt="OCEVIA Logo"
+                  className="h-10 sm:h-11 w-auto object-contain shrink-0"
+                />
                 <div>
                   <span className="font-serif text-2xl sm:text-[26px] font-bold tracking-[0.16em] text-ocean-deep block leading-none">
                     OCEVIA
@@ -502,11 +758,10 @@
                           ? navigate("shop", { category: "All" })
                           : navigate(link.id)
                       }
-                      className={`text-sm font-medium transition relative py-1 ${
-                        active
-                          ? "text-ocean-deep font-semibold"
-                          : "text-slateink-muted hover:text-ocean-deep"
-                      }`}
+                      className={`text-sm font-medium transition relative py-1 ${active
+                        ? "text-ocean-deep font-semibold"
+                        : "text-slateink-muted hover:text-ocean-deep"
+                        }`}
                     >
                       {link.label}
                       {active && (
@@ -553,11 +808,10 @@
                         ? navigate("shop", { category: "All" })
                         : navigate(link.id);
                     }}
-                    className={`block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium ${
-                      page === link.id
-                        ? "bg-ocean-mist text-ocean-deep font-semibold"
-                        : "text-slateink hover:bg-sand-cream"
-                    }`}
+                    className={`block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium ${page === link.id
+                      ? "bg-ocean-mist text-ocean-deep font-semibold"
+                      : "text-slateink hover:bg-sand-cream"
+                      }`}
                   >
                     {link.label}
                   </button>
@@ -579,13 +833,13 @@
           {/* Image */}
           <div
             onClick={() => setActiveProduct(product)}
-            className="relative aspect-square bg-sand-shell overflow-hidden cursor-pointer"
+            className="relative aspect-square overflow-hidden cursor-pointer bg-white p-4 flex items-center justify-center"
           >
             <img
               src={product.image}
               alt={product.name}
               loading="lazy"
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
             />
             {/* Badges */}
             <div className="absolute top-3 left-3 flex flex-col gap-1.5">
@@ -650,15 +904,22 @@
               </div>
               <button
                 disabled={!product.inStock}
-                onClick={() => addToCart(product, 1)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-                  product.inStock
-                    ? "bg-ocean-deep text-white hover:bg-ocean-lagoon active:scale-95"
-                    : "bg-sand-warm text-slateink-muted cursor-not-allowed"
-                }`}
+                onClick={() =>
+                  product.hasOptions
+                    ? setActiveProduct(product)
+                    : addToCart(product, 1)
+                }
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${product.inStock
+                  ? "bg-ocean-deep text-white hover:bg-ocean-lagoon active:scale-95"
+                  : "bg-sand-warm text-slateink-muted cursor-not-allowed"
+                  }`}
               >
-                <Icon name="Plus" className="w-3.5 h-3.5" />
-                {product.inStock ? "Add to Cart" : "Sold Out"}
+                <Icon name={product.hasOptions ? "SlidersHorizontal" : "Plus"} className="w-3.5 h-3.5" />
+                {!product.inStock
+                  ? "Sold Out"
+                  : product.hasOptions
+                  ? "Select Option"
+                  : "Add to Cart"}
               </button>
             </div>
           </div>
@@ -675,11 +936,11 @@
 
       const results = query.trim()
         ? products.filter(
-            (p) =>
-              p.name.toLowerCase().includes(query.toLowerCase()) ||
-              p.category.toLowerCase().includes(query.toLowerCase()) ||
-              p.shortDesc.toLowerCase().includes(query.toLowerCase())
-          )
+          (p) =>
+            p.name.toLowerCase().includes(query.toLowerCase()) ||
+            p.category.toLowerCase().includes(query.toLowerCase()) ||
+            p.shortDesc.toLowerCase().includes(query.toLowerCase())
+        )
         : products.slice(0, 6);
 
       return (
@@ -764,8 +1025,16 @@
         isCartOpen,
         setIsCartOpen,
         cartItems,
+        cartCount,
         cartSubtotal,
         discountAmount,
+        b1f1Applied,
+        setB1f1Applied,
+        claimB1f1,
+        b1f1Discount,
+        promoDiscount,
+        isFirstPurchase,
+        isSecondPurchase,
         discountedSubtotal,
         shippingCost,
         cartTotal,
@@ -784,20 +1053,24 @@
 
       if (!isCartOpen) return null;
 
-      const progressPct = Math.min(
-        100,
-        (discountedSubtotal / DATA.brand.freeShippingThreshold) * 100
-      );
+      const progressPct = isSecondPurchase
+        ? 100
+        : Math.min(100, (discountedSubtotal / DATA.brand.freeShippingThreshold) * 100);
 
       const handleApplyPromo = (e) => {
         e.preventDefault();
-        if (promoInput.trim().toUpperCase() === DATA.brand.promoCode) {
+        const code = promoInput.trim().toUpperCase();
+        if (code === DATA.brand.promoCode) {
           setPromoApplied(true);
           setPromoError("");
           setPromoInput("");
           showToast("Promo code OCEVIA15 applied — 15% OFF!");
+        } else if (code === "OCEVIA-B1F1" || code === "B1F1") {
+          setPromoError("");
+          setPromoInput("");
+          claimB1f1();
         } else {
-          setPromoError("Invalid code. Try OCEVIA15 for 15% off.");
+          setPromoError("Try OCEVIA-B1F1 (1st order) or OCEVIA15 (15% off).");
         }
       };
 
@@ -870,13 +1143,14 @@
                 <div className="space-y-4">
                   {cartItems.map((item) => (
                     <div
-                      key={item.id}
+                      key={item.cartKey}
                       className="flex gap-3.5 pb-4 border-b border-sand-shell last:border-b-0"
                     >
                       <img
                         src={item.image}
                         alt={item.name}
-                        className="w-20 h-20 rounded-xl object-cover bg-sand-shell shrink-0"
+                        className={`w-20 h-20 rounded-xl shrink-0 ${item.image.endsWith(".png") ? "object-contain p-1.5 bg-sand-cream" : "object-cover bg-sand-shell"
+                          }`}
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
@@ -884,18 +1158,24 @@
                             {item.name}
                           </h4>
                           <button
-                            onClick={() => removeFromCart(item.id)}
+                            onClick={() => removeFromCart(item.cartKey)}
                             className="text-slateink-muted hover:text-red-600 p-0.5"
                             title="Remove item"
                           >
                             <Icon name="Trash2" className="w-4 h-4" />
                           </button>
                         </div>
-                        <p className="text-xs text-slateink-muted mt-0.5">{item.volume}</p>
+                        {item.variantLabel ? (
+                          <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-ocean-mist text-ocean-deep text-[11px] font-semibold">
+                            {item.variantLabel}
+                          </span>
+                        ) : (
+                          <p className="text-xs text-slateink-muted mt-0.5">{item.volume}</p>
+                        )}
                         <div className="mt-2.5 flex items-center justify-between">
                           <div className="inline-flex items-center border border-sand-warm rounded-lg overflow-hidden">
                             <button
-                              onClick={() => updateCartQty(item.id, -1)}
+                              onClick={() => updateCartQty(item.cartKey, -1)}
                               className="px-2.5 py-1 text-ocean-deep hover:bg-sand-cream text-sm font-bold"
                             >
                               −
@@ -904,7 +1184,7 @@
                               {item.qty}
                             </span>
                             <button
-                              onClick={() => updateCartQty(item.id, 1)}
+                              onClick={() => updateCartQty(item.cartKey, 1)}
                               className="px-2.5 py-1 text-ocean-deep hover:bg-sand-cream text-sm font-bold"
                             >
                               +
@@ -925,7 +1205,55 @@
 
             {/* Footer Totals & Promo */}
             {cartItems.length > 0 && (
-              <div className="border-t border-sand-warm bg-sand-cream px-6 py-4 space-y-3.5">
+              <div className="border-t border-sand-warm bg-sand-cream px-6 py-4 space-y-3">
+                {/* First-Time Buy 1 Free 1 OR Second-Purchase Free Shipping Reward Banner */}
+                {isFirstPurchase && (
+                  <div className="p-3 rounded-2xl bg-gradient-to-r from-ocean-deep to-ocean-lagoon text-white flex items-center justify-between gap-2.5 shadow-sm">
+                    <div className="text-xs">
+                      <p className="font-bold text-gold-light uppercase tracking-wider text-[10px]">
+                        🎁 1st-Time Buyer Voucher
+                      </p>
+                      <p className="font-semibold">
+                        {b1f1Applied
+                          ? cartCount >= 2
+                            ? `Buy 1 Free 1 Active (−${formatRM(b1f1Discount)})`
+                            : "Add 1 more item to get 2nd item FREE!"
+                          : "Buy 1 Free 1 (Lowest item FREE)"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (b1f1Applied) {
+                          setB1f1Applied(false);
+                          showToast("Buy 1 Free 1 voucher removed");
+                        } else {
+                          claimB1f1();
+                        }
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition ${
+                        b1f1Applied
+                          ? "bg-white/20 text-white hover:bg-white/30"
+                          : "bg-gold-gamat text-ocean-deep hover:bg-gold-light"
+                      }`}
+                    >
+                      {b1f1Applied ? "Applied ✓" : "Apply B1F1"}
+                    </button>
+                  </div>
+                )}
+
+                {isSecondPurchase && (
+                  <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center gap-2.5 text-xs">
+                    <Icon name="Truck" className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <div>
+                      <p className="font-bold">2nd Purchase Reward Unlocked!</p>
+                      <p className="text-[11px] text-emerald-800">
+                        Automatic FREE Shipping applied to this order.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {/* Promo Code */}
                 {promoApplied ? (
                   <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
@@ -947,7 +1275,7 @@
                         type="text"
                         value={promoInput}
                         onChange={(e) => setPromoInput(e.target.value)}
-                        placeholder="Promo code (try OCEVIA15)"
+                        placeholder="Promo code (OCEVIA-B1F1 or OCEVIA15)"
                         className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-sand-warm bg-white outline-none focus:border-ocean-deep"
                       />
                       <button
@@ -967,15 +1295,25 @@
                     <span>Subtotal</span>
                     <span>{formatRM(cartSubtotal)}</span>
                   </div>
-                  {promoApplied && (
+                  {b1f1Discount > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>1st Order Buy 1 Free 1</span>
+                      <span>−{formatRM(b1f1Discount)}</span>
+                    </div>
+                  )}
+                  {promoApplied && promoDiscount > 0 && (
                     <div className="flex justify-between text-emerald-700 font-medium">
                       <span>Discount (OCEVIA15 • 15%)</span>
-                      <span>−{formatRM(discountAmount)}</span>
+                      <span>−{formatRM(promoDiscount)}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-slateink-muted">
-                    <span>Malaysia Shipping</span>
-                    <span>{shippingCost === 0 ? "FREE" : formatRM(shippingCost)}</span>
+                    <span>
+                      Malaysia Shipping {isSecondPurchase ? "(2nd Order Reward)" : ""}
+                    </span>
+                    <span className={shippingCost === 0 ? "text-emerald-700 font-bold" : ""}>
+                      {shippingCost === 0 ? "FREE" : formatRM(shippingCost)}
+                    </span>
                   </div>
                   <div className="flex justify-between text-base font-bold text-ocean-deep pt-2 border-t border-sand-warm">
                     <span>Total (MYR)</span>
@@ -1168,11 +1506,10 @@
                           type="button"
                           key={method}
                           onClick={() => setForm({ ...form, paymentMethod: method })}
-                          className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition ${
-                            form.paymentMethod === method
-                              ? "border-ocean-deep bg-ocean-mist text-ocean-deep ring-1 ring-ocean-deep"
-                              : "border-sand-warm text-slateink-muted hover:border-ocean-lagoon"
-                          }`}
+                          className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition ${form.paymentMethod === method
+                            ? "border-ocean-deep bg-ocean-mist text-ocean-deep ring-1 ring-ocean-deep"
+                            : "border-sand-warm text-slateink-muted hover:border-ocean-lagoon"
+                            }`}
                         >
                           {method}
                         </button>
@@ -1217,139 +1554,386 @@
       );
     }
 
-    // ==================== PRODUCT DETAIL MODAL ====================
-    function ProductModal() {
-      const { activeProduct, setActiveProduct, addToCart, openCoa } = useStore();
+    // ==================== FULL-PAGE PRODUCT DETAIL VIEW ====================
+    function ProductDetailPage() {
+      const { activeProduct, products, navigate, openCategory, addToCart, openCoa } = useStore();
       const [qty, setQty] = useState(1);
+      const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+      const [activeImgIdx, setActiveImgIdx] = useState(0);
+
+      const product = activeProduct || products[0];
+
+      // Build deduplicated image gallery from main product image + all variant images
+      const gallery = useMemo(() => {
+        if (!product) return [];
+        const list = [];
+        const addImg = (src, caption) => {
+          if (!src) return;
+          if (!list.some((item) => item.src === src)) {
+            list.push({ src, caption });
+          }
+        };
+        addImg(product.image, product.name);
+        (product.variants || []).forEach((v) => {
+          if (v.image) addImg(v.image, v.label);
+        });
+        return list;
+      }, [product]);
 
       useEffect(() => {
         setQty(1);
-      }, [activeProduct]);
+        setSelectedVariantIdx(0);
+        setActiveImgIdx(0);
+      }, [product]);
 
-      if (!activeProduct) return null;
-      const savings = getSavingsPercent(activeProduct.regularPrice, activeProduct.salePrice);
+      if (!product) return null;
+
+      const variants = product.variants || [];
+      const currentVariant = variants[selectedVariantIdx] || null;
+      const displaySalePrice = currentVariant ? currentVariant.salePrice : product.salePrice;
+      const displayRegularPrice = currentVariant ? currentVariant.regularPrice : product.regularPrice;
+      const savings = getSavingsPercent(displayRegularPrice, displaySalePrice);
+      const activeImage = (gallery[activeImgIdx] && gallery[activeImgIdx].src) || product.image;
+      const activeCaption = (gallery[activeImgIdx] && gallery[activeImgIdx].caption) || product.name;
+      const isCutout = activeImage.endsWith(".png") || activeImage.endsWith(".svg");
+
+      const handleSelectVariant = (idx) => {
+        setSelectedVariantIdx(idx);
+        const v = variants[idx];
+        if (v && v.image) {
+          const foundIdx = gallery.findIndex((g) => g.src === v.image);
+          if (foundIdx >= 0) setActiveImgIdx(foundIdx);
+        } else {
+          setActiveImgIdx(0);
+        }
+      };
+
+      const prevImage = () =>
+        setActiveImgIdx((i) => (i - 1 + gallery.length) % gallery.length);
+      const nextImage = () =>
+        setActiveImgIdx((i) => (i + 1) % gallery.length);
+
+      const relatedProducts = products
+        .filter((p) => p.category === product.category && p.id !== product.id)
+        .slice(0, 4);
 
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ocean-deep/60 backdrop-blur-sm animate-fade-in">
-          <div className="fixed inset-0" onClick={() => setActiveProduct(null)} />
-          <div className="relative bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-sand-warm overflow-hidden max-h-[90vh] flex flex-col md:flex-row z-10 animate-slide-up">
-            <button
-              onClick={() => setActiveProduct(null)}
-              className="absolute top-4 right-4 z-20 p-2 rounded-full bg-white/90 text-ocean-deep hover:bg-sand-shell shadow"
-            >
-              <Icon name="X" className="w-5 h-5" />
-            </button>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 space-y-14 animate-fade-in">
+          {/* Breadcrumbs & Back Button */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <nav className="flex items-center gap-2 text-xs sm:text-sm text-slateink-muted flex-wrap">
+              <button onClick={() => navigate("home")} className="hover:text-ocean-deep">
+                Home
+              </button>
+              <span>&gt;</span>
+              <button
+                onClick={() => openCategory(product.category)}
+                className="hover:text-ocean-deep"
+              >
+                {product.category}
+              </button>
+              <span>&gt;</span>
+              <span className="font-semibold text-ocean-deep">{product.name}</span>
+            </nav>
 
-            {/* Left Image */}
-            <div className="md:w-5/12 bg-sand-shell relative min-h-[240px]">
-              <img
-                src={activeProduct.image}
-                alt={activeProduct.name}
-                className="w-full h-full object-cover"
-              />
-              {savings > 0 && (
-                <span className="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-bold bg-ocean-deep text-gold-light">
-                  SAVE {savings}%
-                </span>
+            <button
+              onClick={() => openCategory(product.category)}
+              className="px-4 py-2 rounded-full bg-white border border-sand-warm text-xs font-semibold text-ocean-deep hover:bg-sand-shell transition inline-flex items-center gap-1.5"
+            >
+              ← Back to {product.category}
+            </button>
+          </div>
+
+          {/* Main 2-Column Spacious Product Showcase */}
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            {/* LEFT COLUMN: Large Interactive Image Gallery & Switcher */}
+            <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
+              <div className="relative aspect-square rounded-3xl border border-sand-warm overflow-hidden shadow-sm bg-white p-6 sm:p-8 flex items-center justify-center">
+                <img
+                  src={activeImage}
+                  alt={activeCaption}
+                  className="max-w-full max-h-full object-contain transition-all duration-300"
+                />
+
+                {savings > 0 && (
+                  <span className="absolute top-4 left-4 px-3.5 py-1.5 rounded-full text-xs font-bold bg-ocean-deep text-gold-light shadow">
+                    SAVE {savings}%
+                  </span>
+                )}
+
+                {gallery.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={prevImage}
+                      aria-label="Previous product image"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-ocean-deep shadow-md flex items-center justify-center transition"
+                    >
+                      <Icon name="ChevronLeft" className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={nextImage}
+                      aria-label="Next product image"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-ocean-deep shadow-md flex items-center justify-center transition"
+                    >
+                      <Icon name="ChevronRight" className="w-5 h-5" />
+                    </button>
+                    <span className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-ocean-deep/85 text-white text-[11px] font-semibold">
+                      {activeImgIdx + 1} / {gallery.length}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {/* Thumbnail Image Switcher Strip */}
+              {gallery.length > 1 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-slateink-muted">
+                    Switch Product Image ({activeCaption})
+                  </p>
+                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+                    {gallery.map((img, idx) => {
+                      const active = idx === activeImgIdx;
+                      const thumbCutout = img.src.endsWith(".png") || img.src.endsWith(".svg");
+                      return (
+                        <button
+                          key={img.src}
+                          type="button"
+                          onClick={() => setActiveImgIdx(idx)}
+                          title={img.caption}
+                          className={`aspect-square rounded-xl overflow-hidden border-2 transition p-1 bg-white ${
+                            active
+                              ? "border-ocean-deep ring-2 ring-ocean-deep/20 shadow-sm"
+                              : "border-sand-warm hover:border-ocean-lagoon opacity-80 hover:opacity-100"
+                          }`}
+                        >
+                          <img
+                            src={img.src}
+                            alt={img.caption}
+                            className="w-full h-full rounded-lg object-contain"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
             </div>
 
-            {/* Right Details */}
-            <div className="md:w-7/12 p-6 sm:p-7 overflow-y-auto ocevia-scroll space-y-4">
-              <div>
-                <p className="text-xs uppercase tracking-wider font-semibold text-ocean-lagoon">
-                  {activeProduct.category} • {activeProduct.volume}
+            {/* RIGHT COLUMN: Spacious Product Details, Variants & Add to Cart */}
+            <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-9 border border-sand-warm shadow-sm space-y-6">
+              {/* Header */}
+              <div className="border-b border-sand-shell pb-5">
+                <p className="text-xs uppercase tracking-[0.18em] font-bold text-ocean-lagoon">
+                  {product.category} • {product.volume}
                 </p>
-                <h2 className="font-serif text-3xl font-bold text-ocean-deep mt-1">
-                  {activeProduct.name}
-                </h2>
-                <div className="flex items-center gap-3 mt-2">
-                  <span className="text-2xl font-bold text-ocean-deep">
-                    {formatRM(activeProduct.salePrice)}
+                <h1 className="font-serif text-3xl sm:text-5xl font-bold text-ocean-deep mt-2 leading-tight">
+                  {product.name}
+                </h1>
+                {product.subtitle && (
+                  <p className="text-sm sm:text-base font-medium text-slateink-muted mt-2">
+                    {product.subtitle}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-4 mt-4">
+                  <span className="text-3xl sm:text-4xl font-bold text-ocean-deep">
+                    {formatRM(displaySalePrice)}
                   </span>
-                  <span className="text-sm text-slateink-muted line-through">
-                    {formatRM(activeProduct.regularPrice)}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-gold-gamat ml-auto">
-                    <Icon name="Star" className="w-3.5 h-3.5 fill-current" />
-                    {activeProduct.rating.toFixed(1)} ({activeProduct.reviewCount} reviews)
+                  {displayRegularPrice > displaySalePrice && (
+                    <span className="text-lg text-slateink-muted line-through">
+                      {formatRM(displayRegularPrice)}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-gamat ml-auto">
+                    <Icon name="Star" className="w-4 h-4 fill-current" />
+                    {product.rating.toFixed(1)} ({product.reviewCount} verified reviews)
                   </span>
                 </div>
               </div>
 
-              <p className="text-sm text-slateink leading-relaxed">{activeProduct.shortDesc}</p>
-
-              {/* JAKIM & USM Lab Verification Badge */}
-              <div className="p-3.5 rounded-2xl bg-ocean-mist/60 border border-ocean-lagoon/20 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <Icon name="ShieldCheck" className="w-5 h-5 text-ocean-deep shrink-0" />
-                  <div className="text-xs">
-                    <p className="font-bold text-ocean-deep">JAKIM Halal &amp; USM Lab-Verified</p>
-                    <p className="text-slateink-muted">Batch ID: {activeProduct.batchId}</p>
+              {/* Variant / Flavour / Size / Bundle Selector */}
+              {variants.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-bold uppercase tracking-wider text-ocean-deep">
+                      Choose Flavour / Size / Bundle
+                    </p>
+                    {currentVariant && (
+                      <span className="text-xs font-semibold text-ocean-lagoon">
+                        Selected: {currentVariant.label}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-2.5">
+                    {variants.map((v, idx) => {
+                      const active = idx === selectedVariantIdx;
+                      return (
+                        <button
+                          key={v.label}
+                          type="button"
+                          onClick={() => handleSelectVariant(idx)}
+                          className={`px-4 py-3 rounded-2xl text-sm font-semibold border transition text-center flex items-center justify-center ${
+                            active
+                              ? "bg-ocean-deep text-white border-ocean-deep shadow-md"
+                              : "bg-sand-cream text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
+                          }`}
+                        >
+                          <span className="leading-snug">{v.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                <button
-                  onClick={() => openCoa(activeProduct.batchId)}
-                  className="text-xs font-semibold text-ocean-deep underline hover:text-ocean-lagoon shrink-0"
-                >
-                  Inspect COA
-                </button>
-              </div>
+              )}
 
-              {/* Ingredients & Usage */}
-              <div className="space-y-3 text-xs leading-relaxed">
-                <div className="p-3.5 rounded-xl bg-sand-cream border border-sand-warm">
-                  <p className="font-bold uppercase tracking-wider text-ocean-deep mb-1">
-                    Key Ingredients (Stichopus hermanni)
-                  </p>
-                  <p className="text-slateink-muted">{activeProduct.ingredients}</p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-sand-cream border border-sand-warm">
-                  <p className="font-bold uppercase tracking-wider text-ocean-deep mb-1">
-                    How to Use
-                  </p>
-                  <p className="text-slateink-muted">{activeProduct.usage}</p>
-                </div>
-              </div>
-
-              {/* Qty & Add */}
-              <div className="pt-2 flex items-center gap-3">
-                <div className="inline-flex items-center border border-sand-warm rounded-xl bg-sand-cream">
+              {/* Quantity & Add to Cart Action Bar */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
+                <div className="inline-flex items-center justify-between sm:justify-center border border-sand-warm rounded-2xl bg-sand-cream px-1">
                   <button
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    className="px-3.5 py-2.5 text-ocean-deep font-bold hover:bg-sand-shell rounded-l-xl"
+                    className="px-4 py-3 text-ocean-deep text-lg font-bold hover:bg-sand-shell rounded-xl"
                   >
                     −
                   </button>
-                  <span className="px-3 text-sm font-semibold text-ocean-deep">{qty}</span>
+                  <span className="px-5 text-base font-bold text-ocean-deep">{qty}</span>
                   <button
                     onClick={() => setQty((q) => q + 1)}
-                    className="px-3.5 py-2.5 text-ocean-deep font-bold hover:bg-sand-shell rounded-r-xl"
+                    className="px-4 py-3 text-ocean-deep text-lg font-bold hover:bg-sand-shell rounded-xl"
                   >
                     +
                   </button>
                 </div>
 
                 <button
-                  disabled={!activeProduct.inStock}
-                  onClick={() => {
-                    addToCart(activeProduct, qty);
-                    setActiveProduct(null);
-                  }}
-                  className={`flex-1 py-3 px-5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 ${
-                    activeProduct.inStock
-                      ? "bg-ocean-deep text-white hover:bg-ocean-lagoon shadow"
+                  disabled={!product.inStock}
+                  onClick={() => addToCart(product, qty, currentVariant)}
+                  className={`flex-1 py-4 px-6 rounded-2xl text-base font-bold transition flex items-center justify-center gap-2.5 ${
+                    product.inStock
+                      ? "bg-ocean-deep text-white hover:bg-ocean-lagoon shadow-lg active:scale-[0.99]"
                       : "bg-sand-warm text-slateink-muted cursor-not-allowed"
                   }`}
                 >
-                  <Icon name="ShoppingBag" className="w-4 h-4" />
-                  {activeProduct.inStock
-                    ? `Add to Cart • ${formatRM(activeProduct.salePrice * qty)}`
+                  <Icon name="ShoppingBag" className="w-5 h-5" />
+                  {product.inStock
+                    ? `Add to Cart • ${formatRM(displaySalePrice * qty)}`
                     : "Currently Out of Stock"}
                 </button>
               </div>
+
+              {/* JAKIM & USM Lab Verification Badge */}
+              <div className="p-4 rounded-2xl bg-ocean-mist/70 border border-ocean-lagoon/25 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <Icon name="ShieldCheck" className="w-6 h-6 text-ocean-deep shrink-0" />
+                  <div className="text-sm">
+                    <p className="font-bold text-ocean-deep">
+                      {product.certifications || "JAKIM Halal & USM Lab-Verified"}
+                    </p>
+                    <p className="text-xs text-slateink-muted">
+                      Batch ID: {product.batchId} • Produced by Ocevia Wellness Sdn. Bhd., 07000 Langkawi, Kedah
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => openCoa(product.batchId)}
+                  className="px-4 py-2 rounded-full bg-white text-ocean-deep text-xs font-bold border border-ocean-deep/20 hover:bg-ocean-deep hover:text-white transition shrink-0"
+                >
+                  Inspect USM COA
+                </button>
+              </div>
+
+              {/* Large Readable Full Editorial Description */}
+              <div className="space-y-2.5 pt-2">
+                <h2 className="font-serif text-2xl font-bold text-ocean-deep">
+                  Product Description
+                </h2>
+                <p className="text-base text-slateink leading-relaxed">
+                  {product.fullDesc || product.shortDesc}
+                </p>
+              </div>
+
+              {/* Why You'll Love It / Key Benefits */}
+              {product.highlights && product.highlights.length > 0 && (
+                <div className="p-5 sm:p-6 rounded-2xl bg-sand-cream border border-sand-warm space-y-3">
+                  <h3 className="font-serif text-2xl font-bold text-ocean-deep">
+                    Why You’ll Love It
+                  </h3>
+                  <ul className="space-y-2.5 text-sm sm:text-base text-slateink leading-relaxed">
+                    {product.highlights.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5">
+                        <Icon name="CheckCircle2" className="w-5 h-5 text-ocean-lagoon shrink-0 mt-0.5" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Nutrition Facts Table */}
+              {product.nutrition && product.nutrition.length > 0 && (
+                <div className="rounded-2xl border border-sand-warm overflow-hidden">
+                  <div className="bg-ocean-mist/70 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-ocean-deep">
+                    Nutrition Facts (Per 100g)
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-sand-shell bg-white text-center">
+                    {product.nutrition.map((row) => (
+                      <div key={row.label} className="p-3.5">
+                        <div className="text-xs text-slateink-muted">{row.label}</div>
+                        <div className="text-base font-bold text-ocean-deep mt-0.5">{row.value}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Ingredients, Allergens, Usage & Storage */}
+              <div className="grid sm:grid-cols-2 gap-4 text-sm leading-relaxed">
+                <div className="p-5 rounded-2xl bg-sand-cream border border-sand-warm sm:col-span-2">
+                  <h3 className="font-bold uppercase tracking-wider text-xs text-ocean-deep mb-1.5">
+                    Ingredients &amp; Allergen Information
+                  </h3>
+                  <p className="text-slateink">{product.ingredients}</p>
+                  {product.allergens && (
+                    <p className="text-ocean-deep font-semibold mt-3 pt-3 border-t border-sand-warm">
+                      Suitability / Allergens:{" "}
+                      <span className="font-normal text-slateink-muted">{product.allergens}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div className="p-5 rounded-2xl bg-sand-cream border border-sand-warm">
+                  <h3 className="font-bold uppercase tracking-wider text-xs text-ocean-deep mb-1.5">
+                    {product.category === "Food & Beverages" ? "Serving & Cooking Instructions" : "How to Use / Consume"}
+                  </h3>
+                  <p className="text-slateink">{product.usage}</p>
+                </div>
+
+                {product.storage && (
+                  <div className="p-5 rounded-2xl bg-sand-cream border border-sand-warm">
+                    <h3 className="font-bold uppercase tracking-wider text-xs text-ocean-deep mb-1.5">
+                      Storage &amp; Safe Delivery Notice
+                    </h3>
+                    <p className="text-slateink">{product.storage}</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
+
+          {/* Related Products */}
+          {relatedProducts.length > 0 && (
+            <section className="pt-6 border-t border-sand-warm">
+              <h2 className="font-serif text-3xl font-bold text-ocean-deep mb-6">
+                More from {product.category}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {relatedProducts.map((rel) => (
+                  <ProductCard key={rel.id} product={rel} />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       );
     }
@@ -1397,11 +1981,10 @@
                   <button
                     key={r.batchId}
                     onClick={() => setActiveCoaBatch(r.batchId)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
-                      r.batchId === report.batchId
-                        ? "bg-ocean-deep text-white"
-                        : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
-                    }`}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${r.batchId === report.batchId
+                      ? "bg-ocean-deep text-white"
+                      : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
+                      }`}
                   >
                     {r.batchId}
                   </button>
@@ -1526,7 +2109,7 @@
 
     // ==================== GLOBAL NEWSLETTER & 4-COLUMN FOOTER ====================
     function NewsletterFooter() {
-      const { navigate, setIsCartOpen, setLegalModal, setPromoApplied, showToast } =
+      const { navigate, openCategory, setIsCartOpen, setLegalModal, setPromoApplied, showToast } =
         useStore();
       const [email, setEmail] = useState("");
       const [subscribed, setSubscribed] = useState(false);
@@ -1631,11 +2214,11 @@
               <div>
                 <h4 className="font-serif text-xl font-bold text-white mb-4">Shop Categories</h4>
                 <ul className="space-y-2.5 text-sm">
-                  <li><button onClick={() => navigate("shop", { category: "Beauty & Skincare" })} className="hover:text-gold-light transition">Beauty &amp; Skincare</button></li>
-                  <li><button onClick={() => navigate("shop", { category: "Health & Supplements" })} className="hover:text-gold-light transition">Health &amp; Supplements</button></li>
-                  <li><button onClick={() => navigate("shop", { category: "Topical & First Aid" })} className="hover:text-gold-light transition">Topical &amp; First Aid</button></li>
-                  <li><button onClick={() => navigate("shop", { category: "Personal Care & Bath" })} className="hover:text-gold-light transition">Personal Care &amp; Bath</button></li>
-                  <li><button onClick={() => setIsCartOpen(true)} className="hover:text-gold-light transition">Shopping Cart</button></li>
+                  <li><button onClick={() => openCategory("Food & Beverages")} className="hover:text-gold-light transition">Food &amp; Beverages</button></li>
+                  <li><button onClick={() => openCategory("Beauty & Skincare")} className="hover:text-gold-light transition">Beauty &amp; Skincare</button></li>
+                  <li><button onClick={() => openCategory("Personal Care & Bath")} className="hover:text-gold-light transition">Personal Care &amp; Bath</button></li>
+                  <li><button onClick={() => openCategory("Health & Supplements")} className="hover:text-gold-light transition">Health &amp; Supplements</button></li>
+                  <li><button onClick={() => openCategory("Topical & First Aid")} className="hover:text-gold-light transition">Topical &amp; First Aid</button></li>
                 </ul>
               </div>
 
@@ -1718,7 +2301,7 @@
 
     // ==================== 1. HOME PAGE VIEW (8 SECTIONS) ====================
     function HomePage() {
-      const { products, navigate, openCoa, setActiveProduct } = useStore();
+      const { products, navigate, openCategory, openCoa, setActiveProduct } = useStore();
 
       const featuredProducts = useMemo(
         () => products.filter((p) => p.featured).slice(0, 5),
@@ -1741,7 +2324,7 @@
           {/* 1. HERO SECTION */}
           <section className="relative overflow-hidden bg-ocean-deep text-white">
             <img
-              src="assets/images/hero-langkawi.jpg"
+              src="assets/images/wallpaperocevia.jpeg"
               alt="OCEVIA Langkawi Marine Wellness & Gamat Emas Skincare"
               className="absolute inset-0 w-full h-full object-cover object-center opacity-85"
             />
@@ -1800,7 +2383,7 @@
               {DATA.categories.map((cat) => (
                 <button
                   key={cat.id}
-                  onClick={() => navigate("shop", { category: cat.id })}
+                  onClick={() => openCategory(cat.id)}
                   className="group text-left bg-white rounded-2xl border border-sand-warm overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
                 >
                   <div className="aspect-[4/3] bg-sand-shell overflow-hidden relative">
@@ -2063,6 +2646,571 @@
       );
     }
 
+    // ==================== DEDICATED CATEGORY EXPERIENCE PAGE (ALL 5 PILLARS) ====================
+    function CategoryExperiencePage() {
+      const {
+        products,
+        selectedCategory,
+        openCategory,
+        navigate,
+        addToCart,
+        setActiveProduct,
+        openCoa,
+      } = useStore();
+
+      const category =
+        DATA.categories.find((c) => c.id === selectedCategory) || DATA.categories[0];
+      const exp = category.experience;
+      const categoryProducts = useMemo(
+        () => products.filter((p) => p.category === category.id),
+        [products, category.id]
+      );
+
+      const [spotlightIdx, setSpotlightIdx] = useState(0);
+      const [variantIdx, setVariantIdx] = useState(0);
+      const [autoRotate, setAutoRotate] = useState(true);
+      const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+      const [dragStartX, setDragStartX] = useState(null);
+      const [sparkleKey, setSparkleKey] = useState(0);
+
+      const triggerDiamondSprinkle = () => setSparkleKey((k) => k + 1);
+
+      // 16 faceted diamond sprinkle particles bursting outward when selecting next item
+      const diamondParticles = useMemo(
+        () => [
+          { dx: "-155px", dy: "-115px", size: 22, delay: "0ms", color: "#C59B43" },
+          { dx: "160px", dy: "-120px", size: 24, delay: "40ms", color: "#0B3B3C" },
+          { dx: "-195px", dy: "-15px", size: 18, delay: "70ms", color: "#DFBE71" },
+          { dx: "198px", dy: "-20px", size: 20, delay: "30ms", color: "#C59B43" },
+          { dx: "-140px", dy: "105px", size: 19, delay: "90ms", color: "#14595B" },
+          { dx: "145px", dy: "100px", size: 22, delay: "60ms", color: "#DFBE71" },
+          { dx: "-70px", dy: "-165px", size: 26, delay: "20ms", color: "#C59B43" },
+          { dx: "78px", dy: "-160px", size: 18, delay: "110ms", color: "#9AD1D4" },
+          { dx: "0px", dy: "-180px", size: 24, delay: "50ms", color: "#DFBE71" },
+          { dx: "-115px", dy: "-65px", size: 15, delay: "130ms", color: "#9AD1D4" },
+          { dx: "120px", dy: "-65px", size: 16, delay: "80ms", color: "#C59B43" },
+          { dx: "-85px", dy: "130px", size: 15, delay: "100ms", color: "#DFBE71" },
+          { dx: "92px", dy: "135px", size: 17, delay: "120ms", color: "#0B3B3C" },
+          { dx: "-170px", dy: "55px", size: 16, delay: "50ms", color: "#C59B43" },
+          { dx: "175px", dy: "50px", size: 19, delay: "75ms", color: "#9AD1D4" },
+          { dx: "12px", dy: "148px", size: 20, delay: "95ms", color: "#C59B43" },
+        ],
+        []
+      );
+
+      useEffect(() => {
+        setSpotlightIdx(0);
+        setVariantIdx(0);
+        setTilt({ rx: 0, ry: 0 });
+      }, [category.id]);
+
+      useEffect(() => {
+        setVariantIdx(0);
+        setTilt({ rx: 0, ry: 0 });
+      }, [spotlightIdx]);
+
+      // Gentle 360° boutique auto-orbit (pauses when user interacts)
+      useEffect(() => {
+        if (!autoRotate || categoryProducts.length <= 1) return;
+        const timer = setInterval(() => {
+          setSpotlightIdx((prev) => (prev + 1) % categoryProducts.length);
+          triggerDiamondSprinkle();
+        }, 5200);
+        return () => clearInterval(timer);
+      }, [autoRotate, categoryProducts.length]);
+
+      const selectIndex = (nextIdx) => {
+        setAutoRotate(false);
+        setSpotlightIdx(nextIdx);
+        triggerDiamondSprinkle();
+      };
+
+      const spinPrev = () => {
+        selectIndex((spotlightIdx - 1 + categoryProducts.length) % categoryProducts.length);
+      };
+
+      const spinNext = () => {
+        selectIndex((spotlightIdx + 1) % categoryProducts.length);
+      };
+
+      const handlePointerDown = (e) => {
+        setDragStartX(e.clientX);
+      };
+
+      const handlePointerUp = (e) => {
+        if (dragStartX === null) return;
+        const delta = e.clientX - dragStartX;
+        if (delta > 45) spinPrev();
+        else if (delta < -45) spinNext();
+        setDragStartX(null);
+      };
+
+      const handleActiveTiltMove = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        setTilt({ rx: -y * 12, ry: x * 16 });
+      };
+
+      const spotlightProduct = categoryProducts[spotlightIdx] || categoryProducts[0];
+      const spotlightVariants = (spotlightProduct && spotlightProduct.variants) || [];
+      const activeVariant = spotlightVariants[variantIdx] || null;
+      const previewImage =
+        (activeVariant && activeVariant.image) ||
+        (spotlightProduct && spotlightProduct.image) ||
+        category.image;
+      const previewSale = activeVariant
+        ? activeVariant.salePrice
+        : spotlightProduct
+        ? spotlightProduct.salePrice
+        : 0;
+      const previewReg = activeVariant
+        ? activeVariant.regularPrice
+        : spotlightProduct
+        ? spotlightProduct.regularPrice
+        : 0;
+      const previewSavings = getSavingsPercent(previewReg, previewSale);
+
+      return (
+        <div className="animate-fade-in">
+          {/* Top Category Switcher Strip */}
+          <div className="bg-white border-b border-sand-warm">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4 flex-wrap">
+              <nav className="flex items-center gap-2 text-xs text-slateink-muted">
+                <button onClick={() => navigate("home")} className="hover:text-ocean-deep">
+                  Home
+                </button>
+                <span>&gt;</span>
+                <span className="font-bold text-ocean-deep">{category.name}</span>
+              </nav>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {DATA.categories.map((cat) => {
+                  const active = cat.id === category.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      onClick={() => openCategory(cat.id)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                        active
+                          ? "bg-ocean-deep text-white shadow-sm"
+                          : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
+                      }`}
+                    >
+                      {cat.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* ACT 1: PURE WHITE STUDIO STANDALONE 3D PRODUCT DISPLAY + DIAMOND SPRINKLE */}
+          <section className="bg-white text-ocean-deep relative overflow-hidden select-none border-b border-sand-warm">
+            {/* Soft Gallery Ambient Champagne Light */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "radial-gradient(ellipse 65% 45% at 50% 8%, rgba(197,155,67,0.12) 0%, rgba(11,59,60,0.03) 48%, transparent 78%)",
+              }}
+            />
+
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-12 sm:pb-16 relative z-10">
+              {/* Centered Editorial Header */}
+              <div className="text-center max-w-3xl mx-auto space-y-2.5">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-ocean-mist/80 border border-ocean-lagoon/20 text-[11px] font-bold uppercase tracking-[0.22em] text-ocean-deep">
+                  <Icon name="Sparkles" className="w-3.5 h-3.5 text-gold-gamat" />
+                  {exp.eyebrow}
+                </div>
+                <h1 className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-bold text-ocean-deep leading-[1.06] tracking-tight">
+                  {exp.heroHeadline}
+                </h1>
+                <p className="text-sm sm:text-base text-slateink-muted max-w-2xl mx-auto leading-relaxed">
+                  {exp.heroSub}
+                </p>
+              </div>
+
+              {/* BORDERLESS 3D CIRCULAR STUDIO STAGE */}
+              <div
+                onPointerDown={handlePointerDown}
+                onPointerUp={handlePointerUp}
+                onMouseEnter={() => setAutoRotate(false)}
+                className="ocevia-3d-stage relative h-[380px] sm:h-[430px] mt-4 flex items-center justify-center cursor-grab active:cursor-grabbing"
+              >
+                {/* Sculpted White & Gold Circular Pedestal Floor */}
+                <div className="ocevia-pedestal-ring-white" />
+                <div className="ocevia-pedestal-inner-white" />
+
+                {/* Diamond Sprinkle Burst (fires every time user selects next/prev item) */}
+                {sparkleKey > 0 && (
+                  <div key={sparkleKey} className="absolute inset-0 pointer-events-none z-40">
+                    {diamondParticles.map((p, idx) => (
+                      <svg
+                        key={idx}
+                        viewBox="0 0 24 24"
+                        width={p.size}
+                        height={p.size}
+                        className="ocevia-diamond-particle drop-shadow-[0_2px_6px_rgba(197,155,67,0.55)]"
+                        style={{
+                          "--dx": p.dx,
+                          "--dy": p.dy,
+                          animationDelay: p.delay,
+                        }}
+                      >
+                        <path
+                          d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z"
+                          fill={p.color}
+                        />
+                        <circle cx="12" cy="12" r="2.2" fill="#FFFFFF" />
+                      </svg>
+                    ))}
+                  </div>
+                )}
+
+                {/* Left / Right 360° Orbit Arrows */}
+                <button
+                  type="button"
+                  onClick={spinPrev}
+                  aria-label="Rotate carousel left"
+                  className="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white hover:bg-ocean-deep text-ocean-deep hover:text-white border border-sand-warm flex items-center justify-center shadow-lg transition"
+                >
+                  <Icon name="ChevronLeft" className="w-6 h-6" />
+                </button>
+                <button
+                  type="button"
+                  onClick={spinNext}
+                  aria-label="Rotate carousel right"
+                  className="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white hover:bg-ocean-deep text-ocean-deep hover:text-white border border-sand-warm flex items-center justify-center shadow-lg transition"
+                >
+                  <Icon name="ChevronRight" className="w-6 h-6" />
+                </button>
+
+                {/* 5 Products Orbiting Freely in 3D (NO Rounded Box / NO Clipping Frame) */}
+                <div className="relative w-full h-full flex items-center justify-center">
+                  {categoryProducts.map((prod, idx) => {
+                    const total = categoryProducts.length;
+                    let diff = idx - spotlightIdx;
+                    if (diff > total / 2) diff -= total;
+                    if (diff < -total / 2) diff += total;
+
+                    const angleDeg = diff * (360 / total);
+                    const angleRad = (angleDeg * Math.PI) / 180;
+                    const isActive = diff === 0;
+
+                    const radiusX = 315;
+                    const radiusZ = 155;
+                    const x = Math.sin(angleRad) * radiusX;
+                    const z = Math.cos(angleRad) * radiusZ;
+                    const depthFactor = (z + radiusZ) / (2 * radiusZ);
+                    const scale = isActive ? 1.12 : 0.62 + depthFactor * 0.28;
+                    const yOffset = isActive ? -18 : 26 - depthFactor * 22;
+                    const rotateY = -angleDeg * 0.28;
+                    const opacity = isActive ? 1 : 0.42 + depthFactor * 0.48;
+                    const zIndex = isActive ? 35 : Math.round(10 + depthFactor * 20);
+
+                    const cardImg = isActive ? previewImage : prod.image;
+
+                    const activeTransform = `translate3d(${x}px, ${yOffset}px, ${z}px) scale(${scale}) rotateX(${
+                      isActive ? tilt.rx : 0
+                    }deg) rotateY(${isActive ? tilt.ry : rotateY}deg)`;
+
+                    return (
+                      <div
+                        key={prod.id}
+                        onClick={() => {
+                          if (isActive) setActiveProduct(prod);
+                          else selectIndex(idx);
+                        }}
+                        onMouseMove={isActive ? handleActiveTiltMove : undefined}
+                        onMouseLeave={isActive ? () => setTilt({ rx: 0, ry: 0 }) : undefined}
+                        style={{
+                          transform: activeTransform,
+                          opacity,
+                          zIndex,
+                          transition: isActive
+                            ? "transform 0.24s ease-out, opacity 0.45s ease"
+                            : "transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease",
+                        }}
+                        className="absolute cursor-pointer will-change-transform"
+                      >
+                        <div className={isActive ? "ocevia-float-active" : ""}>
+                          {/* Standalone Real 3D Product (Zero Background Box) */}
+                          <div className="relative w-[220px] h-[265px] sm:w-[280px] sm:h-[325px] flex items-center justify-center">
+                            <StandaloneProductImage
+                              src={cardImg}
+                              alt={prod.name}
+                              draggable="false"
+                              className={`max-w-full max-h-full object-contain transition-transform duration-500 ${
+                                isActive
+                                  ? "drop-shadow-[0_28px_24px_rgba(11,59,60,0.26)]"
+                                  : "drop-shadow-[0_14px_14px_rgba(11,59,60,0.16)]"
+                              }`}
+                            />
+
+                            {/* Floating Save Pill */}
+                            {isActive && previewSavings > 0 && (
+                              <span className="absolute top-0 right-2 px-3 py-1 rounded-full text-[11px] font-bold bg-ocean-deep text-gold-light shadow-md">
+                                SAVE {previewSavings}%
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Soft Studio Floor Shadow */}
+                          <div
+                            className={`mx-auto -mt-1 rounded-full blur-md transition-all ${
+                              isActive
+                                ? "w-36 h-3.5 bg-ocean-deep/20"
+                                : "w-24 h-2.5 bg-ocean-deep/12"
+                            }`}
+                          />
+
+                          {/* Floating Label under Surrounding Products */}
+                          {!isActive && (
+                            <p className="text-center text-[11px] font-semibold text-ocean-deep/75 mt-1.5 max-w-[180px] mx-auto truncate">
+                              {prod.name}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* CLEAN WHITE GALLERY CONTROL DOCK */}
+              {spotlightProduct && (
+                <div className="mt-7 max-w-5xl mx-auto bg-white/95 backdrop-blur-xl rounded-3xl p-5 sm:p-7 border border-sand-warm shadow-[0_20px_50px_rgba(11,59,60,0.08)]">
+                  <div className="grid lg:grid-cols-12 gap-6 items-center">
+                    {/* Left: Active Product Info */}
+                    <div className="lg:col-span-7 space-y-2.5">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ocean-mist border border-ocean-lagoon/20 text-[11px] font-bold uppercase tracking-wider text-ocean-deep">
+                          <Icon name="ShieldCheck" className="w-3.5 h-3.5 text-ocean-lagoon" />
+                          JAKIM Halal • USM Lab-Verified
+                        </span>
+                        <span className="text-xs text-slateink-muted font-medium">
+                          Display {spotlightIdx + 1} of {categoryProducts.length}
+                        </span>
+                      </div>
+
+                      <h2 className="font-serif text-2xl sm:text-4xl font-bold text-ocean-deep leading-tight">
+                        {spotlightProduct.name}
+                      </h2>
+                      <p className="text-sm text-slateink-muted leading-relaxed">
+                        {spotlightProduct.shortDesc}
+                      </p>
+
+                      {/* Variant / Flavour / Size Pills */}
+                      {spotlightVariants.length > 0 && (
+                        <div className="pt-2 space-y-2">
+                          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ocean-lagoon">
+                            {spotlightProduct.hasOptions
+                              ? "Choose Flavour / Size / Variant"
+                              : "Choose Pack & Bundle"}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {spotlightVariants.map((v, idx) => {
+                              const active = idx === variantIdx;
+                              return (
+                                <button
+                                  key={v.label}
+                                  type="button"
+                                  onClick={() => {
+                                    setAutoRotate(false);
+                                    setVariantIdx(idx);
+                                    triggerDiamondSprinkle();
+                                  }}
+                                  className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition ${
+                                    active
+                                      ? "bg-ocean-deep text-white border-ocean-deep shadow-sm"
+                                      : "bg-sand-cream text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
+                                  }`}
+                                >
+                                  {v.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right: Price & Actions */}
+                    <div className="lg:col-span-5 lg:border-l lg:border-sand-warm lg:pl-6 flex flex-col justify-between gap-4">
+                      <div className="flex items-baseline justify-between lg:block">
+                        <p className="text-xs uppercase tracking-widest text-slateink-muted font-semibold">
+                          Promo Price (MYR)
+                        </p>
+                        <div className="flex items-baseline gap-3 mt-1">
+                          <span className="text-3xl sm:text-4xl font-bold text-ocean-deep">
+                            {formatRM(previewSale)}
+                          </span>
+                          {previewReg > previewSale && (
+                            <span className="text-sm text-slateink-muted line-through">
+                              {formatRM(previewReg)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5">
+                        <button
+                          onClick={() => addToCart(spotlightProduct, 1, activeVariant)}
+                          className="w-full py-3.5 px-6 rounded-2xl bg-ocean-deep hover:bg-ocean-lagoon text-white text-sm font-bold transition shadow-md inline-flex items-center justify-center gap-2"
+                        >
+                          <Icon name="ShoppingBag" className="w-4 h-4" />
+                          Add to Cart • {formatRM(previewSale)}
+                        </button>
+                        <button
+                          onClick={() => setActiveProduct(spotlightProduct)}
+                          className="w-full py-3 px-6 rounded-2xl bg-sand-cream hover:bg-sand-shell border border-sand-warm text-ocean-deep text-sm font-semibold transition"
+                        >
+                          Inspect Full Details &amp; Ingredients →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick 5-Product Switcher Bar */}
+                  <div className="mt-5 pt-4 border-t border-sand-shell flex items-center justify-center gap-2 flex-wrap">
+                    {categoryProducts.map((prod, idx) => {
+                      const active = idx === spotlightIdx;
+                      return (
+                        <button
+                          key={prod.id}
+                          type="button"
+                          onClick={() => selectIndex(idx)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+                            active
+                              ? "bg-ocean-deep text-white shadow-sm"
+                              : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
+                          }`}
+                        >
+                          {idx + 1}. {prod.name.replace(/^Ocevia\s+/i, "")}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* ACT 2: THE SCIENCE OF LANGKAWI SEA CUCUMBER FOR THIS CATEGORY */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16">
+            <div className="bg-white rounded-3xl p-7 sm:p-11 border border-sand-warm shadow-sm space-y-10">
+              <div className="grid lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-7 space-y-4">
+                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-gamat">
+                    Marine Wellness Science • Stichopus hermanni
+                  </p>
+                  <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep leading-tight">
+                    {exp.scienceTitle}
+                  </h2>
+                  <p className="text-base text-slateink-muted leading-relaxed">
+                    {exp.scienceBody}
+                  </p>
+                  <div className="pt-1">
+                    <button
+                      onClick={() => openCoa(spotlightProduct ? spotlightProduct.batchId : "OCV-2026-B041")}
+                      className="inline-flex items-center gap-2 text-sm font-bold text-ocean-deep hover:text-ocean-lagoon underline"
+                    >
+                      <Icon name="FileCheck2" className="w-4 h-4 text-gold-gamat" />
+                      Inspect USM Lab Certificate of Analysis for {category.name} →
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5">
+                  <div className="rounded-2xl overflow-hidden aspect-[4/3] border border-sand-warm shadow-sm">
+                    <img
+                      src={category.image}
+                      alt={category.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 3 Bio-Active Contribution Cards */}
+              <div className="grid md:grid-cols-3 gap-5 pt-2">
+                {exp.bioActives.map((item) => (
+                  <div
+                    key={item.title}
+                    className="p-6 rounded-2xl bg-sand-cream border border-sand-warm space-y-2.5"
+                  >
+                    <div className="w-11 h-11 rounded-xl bg-ocean-deep text-gold-light flex items-center justify-center shadow-sm">
+                      <Icon name={item.icon} className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-serif text-2xl font-bold text-ocean-deep">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm text-slateink-muted leading-relaxed">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* 3-Step Recommended Daily Ritual */}
+              <div className="bg-ocean-mist/60 rounded-2xl p-6 sm:p-8 border border-ocean-lagoon/20">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-ocean-lagoon">
+                      Recommended Daily Ritual
+                    </p>
+                    <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ocean-deep">
+                      How Our 5 {category.name} Products Work Together
+                    </h3>
+                  </div>
+                </div>
+                <div className="grid md:grid-cols-3 gap-5">
+                  {exp.dailyRitual.map((r) => (
+                    <div key={r.step} className="bg-white rounded-2xl p-5 border border-sand-warm">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-gold-gamat">
+                        {r.step}
+                      </span>
+                      <h4 className="font-serif text-xl font-bold text-ocean-deep mt-1">
+                        {r.title}
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slateink-muted mt-1.5 leading-relaxed">
+                        {r.desc}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* ACT 3: CURATED 5-PRODUCT COLLECTION GRID */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-gamat">
+                  Shop The Complete {category.name} Lineup
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-1">
+                  All {categoryProducts.length} {category.name} Products
+                </h2>
+              </div>
+              <button
+                onClick={() => navigate("shop", { category: "All" })}
+                className="text-sm font-semibold text-ocean-deep hover:text-ocean-lagoon inline-flex items-center gap-1"
+              >
+                Browse Full 25-Product Shop <Icon name="ArrowRight" className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+              {categoryProducts.map((prod) => (
+                <ProductCard key={prod.id} product={prod} />
+              ))}
+            </div>
+          </section>
+        </div>
+      );
+    }
+
     // ==================== 2. SHOP & CATEGORY PAGE VIEW ====================
     function ShopPage() {
       const {
@@ -2075,8 +3223,10 @@
       } = useStore();
 
       const [checkedCategories, setCheckedCategories] = useState([]);
-      const [minPrice, setMinPrice] = useState(0);
-      const [maxPrice, setMaxPrice] = useState(130);
+      const [draftMinPrice, setDraftMinPrice] = useState(0);
+      const [draftMaxPrice, setDraftMaxPrice] = useState(130);
+      const [appliedMinPrice, setAppliedMinPrice] = useState(0);
+      const [appliedMaxPrice, setAppliedMaxPrice] = useState(130);
       const [sortBy, setSortBy] = useState("recommended");
       const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -2108,12 +3258,24 @@
         else setCheckedCategories([catId]);
       };
 
+      const applyPriceFilter = (e) => {
+        if (e) e.preventDefault();
+        const safeMin = Math.max(0, Number(draftMinPrice) || 0);
+        const safeMax = Math.max(safeMin, Number(draftMaxPrice) || 130);
+        setDraftMinPrice(safeMin);
+        setDraftMaxPrice(safeMax);
+        setAppliedMinPrice(safeMin);
+        setAppliedMaxPrice(safeMax);
+      };
+
       const resetAllFilters = () => {
         setSelectedCategory("All");
         setSelectedCollection(null);
         setCheckedCategories([]);
-        setMinPrice(0);
-        setMaxPrice(130);
+        setDraftMinPrice(0);
+        setDraftMaxPrice(130);
+        setAppliedMinPrice(0);
+        setAppliedMaxPrice(130);
         setSortBy("recommended");
       };
 
@@ -2123,14 +3285,14 @@
       const pageTitle = activeCollectionObj
         ? activeCollectionObj.name
         : activeCategoryObj
-        ? activeCategoryObj.name
-        : "All Products";
+          ? activeCategoryObj.name
+          : "All Products";
 
       const pageDesc = activeCollectionObj
         ? activeCollectionObj.description
         : activeCategoryObj
-        ? activeCategoryObj.headerDesc
-        : "Explore our complete range of 25 JAKIM Halal Certified and USM Lab-Verified Gamat Emas wellness, skincare, bath, first-aid, and functional food products from Langkawi.";
+          ? activeCategoryObj.headerDesc
+          : "Explore our complete range of 25 JAKIM Halal Certified and USM Lab-Verified Gamat Emas wellness, skincare, bath, first-aid, and functional food products from Langkawi.";
 
       const filteredProducts = useMemo(() => {
         let list = [...products];
@@ -2144,7 +3306,7 @@
         }
 
         list = list.filter(
-          (p) => p.salePrice >= minPrice && p.salePrice <= maxPrice
+          (p) => p.salePrice >= appliedMinPrice && p.salePrice <= appliedMaxPrice
         );
 
         if (sortBy === "price-asc") {
@@ -2156,7 +3318,7 @@
         }
 
         return list;
-      }, [products, selectedCollection, checkedCategories, minPrice, maxPrice, sortBy]);
+      }, [products, selectedCollection, checkedCategories, appliedMinPrice, appliedMaxPrice, sortBy]);
 
       const SidebarContent = (
         <div className="space-y-7">
@@ -2167,11 +3329,10 @@
               <li>
                 <button
                   onClick={() => selectBrowseCategory("All")}
-                  className={`w-full text-left px-3 py-2 rounded-xl text-sm transition ${
-                    selectedCategory === "All" && !selectedCollection && checkedCategories.length === 0
-                      ? "bg-ocean-deep text-white font-semibold"
-                      : "text-slateink hover:bg-sand-shell"
-                  }`}
+                  className={`w-full text-left px-3 py-2 rounded-xl text-sm transition ${selectedCategory === "All" && !selectedCollection && checkedCategories.length === 0
+                    ? "bg-ocean-deep text-white font-semibold"
+                    : "text-slateink hover:bg-sand-shell"
+                    }`}
                 >
                   All Products ({products.length})
                 </button>
@@ -2183,11 +3344,10 @@
                   <li key={cat.id}>
                     <button
                       onClick={() => selectBrowseCategory(cat.id)}
-                      className={`w-full text-left px-3 py-2 rounded-xl text-sm transition flex items-center justify-between ${
-                        active
-                          ? "bg-ocean-deep text-white font-semibold"
-                          : "text-slateink hover:bg-sand-shell"
-                      }`}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-sm transition flex items-center justify-between ${active
+                        ? "bg-ocean-deep text-white font-semibold"
+                        : "text-slateink hover:bg-sand-shell"
+                        }`}
                     >
                       <span>{cat.name}</span>
                       <span className={`text-xs ${active ? "text-gold-light" : "text-slateink-muted"}`}>
@@ -2223,55 +3383,77 @@
             </div>
           </div>
 
-          {/* Filter by Price */}
-          <div className="pt-5 border-t border-sand-warm">
+          {/* Filter by Price (Explicit Submit Button) */}
+          <form onSubmit={applyPriceFilter} className="pt-5 border-t border-sand-warm">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-serif text-xl font-bold text-ocean-deep">Filter by Price</h3>
               <span className="text-xs font-bold text-ocean-lagoon">
-                RM{minPrice} – RM{maxPrice}
+                Active: RM{appliedMinPrice} – RM{appliedMaxPrice}
               </span>
             </div>
             <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slateink-muted mb-1">
+                    Min (RM)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="300"
+                    value={draftMinPrice}
+                    onChange={(e) => setDraftMinPrice(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-sand-warm bg-sand-cream/50 text-ocean-deep font-semibold outline-none focus:border-ocean-deep"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slateink-muted mb-1">
+                    Max (RM)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="300"
+                    value={draftMaxPrice}
+                    onChange={(e) => setDraftMaxPrice(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-sand-warm bg-sand-cream/50 text-ocean-deep font-semibold outline-none focus:border-ocean-deep"
+                  />
+                </div>
+              </div>
+
               <div>
                 <div className="flex justify-between text-[11px] text-slateink-muted mb-1">
-                  <span>Min: RM{minPrice}</span>
-                  <span>RM0 – RM120</span>
+                  <span>Min Slider: RM{draftMinPrice}</span>
+                  <span>Max Slider: RM{draftMaxPrice}</span>
                 </div>
                 <input
                   type="range"
                   min="0"
-                  max="120"
+                  max="130"
                   step="5"
-                  value={minPrice}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setMinPrice(val);
-                    if (val > maxPrice) setMaxPrice(val);
-                  }}
-                  className="w-full ocevia-range"
+                  value={Math.min(130, Number(draftMinPrice) || 0)}
+                  onChange={(e) => setDraftMinPrice(Number(e.target.value))}
+                  className="w-full ocevia-range mb-2"
                 />
-              </div>
-              <div>
-                <div className="flex justify-between text-[11px] text-slateink-muted mb-1">
-                  <span>Max: RM{maxPrice}</span>
-                  <span>RM10 – RM130</span>
-                </div>
                 <input
                   type="range"
                   min="10"
                   max="130"
                   step="5"
-                  value={maxPrice}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setMaxPrice(val);
-                    if (val < minPrice) setMinPrice(val);
-                  }}
+                  value={Math.min(130, Number(draftMaxPrice) || 130)}
+                  onChange={(e) => setDraftMaxPrice(Number(e.target.value))}
                   className="w-full ocevia-range"
                 />
               </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-ocean-deep text-white text-xs font-bold hover:bg-ocean-lagoon transition shadow-sm"
+              >
+                Apply Price Filter
+              </button>
             </div>
-          </div>
+          </form>
 
           <button
             onClick={resetAllFilters}
@@ -2432,7 +3614,7 @@
             </div>
             <div className="rounded-2xl overflow-hidden aspect-[4/3] bg-sand-shell">
               <img
-                src="assets/images/hero-langkawi.jpg"
+                src="assets/images/WallpaperAboutUs.jpeg"
                 alt="Langkawi Sustainable Gamat Emas"
                 className="w-full h-full object-cover"
               />
@@ -2720,13 +3902,12 @@
       const { toast } = useStore();
       if (!toast) return null;
       return (
-        <div className="fixed bottom-5 right-5 z-50 animate-slide-up">
+        <div className="fixed bottom-5 left-5 z-50 animate-slide-up">
           <div
-            className={`px-5 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 ${
-              toast.type === "error"
-                ? "bg-red-700 text-white"
-                : "bg-ocean-deep text-white border border-gold-light/40"
-            }`}
+            className={`px-5 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 ${toast.type === "error"
+              ? "bg-red-700 text-white"
+              : "bg-ocean-deep text-white border border-gold-light/40"
+              }`}
           >
             <Icon
               name={toast.type === "error" ? "AlertCircle" : "CheckCircle2"}
@@ -2734,6 +3915,318 @@
             />
             <span>{toast.message}</span>
           </div>
+        </div>
+      );
+    }
+
+    // ==================== INTERACTIVE FLOATING CHATBOT (OCEVIA CONCIERGE) ====================
+    function OceviaChatbot() {
+      const {
+        products,
+        openCategory,
+        setActiveProduct,
+        isFirstPurchase,
+        isSecondPurchase,
+        b1f1Applied,
+        claimB1f1,
+        setIsCartOpen,
+      } = useStore();
+
+      const [isOpen, setIsOpen] = useState(false);
+      const [input, setInput] = useState("");
+      const [messages, setMessages] = useState(() => [
+        {
+          id: "welcome",
+          sender: "bot",
+          text: isFirstPurchase
+            ? "Salam & Welcome to OCEVIA Langkawi! 🌊 As a first-time shopper, you receive a BUY 1 FREE 1 voucher (OCEVIA-B1F1) — and on your 2nd purchase, you unlock FREE Shipping! Ask me about products, prices, categories, or delivery."
+            : isSecondPurchase
+            ? "Welcome back to OCEVIA! 🎉 Your 2nd Purchase Reward is active: FREE Malaysia Shipping is automatically applied to your cart! How can I assist you today?"
+            : "Salam & Welcome back to OCEVIA Langkawi! 🌊 Ask me anything about our 25 JAKIM Halal & USM Lab-Verified Gamat Emas products, prices, categories, or delivery.",
+          action: isFirstPurchase
+            ? { type: "claim-b1f1", label: "🎁 Claim Buy 1 Free 1 Voucher" }
+            : null,
+        },
+      ]);
+
+      const quickQuestions = [
+        { label: "🎁 Buy 1 Free 1 & Rewards", key: "voucher" },
+        { label: "🛍️ All 5 Categories", key: "categories" },
+        { label: "💰 Popular Prices", key: "prices" },
+        { label: "🚚 Delivery & Shipping", key: "delivery" },
+        { label: "🧪 Halal & USM Lab", key: "quality" },
+        { label: "✨ Recommend for Me", key: "recommend" },
+      ];
+
+      const generateReply = (rawText) => {
+        const q = rawText.toLowerCase();
+
+        if (q.includes("voucher") || q.includes("buy 1") || q.includes("free 1") || q.includes("b1f1") || q.includes("reward") || q.includes("promo")) {
+          return {
+            text: "Here are your OCEVIA Loyalty Rewards:\n• 1st Purchase: BUY 1 FREE 1 Voucher (code OCEVIA-B1F1 — add 2+ items and your lowest-priced item is 100% FREE!)\n• 2nd Purchase: Automatic FREE Shipping across Malaysia (RM0.00 delivery fee)!\n• Newsletter Bonus: Code OCEVIA15 for 15% OFF.",
+            action: isFirstPurchase
+              ? { type: "claim-b1f1", label: b1f1Applied ? "✓ B1F1 Active — Open Cart" : "🎁 Apply Buy 1 Free 1 Now" }
+              : { type: "open-cart", label: "View My Cart & Free Shipping →" },
+          };
+        }
+
+        if (q.includes("categor") || q.includes("pillar") || q.includes("5 ") || q.includes("section")) {
+          return {
+            text: "We offer 5 JAKIM Halal & USM Lab-Verified Gamat Emas categories (5 products each):\n1. Food & Beverages (RM11.90–RM24.90)\n2. Beauty & Skincare (RM15.00–RM35.00)\n3. Personal Care & Bath (RM12.90–RM25.90)\n4. Health & Supplements (RM16.90–RM79.00)\n5. Topical & First Aid (RM15.90–RM34.90)\n\nTap a category below to explore its 3D showcase:",
+            categoryButtons: DATA.categories.map((c) => c.id),
+          };
+        }
+
+        if (q.includes("deliver") || q.includes("ship") || q.includes("postage") || q.includes("cold") || q.includes("courier")) {
+          return {
+            text: "🚚 OCEVIA Delivery & Shipping:\n• Standard Malaysia Shipping: RM10.00 (FREE on orders over RM100!)\n• 2nd Purchase Reward: Automatic FREE Shipping with NO minimum spend!\n• Cold-Chain Delivery: Frozen Gamat Fish Balls & Creamy Gelato ship in thermal insulated bags with dry ice / cold trucks.\n• Dispatched fresh from Langkawi, Kedah (2–4 business days Peninsular, 3–6 days Sabah/Sarawak).",
+          };
+        }
+
+        if (q.includes("halal") || q.includes("jakim") || q.includes("usm") || q.includes("coa") || q.includes("lab") || q.includes("safe")) {
+          return {
+            text: "🛡️ Every OCEVIA batch is:\n• 100% JAKIM Halal Certified (MS 1500:2019 & MS 2634:2019)\n• Independently Lab-Verified at Universiti Sains Malaysia (USM) for authentic Stichopus hermanni purity & heavy-metal safety\n• KKM (NPRA) Notified & MeSTI / GMP compliant.",
+          };
+        }
+
+        if (q.includes("price") || q.includes("cost") || q.includes("how much") || q.includes("cheap") || q.includes("best seller")) {
+          return {
+            text: "💰 Popular OCEVIA Promo Prices (MYR):\n• Pure Gamat Healing Oil (60ml): RM15.90\n• Gamat Herbal Toothpaste (120g): RM12.90\n• Gamat UV Shield SPF50+ (50ml): RM29.00\n• Gamat Eczema Relief Cream (50g): RM34.90\n• Gamat Marine Collagen Drink (10 btls): RM79.00\n• Gamat Creamy Gelato (600ml): RM24.90\n\nType any product name to check its exact price & bundles!",
+          };
+        }
+
+        if (q.includes("recommend") || q.includes("suggest") || q.includes("eczema") || q.includes("skin") || q.includes("postpartum") || q.includes("confinement") || q.includes("gift")) {
+          if (q.includes("eczema") || q.includes("itch") || q.includes("red")) {
+            const p = products.find((item) => item.id === "prod-top-2");
+            return {
+              text: `For dry, itchy, or eczema-prone skin, we recommend ${p.name} (${formatRM(p.salePrice)}) — steroid-free, fragrance-free, with Langkawi Gamat, colloidal oatmeal & ceramides.`,
+              productLink: p,
+            };
+          }
+          if (q.includes("postpartum") || q.includes("confinement") || q.includes("recovery")) {
+            const p = products.find((item) => item.id === "prod-hlt-1");
+            return {
+              text: `For postpartum confinement & internal recovery, our #1 tonic is ${p.name} (${formatRM(p.salePrice)}) with 5,000mg marine collagen peptides + Langkawi Gamat Emas.`,
+              productLink: p,
+            };
+          }
+          return {
+            text: "✨ Top Customer Picks:\n• Glowing Skin: Gamat Marine Collagen Drink (RM79.00) & Sheet Mask Series (RM21.00)\n• Sensitive/Eczema Skin: Gamat Eczema Relief Cream (RM34.90)\n• Family Snacking: Gamat Creamy Gelato (RM24.90) & Fish Ball (RM16.90)\n• Household First Aid: Pure Gamat Healing Oil (RM15.90)",
+          };
+        }
+
+        const matched = products.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q) ||
+            (p.subtitle && p.subtitle.toLowerCase().includes(q)) ||
+            q.split(/\s+/).some((word) => word.length > 3 && p.name.toLowerCase().includes(word))
+        );
+
+        if (matched.length > 0) {
+          const top = matched[0];
+          const bundleInfo =
+            top.variants && top.variants.length > 1
+              ? `\nOptions/Bundles: ${top.variants.map((v) => `${v.label} (${formatRM(v.salePrice)})`).join(" • ")}`
+              : "";
+          return {
+            text: `Found ${top.name} in ${top.category}!\nPromo Price: ${formatRM(top.salePrice)} (Regular: ${formatRM(top.regularPrice)})\n${top.shortDesc}${bundleInfo}`,
+            productLink: top,
+          };
+        }
+
+        return {
+          text: "I'd love to help! Try asking about a product name (like 'gelato', 'sunscreen', 'collagen', 'healing oil'), 'prices', 'categories', 'delivery', or your 'Buy 1 Free 1' welcome voucher.",
+        };
+      };
+
+      const sendMessage = (text) => {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        const userMsg = { id: "u-" + Date.now(), sender: "user", text: trimmed };
+        const reply = generateReply(trimmed);
+        const botMsg = { id: "b-" + (Date.now() + 1), sender: "bot", ...reply };
+        setMessages((prev) => [...prev, userMsg, botMsg]);
+        setInput("");
+      };
+
+      const handleAction = (action) => {
+        if (action.type === "claim-b1f1") {
+          setIsOpen(false);
+          claimB1f1();
+        } else if (action.type === "open-cart") {
+          setIsOpen(false);
+          setIsCartOpen(true);
+        }
+      };
+
+      return (
+        <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+          {/* Chat Panel */}
+          {isOpen && (
+            <div className="mb-3 w-[340px] sm:w-[385px] max-w-[calc(100vw-2rem)] bg-white rounded-3xl shadow-2xl border border-sand-warm overflow-hidden flex flex-col max-h-[75vh] animate-slide-up">
+              {/* Header */}
+              <div className="bg-ocean-deep text-white px-5 py-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gold-gamat text-ocean-deep flex items-center justify-center font-bold shadow">
+                    <Icon name="Sparkles" className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="font-serif text-lg font-bold leading-tight">OCEVIA Concierge</p>
+                    <p className="text-[11px] text-gold-light flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+                      Online • Instant Product &amp; Voucher Help
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="p-1.5 rounded-full hover:bg-white/15 transition"
+                  aria-label="Close chat"
+                >
+                  <Icon name="X" className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Active Reward Ribbon */}
+              <div className="bg-gold-pale px-4 py-2 border-b border-sand-warm text-[11px] font-semibold text-ocean-deep flex items-center justify-between gap-2">
+                {isFirstPurchase ? (
+                  <>
+                    <span>🎁 1st Order: Buy 1 Free 1 Voucher Ready</span>
+                    <button
+                      onClick={() => handleAction({ type: "claim-b1f1" })}
+                      className="px-2.5 py-0.5 rounded-full bg-ocean-deep text-gold-light text-[10px] font-bold"
+                    >
+                      {b1f1Applied ? "Applied ✓" : "Claim"}
+                    </button>
+                  </>
+                ) : isSecondPurchase ? (
+                  <span>🚚 2nd Purchase Unlocked: Automatic FREE Shipping!</span>
+                ) : (
+                  <span>✨ Free Malaysia Shipping on orders over RM100</span>
+                )}
+              </div>
+
+              {/* Messages */}
+              <div className="flex-1 overflow-y-auto ocevia-scroll p-4 space-y-3 bg-sand-cream/40">
+                {messages.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`flex flex-col ${m.sender === "user" ? "items-end" : "items-start"}`}
+                  >
+                    <div
+                      className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line shadow-xs ${
+                        m.sender === "user"
+                          ? "bg-ocean-deep text-white rounded-br-sm"
+                          : "bg-white text-slateink border border-sand-warm rounded-bl-sm"
+                      }`}
+                    >
+                      {m.text}
+
+                      {m.action && (
+                        <button
+                          onClick={() => handleAction(m.action)}
+                          className="mt-2.5 w-full py-2 px-3 rounded-xl bg-gold-gamat hover:bg-gold-light text-ocean-deep font-bold text-[11px] transition"
+                        >
+                          {m.action.label}
+                        </button>
+                      )}
+
+                      {m.productLink && (
+                        <button
+                          onClick={() => {
+                            setActiveProduct(m.productLink);
+                            setIsOpen(false);
+                          }}
+                          className="mt-2.5 w-full py-2 px-3 rounded-xl bg-ocean-deep hover:bg-ocean-lagoon text-white font-semibold text-[11px] transition"
+                        >
+                          View {m.productLink.name} →
+                        </button>
+                      )}
+
+                      {m.categoryButtons && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {m.categoryButtons.map((catName) => (
+                            <button
+                              key={catName}
+                              onClick={() => {
+                                openCategory(catName);
+                                setIsOpen(false);
+                              }}
+                              className="px-2.5 py-1 rounded-full bg-ocean-mist text-ocean-deep font-semibold text-[10px] hover:bg-ocean-deep hover:text-white transition"
+                            >
+                              {catName} →
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Predefined Quick Questions */}
+              <div className="px-3.5 py-2 bg-white border-t border-sand-shell flex gap-1.5 overflow-x-auto ocevia-scroll">
+                {quickQuestions.map((qq) => (
+                  <button
+                    key={qq.key}
+                    type="button"
+                    onClick={() => sendMessage(qq.label)}
+                    className="px-3 py-1.5 rounded-full bg-sand-cream hover:bg-ocean-mist text-ocean-deep text-[11px] font-semibold whitespace-nowrap border border-sand-warm transition"
+                  >
+                    {qq.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Text Input */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendMessage(input);
+                }}
+                className="p-3 bg-white border-t border-sand-warm flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Ask about products, prices, delivery..."
+                  className="flex-1 px-3.5 py-2 text-xs rounded-full bg-sand-cream border border-sand-warm outline-none focus:border-ocean-deep text-ocean-deep"
+                />
+                <button
+                  type="submit"
+                  className="w-9 h-9 rounded-full bg-ocean-deep text-white hover:bg-ocean-lagoon flex items-center justify-center shrink-0 transition"
+                  aria-label="Send message"
+                >
+                  <Icon name="Send" className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* Floating Launcher Button */}
+          <button
+            onClick={() => setIsOpen((o) => !o)}
+            className="group flex items-center gap-2.5 px-4 py-3 rounded-full bg-ocean-deep hover:bg-ocean-lagoon text-white shadow-2xl border border-gold-light/40 transition-all hover:scale-105"
+            aria-label="Open OCEVIA Assistant"
+          >
+            <div className="relative">
+              <Icon name={isOpen ? "X" : "MessageCircle"} className="w-5 h-5 text-gold-light" />
+              {!isOpen && (
+                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-gold-gamat animate-ping" />
+              )}
+            </div>
+            <span className="text-xs font-bold tracking-wide">
+              {isOpen
+                ? "Close Chat"
+                : isFirstPurchase
+                ? "Chat • Buy 1 Free 1 🎁"
+                : isSecondPurchase
+                ? "Chat • Free Shipping 🚚"
+                : "OCEVIA Help"}
+            </span>
+          </button>
         </div>
       );
     }
@@ -2747,20 +4240,22 @@
           <Header />
           <main className="flex-1">
             {page === "home" && <HomePage />}
+            {page === "category" && <CategoryExperiencePage />}
             {page === "shop" && <ShopPage />}
+            {page === "product" && <ProductDetailPage />}
             {page === "about" && <AboutPage />}
             {page === "quality" && <QualityPage />}
             {page === "contact" && <ContactPage />}
           </main>
           <NewsletterFooter />
 
-          {/* Global Interactive Drawers & Modals */}
+          {/* Global Interactive Drawers, Modals & Floating Concierge */}
           <SearchModal />
           <CartDrawer />
           <CheckoutModal />
-          <ProductModal />
           <CoaModal />
           <LegalModal />
+          <OceviaChatbot />
           <ToastBanner />
         </div>
       );
@@ -2780,4 +4275,5 @@
     root.render(<App />);
   </script>
 </body>
+
 </html>
