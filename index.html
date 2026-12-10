@@ -1823,9 +1823,9 @@
       );
     }
 
-    // ==================== REUSABLE PRODUCT CARD (HOMEPAGE: OLIPOP HOVER + SLIDE-UP CTA + SCROLLABLE DESC) ====================
+    // ==================== REUSABLE PRODUCT CARD (HOMEPAGE: OLIPOP HOVER + SLIDE-UP CTA + QUICK VIEW) ====================
     function ProductCard({ product }) {
-      const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted } =
+      const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted, setQuickViewProduct } =
         useStore();
       const [isHovered, setIsHovered] = useState(false);
       const savings = getSavingsPercent(product.regularPrice, product.salePrice);
@@ -1924,25 +1924,40 @@
               <Icon name="Heart" className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
             </button>
 
-            {/* Desktop Slide-Up Black Pill CTA ("Add to Cart" / "Select Option") */}
-            <button
-              type="button"
-              disabled={isOut}
-              onClick={handlePrimaryAction}
+            {/* Desktop Slide-Up Hover Action Bar: Black Pill CTA + Quick View */}
+            <div
               style={{
                 opacity: isHovered ? 1 : 0,
-                transform: isHovered ? "translate(-50%, 0px)" : "translate(-50%, 16px)",
+                transform: isHovered ? "translateY(0px)" : "translateY(14px)",
                 pointerEvents: isHovered ? "auto" : "none",
                 transition: "opacity 0.3s ease, transform 0.3s ease",
               }}
-              className={`hidden md:inline-flex items-center justify-center gap-2 absolute bottom-4 left-1/2 z-10 px-5 py-2.5 rounded-full text-xs font-semibold tracking-wide whitespace-nowrap shadow-xl ${!isOut
-                  ? "bg-[#111111] hover:bg-black text-white active:scale-95"
-                  : "bg-neutral-400 text-white cursor-not-allowed"
-                }`}
+              className="hidden md:flex items-center justify-center gap-1.5 absolute inset-x-3 bottom-3 z-10"
             >
-              <Icon name={product.hasOptions ? "SlidersHorizontal" : "ShoppingBag"} className="w-3.5 h-3.5" />
-              {isOut ? "Out of Stock" : product.hasOptions ? "Select Option" : "Add to Cart"}
-            </button>
+              <button
+                type="button"
+                disabled={isOut}
+                onClick={handlePrimaryAction}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-semibold tracking-wide whitespace-nowrap shadow-lg ${!isOut
+                    ? "bg-[#111111] hover:bg-black text-white active:scale-95"
+                    : "bg-neutral-400 text-white cursor-not-allowed"
+                  }`}
+              >
+                <Icon name={product.hasOptions ? "SlidersHorizontal" : "ShoppingBag"} className="w-3.5 h-3.5 shrink-0" />
+                {isOut ? "Out of Stock" : product.hasOptions ? "Select Option" : "Add to Cart"}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setQuickViewProduct(product);
+                }}
+                title="Quick View"
+                className="px-3 py-2 rounded-full bg-white/95 hover:bg-white text-ocean-deep border border-sand-warm text-[11px] font-semibold whitespace-nowrap shadow-lg transition"
+              >
+                Quick View
+              </button>
+            </div>
           </div>
 
           {/* Info */}
@@ -2009,7 +2024,7 @@
 
     // ==================== OLIPOP-STYLE SHOP PRODUCT CARD (SHOP PAGE ONLY) ====================
     function ShopProductCard({ product }) {
-      const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted } =
+      const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted, setQuickViewProduct } =
         useStore();
       const [isHovered, setIsHovered] = useState(false);
       const savings = getSavingsPercent(product.regularPrice, product.salePrice);
@@ -2104,25 +2119,40 @@
               <Icon name="Heart" className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
             </button>
 
-            {/* Desktop Slide-Up Black Pill "Add to Cart" CTA (OLIPOP UX) */}
-            <button
-              type="button"
-              disabled={isOut}
-              onClick={handleQuickAdd}
+            {/* Desktop Slide-Up Hover Action Bar: Black Pill "Add to Cart" + "Quick View" */}
+            <div
               style={{
                 opacity: isHovered ? 1 : 0,
-                transform: isHovered ? "translate(-50%, 0px)" : "translate(-50%, 16px)",
+                transform: isHovered ? "translateY(0px)" : "translateY(14px)",
                 pointerEvents: isHovered ? "auto" : "none",
                 transition: "opacity 0.3s ease, transform 0.3s ease",
               }}
-              className={`hidden md:inline-flex items-center justify-center gap-2 absolute bottom-4 left-1/2 z-10 px-6 py-2.5 rounded-full text-xs font-semibold tracking-wide whitespace-nowrap shadow-xl ${!isOut
-                  ? "bg-[#111111] hover:bg-black text-white active:scale-95"
-                  : "bg-neutral-400 text-white cursor-not-allowed"
-                }`}
+              className="hidden md:flex items-center justify-center gap-1.5 absolute inset-x-3 bottom-3 z-10"
             >
-              <Icon name="ShoppingBag" className="w-3.5 h-3.5" />
-              {!isOut ? "Add to Cart" : "Out of Stock"}
-            </button>
+              <button
+                type="button"
+                disabled={isOut}
+                onClick={handleQuickAdd}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-semibold tracking-wide whitespace-nowrap shadow-lg ${!isOut
+                    ? "bg-[#111111] hover:bg-black text-white active:scale-95"
+                    : "bg-neutral-400 text-white cursor-not-allowed"
+                  }`}
+              >
+                <Icon name="ShoppingBag" className="w-3.5 h-3.5 shrink-0" />
+                {!isOut ? "Add to Cart" : "Out of Stock"}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setQuickViewProduct(product);
+                }}
+                title="Quick View"
+                className="px-3 py-2 rounded-full bg-white/95 hover:bg-white text-ocean-deep border border-sand-warm text-[11px] font-semibold whitespace-nowrap shadow-lg transition"
+              >
+                Quick View
+              </button>
+            </div>
           </div>
 
           {/* Product Details */}
@@ -3598,27 +3628,27 @@
             {/* Bottom Footer Bar */}
             <div className="border-t border-white/10">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-sand-cream/70">
-                {/* Payment Method Logos (FPX, Visa, Mastercard — Sharp & Uniformly Aligned) */}
+                {/* Payment Method Logos (FPX & Visa Zoomed for Crisp Visibility, Uniformly Aligned) */}
                 <div className="flex items-center gap-2.5">
-                  <div className="w-[64px] h-9 px-2 rounded-md bg-white flex items-center justify-center shadow-sm overflow-hidden" title="FPX Online Banking">
+                  <div className="w-[70px] h-10 px-1.5 rounded-md bg-white flex items-center justify-center shadow-sm overflow-hidden" title="FPX Online Banking">
                     <img
                       src="assets/images/FPXLogo.png"
                       alt="FPX"
-                      className="ocevia-hd-img max-h-6 max-w-full object-contain"
+                      className="ocevia-hd-img max-h-8 max-w-full object-contain scale-[1.35]"
                     />
                   </div>
-                  <div className="w-[64px] h-9 px-2 rounded-md bg-white flex items-center justify-center shadow-sm overflow-hidden" title="Visa">
+                  <div className="w-[70px] h-10 px-1.5 rounded-md bg-white flex items-center justify-center shadow-sm overflow-hidden" title="Visa">
                     <img
                       src="assets/images/VisaLogo.jpeg"
                       alt="Visa"
-                      className="ocevia-hd-img max-h-6 max-w-full object-contain"
+                      className="ocevia-hd-img max-h-8 max-w-full object-contain scale-[1.45]"
                     />
                   </div>
-                  <div className="w-[64px] h-9 px-2 rounded-md bg-white flex items-center justify-center shadow-sm overflow-hidden" title="Mastercard">
+                  <div className="w-[70px] h-10 px-2 rounded-md bg-white flex items-center justify-center shadow-sm overflow-hidden" title="Mastercard">
                     <img
                       src="assets/images/MasterCardLogo.png"
                       alt="Mastercard"
-                      className="ocevia-hd-img max-h-6 max-w-full object-contain"
+                      className="ocevia-hd-img max-h-7 max-w-full object-contain"
                     />
                   </div>
                 </div>
