@@ -66,7 +66,7 @@
   <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.2/babel.min.js"></script>
 
   <!-- OCEVIA Catalog & COA Data -->
-  <script src="assets/js/data.js?v=202605"></script>
+  <script src="assets/js/data.js?v=202610"></script>
 </head>
 
 <body class="bg-sand-cream text-slateink selection:bg-ocean-deep selection:text-white">
@@ -329,17 +329,102 @@
       CART: "ocevia_cart_v1",
       PROMO: "ocevia_promo_v1",
       ORDERS: "ocevia_orders_v1",
+      NOTIFICATIONS: "ocevia_notifications_v1",
       USER: "ocevia_user_v2",
+      ACCOUNTS: "ocevia_accounts_v1",
       SEARCH: "ocevia_search_history_v1",
       WISHLIST: "ocevia_wishlist_v1",
       RECENT: "ocevia_recent_v1",
     };
 
+    const ORDER_STAGES = [
+      {
+        key: "Order Placed",
+        label: "Order Placed",
+        note: "Order confirmed and inventory reserved.",
+        icon: "ClipboardCheck",
+      },
+      {
+        key: "Processing & Packing",
+        label: "Processing & Packing",
+        note: "Carefully packed at OCEVIA Langkawi facility.",
+        icon: "Package",
+      },
+      {
+        key: "Shipped",
+        label: "Shipped",
+        note: "Dispatched via Malaysia Express Courier.",
+        icon: "Truck",
+      },
+      {
+        key: "Out for Delivery",
+        label: "Out for Delivery",
+        note: "Courier rider is on the way to your delivery address.",
+        icon: "Navigation",
+      },
+      {
+        key: "Delivered",
+        label: "Delivered",
+        note: "Parcel successfully delivered to recipient.",
+        icon: "CheckCircle2",
+      },
+    ];
+
     const withDefaultStock = (list) =>
-      list.map((p) => ({
-        ...p,
-        stockQty: typeof p.stockQty === "number" ? p.stockQty : p.inStock === false ? 0 : 35,
-      }));
+      list.map((p, idx) => {
+        const qty =
+          typeof p.stockQty === "number"
+            ? Math.max(0, p.stockQty)
+            : p.inStock === false
+              ? 0
+              : idx % 5 === 1
+                ? 6
+                : 28;
+        return {
+          ...p,
+          stockQty: qty,
+          inStock: qty > 0 && p.inStock !== false,
+        };
+      });
+
+    // Reusable Product Stock Availability Indicator (Green / Low-Stock Amber / Red)
+    function StockBadge({ product, compact = false }) {
+      const qty = typeof product.stockQty === "number" ? product.stockQty : product.inStock ? 25 : 0;
+      const isOut = !product.inStock || qty <= 0;
+      const isLow = !isOut && qty <= 10;
+
+      if (isOut) {
+        return (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full font-bold bg-red-50 text-red-700 border border-red-200 ${compact ? "px-2 py-0.5 text-[10px]" : "px-3 py-1 text-xs"
+              }`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
+            Out of Stock
+          </span>
+        );
+      }
+      if (isLow) {
+        return (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full font-bold bg-amber-50 text-amber-800 border border-amber-200 ${compact ? "px-2 py-0.5 text-[10px]" : "px-3 py-1 text-xs"
+              }`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+            Only {qty} left
+          </span>
+        );
+      }
+      return (
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 ${compact ? "px-2 py-0.5 text-[10px]" : "px-3 py-1 text-xs"
+            }`}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+          In Stock • {qty} left
+        </span>
+      );
+    }
 
     function StoreProvider({ children }) {
       // Routing / Page State (syncs with URL hash for deep linking, category, profile & admin)
@@ -350,7 +435,7 @@
           const match = DATA.categories.find((c) => c.slug === slug);
           if (match) return { page: "category", category: match.id };
         }
-        if (["home", "shop", "about", "quality", "contact", "profile", "admin"].includes(hash)) {
+        if (["home", "shop", "about", "quality", "contact", "profile", "admin", "wishlist", "tracking"].includes(hash)) {
           return { page: hash, category: "All" };
         }
         return { page: "home", category: "All" };
@@ -369,11 +454,27 @@
             const parsed = JSON.parse(saved);
             if (Array.isArray(parsed) && parsed.length > 0) {
               const initialMap = new Map(DATA.initialProducts.map((p) => [p.id, p]));
+              const standardizedIds = new Set(["prod-skn-1", "prod-skn-2", "prod-skn-3", "prod-skn-4", "prod-skn-5"]);
               const merged = parsed.map((item) => {
                 const seed = initialMap.get(item.id);
-                return seed && !item.hoverImage && seed.hoverImage
-                  ? { ...item, hoverImage: seed.hoverImage }
-                  : item;
+                if (!seed) return item;
+                let nextVariants = item.variants;
+                if (item.id === "prod-fnb-2" && Array.isArray(item.variants) && item.variants[0]) {
+                  nextVariants = item.variants.map((v, idx) =>
+                    idx === 0 ? { ...v, image: "assets/images/FB.Jelly.jpeg" } : v
+                  );
+                } else if (item.id === "prod-skn-5" && Array.isArray(item.variants)) {
+                  nextVariants = item.variants.map((v) => ({
+                    ...v,
+                    image: "assets/images/BS.AGamatlipbalm.jpg",
+                  }));
+                }
+                return {
+                  ...item,
+                  name: standardizedIds.has(item.id) ? seed.name : item.name,
+                  hoverImage: item.hoverImage || seed.hoverImage,
+                  variants: nextVariants,
+                };
               });
               return withDefaultStock(merged);
             }
@@ -381,6 +482,18 @@
         } catch (e) { }
         return withDefaultStock(DATA.initialProducts);
       });
+
+      // Registered Customer Accounts Registry (persisted in localStorage)
+      const [accounts, setAccounts] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.ACCOUNTS);
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+          return [];
+        }
+      });
+
+      const [pendingCheckout, setPendingCheckout] = useState(false);
 
       // User / Admin Account Session (persisted in localStorage)
       const [user, setUser] = useState(() => {
@@ -421,6 +534,17 @@
           return [];
         }
       });
+
+      // Simulated Order Status Notifications (persisted in localStorage)
+      const [notifications, setNotifications] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+          return [];
+        }
+      });
+      const [activeTrackingOrderId, setActiveTrackingOrderId] = useState(null);
 
       // Customer Search Frequency History (powers Recommender + Admin Demand Analytics)
       const [searchHistory, setSearchHistory] = useState(() => {
@@ -564,8 +688,16 @@
       }, [appliedPromo]);
 
       useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts)); } catch (e) { }
+      }, [accounts]);
+
+      useEffect(() => {
         try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders)); } catch (e) { }
       }, [orders]);
+
+      useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications)); } catch (e) { }
+      }, [notifications]);
 
       // Hash listener
       useEffect(() => {
@@ -621,23 +753,35 @@
 
       const isFirstPurchase = orders.length === 0;
 
-      // Cart Actions (supports variants, flavors, bundles)
+      // Cart Actions (supports variants, flavors, bundles & live stock enforcement)
       const addToCart = (product, quantity = 1, variant = null) => {
-        if (!product.inStock) {
-          showToast(`${product.name} is currently out of stock.`, "error");
+        const liveProd = products.find((p) => p.id === product.id) || product;
+        const availableStock = typeof liveProd.stockQty === "number" ? liveProd.stockQty : liveProd.inStock ? 25 : 0;
+        if (!liveProd.inStock || availableStock <= 0) {
+          showToast(`${liveProd.name} is currently out of stock.`, "error");
           return;
         }
-        const chosen = variant || (product.variants && product.variants[0]) || null;
+        const chosen = variant || (liveProd.variants && liveProd.variants[0]) || null;
         const variantLabel = chosen ? chosen.label : null;
-        const variantImage = chosen && chosen.image ? chosen.image : product.image;
-        const cartKey = variantLabel ? `${product.id}__${variantLabel}` : product.id;
+        const variantImage = chosen && chosen.image ? chosen.image : liveProd.image;
+        const cartKey = variantLabel ? `${liveProd.id}__${variantLabel}` : liveProd.id;
+
+        const currentProductUnitsInCart = cart
+          .filter((item) => item.id === liveProd.id)
+          .reduce((sum, item) => sum + item.qty, 0);
+
+        if (currentProductUnitsInCart >= availableStock) {
+          showToast(`Only ${availableStock} unit(s) of ${liveProd.name} available in stock.`, "error");
+          return;
+        }
+        const allowedToAdd = Math.min(quantity, availableStock - currentProductUnitsInCart);
 
         setCart((prev) => {
           const existing = prev.find((item) => (item.cartKey || item.id) === cartKey);
           if (existing) {
             return prev.map((item) =>
               (item.cartKey || item.id) === cartKey
-                ? { ...item, qty: item.qty + quantity }
+                ? { ...item, qty: item.qty + allowedToAdd }
                 : item
             );
           }
@@ -645,24 +789,40 @@
             ...prev,
             {
               cartKey,
-              id: product.id,
-              qty: quantity,
+              id: liveProd.id,
+              qty: allowedToAdd,
               variantLabel,
               variantImage,
-              salePrice: chosen ? chosen.salePrice : product.salePrice,
-              regularPrice: chosen ? chosen.regularPrice : product.regularPrice,
+              salePrice: chosen ? chosen.salePrice : liveProd.salePrice,
+              regularPrice: chosen ? chosen.regularPrice : liveProd.regularPrice,
             },
           ];
         });
         showToast(
-          variantLabel
-            ? `Added ${product.name} — ${variantLabel} to your cart`
-            : `Added ${product.name} to your cart`
+          allowedToAdd < quantity
+            ? `Added ${allowedToAdd} × ${liveProd.name} (max available stock reached)`
+            : variantLabel
+              ? `Added ${liveProd.name} — ${variantLabel} to your cart`
+              : `Added ${liveProd.name} to your cart`
         );
         setIsCartOpen(true);
       };
 
       const updateCartQty = (cartKey, delta) => {
+        if (delta > 0) {
+          const targetItem = cart.find((item) => (item.cartKey || item.id) === cartKey);
+          if (targetItem) {
+            const liveProd = products.find((p) => p.id === targetItem.id);
+            const maxStock = liveProd && typeof liveProd.stockQty === "number" ? liveProd.stockQty : 99;
+            const totalInCart = cart
+              .filter((item) => item.id === targetItem.id)
+              .reduce((sum, item) => sum + item.qty, 0);
+            if (totalInCart + delta > maxStock) {
+              showToast(`Only ${maxStock} left in stock for ${liveProd ? liveProd.name : "this item"}.`, "error");
+              return;
+            }
+          }
+        }
         setCart((prev) =>
           prev
             .map((item) =>
@@ -740,24 +900,323 @@
         DATA.brand.freeShippingThreshold - discountedSubtotal
       );
 
+      const formatNowTimestamp = () =>
+        new Date().toLocaleString("en-MY", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+      const pushOrderNotification = (
+        orderId,
+        status,
+        message,
+        audience = "customer",
+        recipientEmail = ""
+      ) => {
+        const note = {
+          id: "notif-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+          orderId,
+          status,
+          message,
+          audience,
+          recipientEmail: (recipientEmail || "").trim().toLowerCase(),
+          timestamp: formatNowTimestamp(),
+          read: false,
+          isSimulated: true,
+        };
+        setNotifications((prev) => [note, ...prev].slice(0, 60));
+      };
+
       const placeOrder = (orderDetails) => {
+        const nowStr = formatNowTimestamp();
+        const orderId = "OCV-" + Math.floor(100000 + Math.random() * 900000);
+        const trackingNumber = "OCV-MY-" + Math.floor(10000000 + Math.random() * 89999999);
+        const customerEmail = (
+          orderDetails.email ||
+          (user && !user.isAdmin ? user.email : "") ||
+          ""
+        )
+          .trim()
+          .toLowerCase();
+        const customerName = orderDetails.fullName || (user && user.name) || "Customer";
+
         const orderRecord = {
-          id: "OCV-" + Math.floor(100000 + Math.random() * 900000),
+          id: orderId,
+          trackingNumber,
+          status: "Order Placed",
+          customerEmail,
           date: new Date().toLocaleDateString("en-MY", {
             day: "numeric",
             month: "short",
             year: "numeric",
           }),
+          updatedAt: nowStr,
+          trackingHistory: [
+            {
+              status: "Order Placed",
+              note: "Order confirmed and product stock reserved.",
+              timestamp: nowStr,
+            },
+          ],
           items: cartItems,
           subtotal: cartSubtotal,
           discount: discountAmount,
           shipping: shippingCost,
           total: cartTotal,
           ...orderDetails,
+          email: customerEmail || orderDetails.email || "",
         };
+
+        // Automatically decrease product stockQty on purchase
+        const qtyByProdId = {};
+        cartItems.forEach((item) => {
+          qtyByProdId[item.id] = (qtyByProdId[item.id] || 0) + item.qty;
+        });
+        setProducts((prev) =>
+          prev.map((p) => {
+            const bought = qtyByProdId[p.id];
+            if (!bought) return p;
+            const currentQty = typeof p.stockQty === "number" ? p.stockQty : 25;
+            const nextQty = Math.max(0, currentQty - bought);
+            return { ...p, stockQty: nextQty, inStock: nextQty > 0 };
+          })
+        );
+
         setOrders((prev) => [orderRecord, ...prev]);
+        setActiveTrackingOrderId(orderId);
+        // Synced notifications: 1 for the customer's email + 1 for Admin
+        pushOrderNotification(
+          orderId,
+          "Order Placed",
+          `Your Order #${orderId} is confirmed (${formatRM(cartTotal)}). Tracking number ${trackingNumber} is now active.`,
+          "customer",
+          customerEmail
+        );
+        pushOrderNotification(
+          orderId,
+          "Order Placed",
+          `New order #${orderId} from ${customerName} (${customerEmail || "Guest"}) — ${formatRM(cartTotal)}.`,
+          "admin",
+          "admin@ocevia.com"
+        );
         clearCart();
         return orderRecord;
+      };
+
+      // Admin Simulated Order Status Updater -> Syncs Customer Tracking & Sends Email-Scoped Notification
+      const updateOrderStatus = (orderId, newStatus) => {
+        const stageObj = ORDER_STAGES.find((s) => s.key === newStatus) || ORDER_STAGES[0];
+        const nowStr = formatNowTimestamp();
+        const targetOrder = orders.find((o) => o.id === orderId);
+        const targetEmail = (
+          (targetOrder && (targetOrder.customerEmail || targetOrder.email)) ||
+          ""
+        )
+          .trim()
+          .toLowerCase();
+
+        setOrders((prev) =>
+          prev.map((ord) => {
+            if (ord.id !== orderId) return ord;
+            const prevHistory = Array.isArray(ord.trackingHistory) ? ord.trackingHistory : [];
+            return {
+              ...ord,
+              status: stageObj.key,
+              updatedAt: nowStr,
+              isSimulated: true,
+              trackingHistory: [
+                {
+                  status: stageObj.key,
+                  note: stageObj.note,
+                  timestamp: nowStr,
+                },
+                ...prevHistory,
+              ],
+            };
+          })
+        );
+        // Notify ONLY the customer who owns this order + log for Admin
+        pushOrderNotification(
+          orderId,
+          stageObj.key,
+          `Order #${orderId} updated to "${stageObj.label}" — ${stageObj.note}`,
+          "customer",
+          targetEmail
+        );
+        pushOrderNotification(
+          orderId,
+          stageObj.key,
+          `Admin updated Order #${orderId} (${targetEmail || "Customer"}) to "${stageObj.label}".`,
+          "admin",
+          "admin@ocevia.com"
+        );
+        showToast(`Order #${orderId} updated to "${stageObj.label}" & synced to customer`);
+      };
+
+      const createSampleOrder = () => {
+        const sampleProd = products[0];
+        if (!sampleProd) return;
+        const nowStr = formatNowTimestamp();
+        const orderId = "OCV-" + Math.floor(100000 + Math.random() * 900000);
+        const trackingNumber = "OCV-MY-" + Math.floor(10000000 + Math.random() * 89999999);
+        const sampleEmail = "aisyah@example.my";
+        const sample = {
+          id: orderId,
+          trackingNumber,
+          status: "Order Placed",
+          customerEmail: sampleEmail,
+          date: new Date().toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" }),
+          updatedAt: nowStr,
+          trackingHistory: [
+            {
+              status: "Order Placed",
+              note: "Order confirmed and ready for Langkawi dispatch.",
+              timestamp: nowStr,
+            },
+          ],
+          name: "Aisyah Rahman",
+          fullName: "Aisyah Rahman",
+          email: sampleEmail,
+          phone: "+60 12-345 6789",
+          address: "No. 18, Jalan Pantai Cenang, 07000 Langkawi, Kedah",
+          state: "Kedah",
+          paymentMethod: "FPX",
+          items: [{ ...sampleProd, qty: 1 }],
+          subtotal: sampleProd.salePrice,
+          discount: 0,
+          shipping: sampleProd.salePrice >= DATA.brand.freeShippingThreshold ? 0 : 10,
+          total: sampleProd.salePrice + (sampleProd.salePrice >= DATA.brand.freeShippingThreshold ? 0 : 10),
+        };
+        setOrders((prev) => [sample, ...prev]);
+        setActiveTrackingOrderId(orderId);
+        pushOrderNotification(
+          orderId,
+          "Order Placed",
+          `New Order #${orderId} created for ${sampleEmail} (${trackingNumber}).`,
+          "admin",
+          "admin@ocevia.com"
+        );
+        pushOrderNotification(
+          orderId,
+          "Order Placed",
+          `Order #${orderId} confirmed (${formatRM(sample.total)}). Tracking: ${trackingNumber}.`,
+          "customer",
+          sampleEmail
+        );
+        showToast(`Created order #${orderId}`);
+      };
+
+      // Role-Synced & Email-Scoped Notifications (Customer Gmail never sees Admin alerts or other customers' alerts)
+      const visibleNotifications = useMemo(() => {
+        if (user && user.isAdmin) {
+          return notifications.filter((n) => n.audience === "admin");
+        }
+        if (user && user.email) {
+          const myEmail = user.email.trim().toLowerCase();
+          return notifications.filter(
+            (n) =>
+              n.audience === "customer" &&
+              n.recipientEmail &&
+              n.recipientEmail.trim().toLowerCase() === myEmail
+          );
+        }
+        return notifications.filter((n) => n.audience === "customer" && !n.recipientEmail);
+      }, [notifications, user]);
+
+      const markNotificationRead = (id) => {
+        setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+      };
+
+      const markAllNotificationsRead = () => {
+        const visibleIds = new Set(visibleNotifications.map((n) => n.id));
+        setNotifications((prev) =>
+          prev.map((n) => (visibleIds.has(n.id) ? { ...n, read: true } : n))
+        );
+      };
+
+      const unreadNotificationCount = useMemo(
+        () => visibleNotifications.filter((n) => !n.read).length,
+        [visibleNotifications]
+      );
+
+      const registerCustomer = ({ name, email, phone, password }) => {
+        const cleanEmail = (email || "").trim().toLowerCase();
+        if (!cleanEmail) return { ok: false, error: "Please enter a valid email address." };
+        if (cleanEmail === "admin@ocevia.com") {
+          return { ok: false, error: "This email is reserved for store administration." };
+        }
+        if ((password || "").length < 6) {
+          return { ok: false, error: "Password must be at least 6 characters." };
+        }
+        const exists = accounts.some((a) => a.email.toLowerCase() === cleanEmail);
+        if (exists) {
+          return { ok: false, error: "An account with this email already exists. Please sign in instead." };
+        }
+        const newAccount = {
+          name: (name || "").trim() || cleanEmail.split("@")[0],
+          email: cleanEmail,
+          phone: phone || "+60 ",
+          password,
+          address: "",
+          state: "Kedah",
+          createdAt: new Date().toISOString(),
+        };
+        setAccounts((prev) => [newAccount, ...prev]);
+        setUser({
+          name: newAccount.name,
+          email: newAccount.email,
+          phone: newAccount.phone,
+          address: newAccount.address,
+          state: newAccount.state,
+          isAdmin: false,
+        });
+        return { ok: true, account: newAccount };
+      };
+
+      const loginCustomer = ({ email, password }) => {
+        const cleanEmail = (email || "").trim().toLowerCase();
+        const found = accounts.find((a) => a.email.toLowerCase() === cleanEmail);
+        if (!found) {
+          return {
+            ok: false,
+            error: "No account found with this email. Please register an account first.",
+          };
+        }
+        if (found.password !== password) {
+          return { ok: false, error: "Incorrect password. Please check your password and try again." };
+        }
+        setUser({
+          name: found.name,
+          email: found.email,
+          phone: found.phone || "+60 ",
+          address: found.address || "",
+          state: found.state || "Kedah",
+          isAdmin: false,
+        });
+        return { ok: true, account: found };
+      };
+
+      const resetCustomerPassword = ({ email, newPassword }) => {
+        const cleanEmail = (email || "").trim().toLowerCase();
+        const found = accounts.find((a) => a.email.toLowerCase() === cleanEmail);
+        if (!found) {
+          return { ok: false, error: "No registered account found with this email address." };
+        }
+        if ((newPassword || "").length < 6) {
+          return { ok: false, error: "New password must be at least 6 characters." };
+        }
+        setAccounts((prev) =>
+          prev.map((a) => (a.email.toLowerCase() === cleanEmail ? { ...a, password: newPassword } : a))
+        );
+        return { ok: true };
+      };
+
+      const openOrderTracking = (orderId = null) => {
+        if (orderId) setActiveTrackingOrderId(orderId);
+        navigate("tracking");
       };
 
       // Admin Inventory Management Actions (supports custom uploaded images & multi-variants)
@@ -875,6 +1334,15 @@
         clearCart,
         placeOrder,
         orders,
+        updateOrderStatus,
+        createSampleOrder,
+        notifications: visibleNotifications,
+        unreadNotificationCount,
+        markNotificationRead,
+        markAllNotificationsRead,
+        activeTrackingOrderId,
+        setActiveTrackingOrderId,
+        openOrderTracking,
         isCartOpen,
         setIsCartOpen,
         isWishlistOpen,
@@ -892,6 +1360,11 @@
         user,
         setUser,
         updateProfile,
+        registerCustomer,
+        loginCustomer,
+        resetCustomerPassword,
+        pendingCheckout,
+        setPendingCheckout,
         authModalMode,
         setAuthModalMode,
         addProduct,
@@ -930,6 +1403,11 @@
         wishlistProducts,
         setIsWishlistOpen,
         setIsSearchOpen,
+        notifications,
+        unreadNotificationCount,
+        markNotificationRead,
+        markAllNotificationsRead,
+        openOrderTracking,
         user,
         setUser,
         setAuthModalMode,
@@ -937,6 +1415,7 @@
       } = useStore();
 
       const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+      const [notifOpen, setNotifOpen] = useState(false);
       const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
       const [scrolled, setScrolled] = useState(false);
 
@@ -1008,64 +1487,67 @@
                 : "bg-white/80 backdrop-blur-md border-sand-warm/60"
               }`}
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3.5 flex items-center justify-between gap-4">
-              {/* Mobile Menu Button */}
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden p-2 rounded-lg text-ocean-deep hover:bg-sand-shell transition"
-                aria-label="Toggle Menu"
-              >
-                <Icon name={mobileMenuOpen ? "X" : "Menu"} className="w-6 h-6" />
-              </button>
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+              {/* LEFT GROUP: Mobile Toggle + Brand Logo + Navigation (Home to Contact) */}
+              <div className="flex items-center gap-5 xl:gap-8 min-w-0">
+                {/* Mobile Menu Button */}
+                <button
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  className="lg:hidden p-2 rounded-lg text-ocean-deep hover:bg-sand-shell transition shrink-0"
+                  aria-label="Toggle Menu"
+                >
+                  <Icon name={mobileMenuOpen ? "X" : "Menu"} className="w-6 h-6" />
+                </button>
 
-              {/* Brand Logo */}
-              <button
-                onClick={() => navigate("home")}
-                className="flex items-center gap-2.5 text-left group"
-              >
-                <img
-                  src="assets/images/LogoOcevia.jpeg"
-                  alt="OCEVIA Logo"
-                  className="h-10 sm:h-11 w-auto object-contain shrink-0"
-                />
-                <div>
-                  <span className="font-serif text-2xl sm:text-[26px] font-bold tracking-[0.16em] text-ocean-deep block leading-none">
-                    OCEVIA
-                  </span>
-                  <span className="text-[10px] uppercase tracking-[0.2em] text-slateink-muted hidden sm:block mt-0.5">
-                    Langkawi • Gamat Emas
-                  </span>
-                </div>
-              </button>
+                {/* Brand Logo */}
+                <button
+                  onClick={() => navigate("home")}
+                  className="flex items-center gap-2.5 text-left group shrink-0"
+                >
+                  <img
+                    src="assets/images/OceviaLogo.png"
+                    alt="OCEVIA Logo"
+                    className="h-9 sm:h-10 w-auto object-contain shrink-0"
+                  />
+                  <div className="whitespace-nowrap">
+                    <span className="font-serif text-xl sm:text-2xl font-bold tracking-[0.16em] text-ocean-deep block leading-none">
+                      OCEVIA
+                    </span>
+                    <span className="text-[9px] uppercase tracking-[0.18em] text-slateink-muted hidden sm:block mt-0.5 whitespace-nowrap">
+                      Langkawi • Gamat Emas
+                    </span>
+                  </div>
+                </button>
 
-              {/* Desktop Navigation */}
-              <nav className="hidden lg:flex items-center gap-7">
-                {navLinks.map((link) => {
-                  const active = page === link.id;
-                  return (
-                    <button
-                      key={link.id}
-                      onClick={() =>
-                        link.id === "shop"
-                          ? navigate("shop", { category: "All" })
-                          : navigate(link.id)
-                      }
-                      className={`text-sm font-medium transition relative py-1 ${active
-                        ? "text-ocean-deep font-semibold"
-                        : "text-slateink-muted hover:text-ocean-deep"
-                        }`}
-                    >
-                      {link.label}
-                      {active && (
-                        <span className="absolute left-0 right-0 -bottom-1 h-0.5 bg-gold-gamat rounded-full" />
-                      )}
-                    </button>
-                  );
-                })}
-              </nav>
+                {/* Desktop Navigation (Single Clean Line, Left-Aligned) */}
+                <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
+                  {navLinks.map((link) => {
+                    const active = page === link.id;
+                    return (
+                      <button
+                        key={link.id}
+                        onClick={() =>
+                          link.id === "shop"
+                            ? navigate("shop", { category: "All" })
+                            : navigate(link.id)
+                        }
+                        className={`text-sm font-medium transition relative py-1 whitespace-nowrap ${active
+                          ? "text-ocean-deep font-semibold"
+                          : "text-slateink-muted hover:text-ocean-deep"
+                          }`}
+                      >
+                        {link.label}
+                        {active && (
+                          <span className="absolute left-0 right-0 -bottom-1 h-0.5 bg-gold-gamat rounded-full" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
 
-              {/* Right Utility Icons */}
-              <div className="flex items-center gap-1.5 sm:gap-3">
+              {/* RIGHT GROUP: Search Bar -> Account -> Bell -> Wishlist -> Cart */}
+              <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 {/* Sleek Rounded Search Box */}
                 <button
                   onClick={() => setIsSearchOpen(true)}
@@ -1077,119 +1559,188 @@
                   <span className="hidden sm:inline text-xs truncate">Search products...</span>
                 </button>
 
-                {/* Profile & Admin Account Dropdown */}
+                {/* Customer Account Button (Opens Login Modal directly when signed out; Profile Menu when signed in) */}
                 <div className="relative">
                   <button
-                    onClick={() => setAccountMenuOpen((o) => !o)}
+                    onClick={() => {
+                      if (!user) {
+                        setAuthModalMode("login");
+                      } else {
+                        setAccountMenuOpen((o) => !o);
+                      }
+                    }}
                     className="flex items-center gap-1.5 px-2.5 py-2 rounded-full text-ocean-deep hover:bg-sand-shell transition text-xs sm:text-sm font-semibold"
-                    aria-label="Account & Profile"
+                    aria-label="Customer Account"
                   >
                     <Icon name="User" className="w-5 h-5" />
                     <span className="hidden md:inline max-w-[95px] truncate">
                       {user ? user.name.split(" ")[0] : "Account"}
                     </span>
-                    <Icon name="ChevronDown" className="w-3.5 h-3.5 hidden md:inline opacity-70" />
+                    {user && <Icon name="ChevronDown" className="w-3.5 h-3.5 hidden md:inline opacity-70" />}
                   </button>
 
-                  {accountMenuOpen && (
+                  {user && accountMenuOpen && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setAccountMenuOpen(false)} />
                       <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-sand-warm py-2 z-20 animate-fade-in">
-                        {user ? (
-                          <div className="px-4 py-2.5 border-b border-sand-shell">
-                            <p className="text-[10px] uppercase tracking-wider font-bold text-gold-gamat">
-                              {user.isAdmin ? "Admin Inventory Account" : "Customer Profile"}
-                            </p>
-                            <p className="text-sm font-bold text-ocean-deep truncate">{user.name}</p>
-                            <p className="text-xs text-slateink-muted truncate">{user.email}</p>
-                          </div>
-                        ) : (
-                          <div className="px-4 py-2 border-b border-sand-shell">
-                            <p className="text-[10px] uppercase tracking-wider font-bold text-slateink-muted">
-                              Profile &amp; Inventory Portal
-                            </p>
-                          </div>
+                        <div className="px-4 py-2.5 border-b border-sand-shell">
+                          <p className="text-[10px] uppercase tracking-wider font-bold text-gold-gamat">
+                            {user.isAdmin ? "Administrator Account" : "Customer Profile"}
+                          </p>
+                          <p className="text-sm font-bold text-ocean-deep truncate">{user.name}</p>
+                          <p className="text-xs text-slateink-muted truncate">{user.email}</p>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            navigate("profile");
+                          }}
+                          className="w-full text-left px-4 py-2.5 text-sm text-slateink hover:bg-sand-cream flex items-center gap-2.5 transition"
+                        >
+                          <Icon name="User" className="w-4 h-4 text-ocean-lagoon" />
+                          My Profile &amp; Orders
+                        </button>
+                        <button
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            openOrderTracking();
+                          }}
+                          className="w-full text-left px-4 py-2.5 text-sm text-slateink hover:bg-sand-cream flex items-center gap-2.5 transition"
+                        >
+                          <Icon name="Truck" className="w-4 h-4 text-ocean-lagoon" />
+                          Order Tracking
+                        </button>
+                        <button
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            navigate("wishlist");
+                          }}
+                          className="w-full text-left px-4 py-2.5 text-sm text-slateink hover:bg-sand-cream flex items-center gap-2.5 transition"
+                        >
+                          <Icon name="Heart" className="w-4 h-4 text-ocean-lagoon" />
+                          My Wishlist ({wishlistProducts.length})
+                        </button>
+                        {user.isAdmin && (
+                          <button
+                            onClick={() => {
+                              setAccountMenuOpen(false);
+                              navigate("admin");
+                            }}
+                            className="w-full text-left px-4 py-2.5 text-sm font-semibold text-ocean-deep hover:bg-sand-cream flex items-center gap-2.5 transition"
+                          >
+                            <Icon name="LayoutDashboard" className="w-4 h-4 text-gold-gamat" />
+                            Admin Dashboard
+                          </button>
                         )}
-
-                        {user ? (
-                          <>
-                            <button
-                              onClick={() => {
-                                setAccountMenuOpen(false);
-                                navigate("profile");
-                              }}
-                              className="w-full text-left px-4 py-2.5 text-sm text-slateink hover:bg-sand-cream flex items-center gap-2.5 transition"
-                            >
-                              <Icon name="User" className="w-4 h-4 text-ocean-lagoon" />
-                              My Profile &amp; Orders
-                            </button>
-                            {user.isAdmin && (
-                              <button
-                                onClick={() => {
-                                  setAccountMenuOpen(false);
-                                  navigate("admin");
-                                }}
-                                className="w-full text-left px-4 py-2.5 text-sm font-semibold text-ocean-deep hover:bg-sand-cream flex items-center gap-2.5 transition"
-                              >
-                                <Icon name="LayoutDashboard" className="w-4 h-4 text-gold-gamat" />
-                                Admin Inventory (/admin)
-                              </button>
-                            )}
-                            <button
-                              onClick={handleLogout}
-                              className="w-full text-left px-4 py-2.5 text-sm text-red-700 hover:bg-red-50 flex items-center gap-2.5 transition border-t border-sand-shell mt-1 pt-2.5"
-                            >
-                              <Icon name="LogOut" className="w-4 h-4" />
-                              Sign Out
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              onClick={() => {
-                                setAccountMenuOpen(false);
-                                setAuthModalMode("login");
-                              }}
-                              className="w-full text-left px-4 py-2.5 text-sm text-slateink hover:bg-sand-cream flex items-center gap-2.5 transition"
-                            >
-                              <Icon name="LogIn" className="w-4 h-4 text-ocean-lagoon" />
-                              Customer Login
-                            </button>
-                            <button
-                              onClick={() => {
-                                setAccountMenuOpen(false);
-                                setAuthModalMode("register");
-                              }}
-                              className="w-full text-left px-4 py-2.5 text-sm text-slateink hover:bg-sand-cream flex items-center gap-2.5 transition"
-                            >
-                              <Icon name="UserPlus" className="w-4 h-4 text-ocean-lagoon" />
-                              Create Customer Profile
-                            </button>
-                            <button
-                              onClick={() => {
-                                setAccountMenuOpen(false);
-                                setAuthModalMode("admin");
-                              }}
-                              className="w-full text-left px-4 py-2.5 text-sm font-semibold text-ocean-deep hover:bg-sand-cream flex items-center gap-2.5 transition border-t border-sand-shell mt-1 pt-2.5"
-                            >
-                              <Icon name="LayoutDashboard" className="w-4 h-4 text-gold-gamat" />
-                              Admin Inventory Login
-                            </button>
-                          </>
-                        )}
+                        <button
+                          onClick={handleLogout}
+                          className="w-full text-left px-4 py-2.5 text-sm text-red-700 hover:bg-red-50 flex items-center gap-2.5 transition border-t border-sand-shell mt-1 pt-2.5"
+                        >
+                          <Icon name="LogOut" className="w-4 h-4" />
+                          Sign Out
+                        </button>
                       </div>
                     </>
                   )}
                 </div>
 
-                {/* Wishlist Heart Button */}
+                {/* Order Notifications Bell */}
+                <div className="relative">
+                  <button
+                    onClick={() => {
+                      setNotifOpen((o) => !o);
+                      setAccountMenuOpen(false);
+                    }}
+                    className="relative p-2.5 rounded-full text-ocean-deep hover:bg-sand-shell transition"
+                    aria-label="Order Notifications"
+                    title="Order Notifications"
+                  >
+                    <Icon name="Bell" className="w-5 h-5" />
+                    {unreadNotificationCount > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
+                        {unreadNotificationCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {notifOpen && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setNotifOpen(false)} />
+                      <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-sand-warm z-20 overflow-hidden animate-fade-in">
+                        <div className="px-4 py-3 bg-sand-cream border-b border-sand-warm flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-bold text-ocean-deep">Order Notifications</p>
+                            <p className="text-[10px] text-slateink-muted">Live Delivery &amp; Status Updates</p>
+                          </div>
+                          {unreadNotificationCount > 0 && (
+                            <button
+                              onClick={markAllNotificationsRead}
+                              className="text-[11px] font-semibold text-ocean-lagoon hover:underline"
+                            >
+                              Mark all read
+                            </button>
+                          )}
+                        </div>
+                        <div className="max-h-72 overflow-y-auto ocevia-scroll divide-y divide-sand-shell">
+                          {notifications.length === 0 ? (
+                            <div className="p-6 text-center text-xs text-slateink-muted">
+                              No order notifications yet. Your order confirmations and delivery updates will appear here.
+                            </div>
+                          ) : (
+                            notifications.map((n) => (
+                              <button
+                                key={n.id}
+                                onClick={() => {
+                                  markNotificationRead(n.id);
+                                  setNotifOpen(false);
+                                  openOrderTracking(n.orderId);
+                                }}
+                                className={`w-full text-left px-4 py-3 hover:bg-sand-cream/70 transition flex items-start gap-2.5 ${n.read ? "bg-white" : "bg-ocean-mist/40"
+                                  }`}
+                              >
+                                <span
+                                  className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${n.read ? "bg-sand-warm" : "bg-ocean-deep"
+                                    }`}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs text-ocean-deep font-medium leading-snug">
+                                    {n.message}
+                                  </p>
+                                  <p className="text-[10px] text-slateink-muted mt-1">
+                                    {n.timestamp}
+                                  </p>
+                                </div>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                        <div className="px-4 py-2.5 bg-sand-cream/70 border-t border-sand-warm text-center">
+                          <button
+                            onClick={() => {
+                              setNotifOpen(false);
+                              openOrderTracking();
+                            }}
+                            className="text-xs font-bold text-ocean-deep hover:text-ocean-lagoon"
+                          >
+                            View Order Tracking →
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Wishlist Heart Button (Opens Dedicated Wishlist Page #/wishlist) */}
                 <button
-                  onClick={() => setIsWishlistOpen(true)}
-                  className="relative p-2.5 rounded-full text-ocean-deep hover:bg-sand-shell transition"
-                  aria-label="Open Wishlist"
-                  title="Wishlist"
+                  onClick={() => navigate("wishlist")}
+                  className={`relative p-2.5 rounded-full transition ${page === "wishlist"
+                      ? "bg-ocean-mist text-ocean-deep"
+                      : "text-ocean-deep hover:bg-sand-shell"
+                    }`}
+                  aria-label="Open Wishlist Page"
+                  title="My Wishlist"
                 >
-                  <Icon name="Heart" className="w-5 h-5" />
+                  <Icon name="Heart" className={`w-5 h-5 ${page === "wishlist" ? "fill-current" : ""}`} />
                   {wishlistProducts.length > 0 && (
                     <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-gamat text-ocean-deep text-[10px] font-bold flex items-center justify-center">
                       {wishlistProducts.length}
@@ -1324,8 +1875,13 @@
               <span className="truncate max-w-[115px]">{product.volume}</span>
             </div>
 
+            {/* Stock Availability Indicator */}
+            <div className="mt-2.5">
+              <StockBadge product={product} compact />
+            </div>
+
             {/* Pricing & Add to Cart */}
-            <div className="mt-3 flex items-end justify-between gap-2">
+            <div className="mt-2.5 flex items-end justify-between gap-2">
               <div>
                 <div className="text-xs text-slateink-muted line-through">
                   {formatRM(product.regularPrice)}
@@ -1335,20 +1891,20 @@
                 </div>
               </div>
               <button
-                disabled={!product.inStock}
+                disabled={!product.inStock || product.stockQty <= 0}
                 onClick={() =>
                   product.hasOptions
                     ? setActiveProduct(product)
                     : addToCart(product, 1)
                 }
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${product.inStock
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${product.inStock && product.stockQty > 0
                   ? "bg-ocean-deep text-white hover:bg-ocean-lagoon active:scale-95"
                   : "bg-sand-warm text-slateink-muted cursor-not-allowed"
                   }`}
               >
                 <Icon name={product.hasOptions ? "SlidersHorizontal" : "Plus"} className="w-3.5 h-3.5" />
-                {!product.inStock
-                  ? "Sold Out"
+                {!product.inStock || product.stockQty <= 0
+                  ? "Out of Stock"
                   : product.hasOptions
                     ? "Select Option"
                     : "Add to Cart"}
@@ -1391,13 +1947,13 @@
               className="olipop-img-primary ocevia-hd-img w-full h-full object-contain p-5"
             />
 
-            {/* Secondary Hover Image (Aligned in Same Box — No Cropping / Over-Zoom) */}
+            {/* Secondary Hover Image (Full-Box Bleed, Centered) */}
             {hasHoverImg && (
               <img
                 src={product.hoverImage}
                 alt={`${product.name} alternate view`}
                 loading="lazy"
-                className="olipop-img-secondary ocevia-hd-img absolute inset-0 w-full h-full object-contain p-5 bg-white"
+                className="olipop-img-secondary ocevia-hd-img absolute inset-0 w-full h-full object-cover object-center"
               />
             )}
 
@@ -1471,8 +2027,13 @@
               <span className="truncate max-w-[120px]">{product.volume}</span>
             </div>
 
+            {/* Stock Availability Indicator */}
+            <div className="mt-2.5">
+              <StockBadge product={product} compact />
+            </div>
+
             {/* Pricing Row */}
-            <div className="mt-3 flex items-baseline gap-2">
+            <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-lg font-bold text-ocean-deep leading-tight">
                 {formatRM(product.salePrice)}
               </span>
@@ -1486,15 +2047,15 @@
             {/* Mobile / Touch Persistent Black Pill "Add to Cart" Button */}
             <button
               type="button"
-              disabled={!product.inStock}
+              disabled={!product.inStock || product.stockQty <= 0}
               onClick={handleQuickAdd}
-              className={`md:hidden mt-3 w-full py-2.5 px-5 rounded-full text-xs font-semibold tracking-wide inline-flex items-center justify-center gap-2 transition ${product.inStock
+              className={`md:hidden mt-3 w-full py-2.5 px-5 rounded-full text-xs font-semibold tracking-wide inline-flex items-center justify-center gap-2 transition ${product.inStock && product.stockQty > 0
                   ? "bg-[#111111] hover:bg-black text-white active:scale-95"
                   : "bg-neutral-300 text-neutral-600 cursor-not-allowed"
                 }`}
             >
               <Icon name="ShoppingBag" className="w-3.5 h-3.5" />
-              {product.inStock ? "Add to Cart" : "Out of Stock"}
+              {product.inStock && product.stockQty > 0 ? "Add to Cart" : "Out of Stock"}
             </button>
           </div>
         </div>
@@ -1640,6 +2201,9 @@
         updateCartQty,
         removeFromCart,
         setIsCheckoutOpen,
+        user,
+        setAuthModalMode,
+        setPendingCheckout,
         navigate,
         showToast,
       } = useStore();
@@ -1877,12 +2441,21 @@
 
                 <button
                   onClick={() => {
+                    if (!user || user.isAdmin) {
+                      setPendingCheckout(true);
+                      setIsCartOpen(false);
+                      setAuthModalMode("login");
+                      showToast("Please sign in or register an account to complete your purchase.");
+                      return;
+                    }
                     setIsCartOpen(false);
                     setIsCheckoutOpen(true);
                   }}
                   className="w-full py-3.5 rounded-xl bg-ocean-deep text-white font-semibold text-sm hover:bg-ocean-lagoon transition shadow-md flex items-center justify-center gap-2"
                 >
-                  Proceed to Checkout • {formatRM(cartTotal)}
+                  {!user || user.isAdmin
+                    ? `Sign In to Checkout • ${formatRM(cartTotal)}`
+                    : `Proceed to Checkout • ${formatRM(cartTotal)}`}
                   <Icon name="ArrowRight" className="w-4 h-4" />
                 </button>
               </div>
@@ -1894,17 +2467,30 @@
 
     // ==================== SIMULATED CHECKOUT MODAL (FPX / VISA / MASTERCARD) ====================
     function CheckoutModal() {
-      const { isCheckoutOpen, setIsCheckoutOpen, cartItems, cartTotal, placeOrder } = useStore();
+      const { isCheckoutOpen, setIsCheckoutOpen, cartItems, cartTotal, placeOrder, openOrderTracking, user } = useStore();
       const [form, setForm] = useState({
-        fullName: "",
-        email: "",
-        phone: "+60 ",
-        address: "",
-        state: "Kedah",
+        fullName: (user && !user.isAdmin && user.name) || "",
+        email: (user && !user.isAdmin && user.email) || "",
+        phone: (user && user.phone) || "+60 ",
+        address: (user && user.address) || "",
+        state: (user && user.state) || "Kedah",
         paymentMethod: "FPX",
         fpxBank: "Maybank2u",
       });
       const [confirmedOrder, setConfirmedOrder] = useState(null);
+
+      useEffect(() => {
+        if (isCheckoutOpen && user && !user.isAdmin) {
+          setForm((prev) => ({
+            ...prev,
+            fullName: prev.fullName || user.name || "",
+            email: user.email || prev.email || "",
+            phone: user.phone || prev.phone || "+60 ",
+            address: prev.address || user.address || "",
+            state: user.state || prev.state || "Kedah",
+          }));
+        }
+      }, [isCheckoutOpen, user]);
 
       if (!isCheckoutOpen) return null;
 
@@ -1966,6 +2552,12 @@
                       <span className="text-slateink-muted">Date</span>
                       <span className="font-semibold text-ocean-deep">{confirmedOrder.date}</span>
                     </div>
+                    {confirmedOrder.trackingNumber && (
+                      <div className="flex justify-between">
+                        <span className="text-slateink-muted">Tracking Number</span>
+                        <span className="font-mono font-bold text-ocean-lagoon">{confirmedOrder.trackingNumber}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between">
                       <span className="text-slateink-muted">Shipping To</span>
                       <span className="font-semibold text-ocean-deep">{confirmedOrder.state}, Malaysia</span>
@@ -1976,14 +2568,27 @@
                     </div>
                   </div>
                   <p className="text-xs text-slateink-muted">
-                    * Front-end demo checkout simulation. A USM Batch COA copy is included with every parcel dispatched from Langkawi, Kedah.
+                    A USM Batch COA copy is included with every parcel dispatched from Langkawi, Kedah.
                   </p>
-                  <button
-                    onClick={closeModal}
-                    className="px-8 py-3 rounded-full bg-ocean-deep text-white text-sm font-semibold hover:bg-ocean-lagoon transition"
-                  >
-                    Continue Shopping
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      onClick={() => {
+                        const ordId = confirmedOrder.id;
+                        closeModal();
+                        openOrderTracking(ordId);
+                      }}
+                      className="px-6 py-3 rounded-full bg-gold-gamat text-ocean-deep text-sm font-bold hover:bg-gold-light transition inline-flex items-center gap-2"
+                    >
+                      <Icon name="Truck" className="w-4 h-4" />
+                      Track My Order →
+                    </button>
+                    <button
+                      onClick={closeModal}
+                      className="px-6 py-3 rounded-full bg-ocean-deep text-white text-sm font-semibold hover:bg-ocean-lagoon transition"
+                    >
+                      Continue Shopping
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -2299,6 +2904,7 @@
                       {formatRM(displayRegularPrice)}
                     </span>
                   )}
+                  <StockBadge product={product} />
                   <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-gamat ml-auto">
                     <Icon name="Star" className="w-4 h-4 fill-current" />
                     {product.rating.toFixed(1)} ({product.reviewCount} verified reviews)
@@ -2660,7 +3266,7 @@
 
     // ==================== GLOBAL NEWSLETTER & 4-COLUMN FOOTER ====================
     function NewsletterFooter() {
-      const { navigate, openCategory, setIsCartOpen, setLegalModal, setPromoApplied, showToast } =
+      const { navigate, openCategory, setIsCartOpen, setLegalModal, setPromoApplied, setAuthModalMode, showToast } =
         useStore();
       const [email, setEmail] = useState("");
       const [subscribed, setSubscribed] = useState(false);
@@ -2831,22 +3437,46 @@
                     <Icon name="MessageCircle" className="w-4 h-4" />
                   </a>
                 </div>
+                {/* Subtle Admin Login Link (Footer Only) */}
+                <div className="mt-4 pt-3 border-t border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setAuthModalMode("admin")}
+                    className="text-[11px] text-sand-cream/55 hover:text-gold-light transition inline-flex items-center gap-1.5"
+                  >
+                    <Icon name="ShieldCheck" className="w-3.5 h-3.5" />
+                    Admin Login
+                  </button>
+                </div>
               </div>
             </div>
 
             {/* Bottom Footer Bar */}
             <div className="border-t border-white/10">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-sand-cream/70">
-                {/* Payment Badges */}
-                <div className="flex items-center gap-2">
-                  {["FPX", "VISA", "Mastercard"].map((badge) => (
-                    <span
-                      key={badge}
-                      className="px-3 py-1 rounded-md bg-white/10 border border-white/15 font-bold tracking-wider text-white text-[11px]"
-                    >
-                      {badge}
-                    </span>
-                  ))}
+                {/* Official Logos (Ocevia, KKM, Halal) */}
+                <div className="flex items-center gap-2.5">
+                  <div className="h-9 px-2.5 rounded-md bg-white flex items-center justify-center shadow-sm" title="Ocevia Wellness">
+                    <img
+                      src="assets/images/OceviaLogo.png"
+                      alt="Ocevia Logo"
+                      className="h-7 w-auto object-contain"
+                    />
+                  </div>
+                  <div className="h-9 px-2.5 rounded-md bg-white flex items-center justify-center shadow-sm" title="KKM / NPRA Compliant">
+                    <img
+                      src="assets/images/logokkm.png"
+                      alt="KKM Logo"
+                      className="h-7 w-auto object-contain"
+                    />
+                  </div>
+                  <div className="h-9 px-2.5 rounded-md bg-white flex items-center justify-center shadow-sm" title="JAKIM Halal Certified">
+                    <img
+                      src="assets/images/logohalal.png"
+                      alt="JAKIM Halal Logo"
+                      className="h-7 w-auto object-contain"
+                    />
+                  </div>
                 </div>
 
                 {/* Copyright */}
@@ -5398,24 +6028,72 @@
           };
         }
 
-        const matched = products.filter(
-          (p) =>
-            p.name.toLowerCase().includes(q) ||
-            p.category.toLowerCase().includes(q) ||
-            (p.subtitle && p.subtitle.toLowerCase().includes(q)) ||
-            q.split(/\s+/).some((word) => word.length > 3 && p.name.toLowerCase().includes(word))
+        // Smart Customer-Need & Category Intent Matcher
+        const intentMap = [
+          {
+            category: "Food & Beverages",
+            keywords: ["food", "eat", "snack", "snacks", "dessert", "sweet", "hungry", "beverage", "drink", "gelato", "ice cream", "jelly", "konjac", "cocoa", "chocolate", "biscuit", "cracker", "fish", "fishball"],
+          },
+          {
+            category: "Beauty & Skincare",
+            keywords: ["skincare", "beauty", "face", "facial", "sunscreen", "spf", "uv", "lotion", "cleanser", "wash", "mask", "sheet mask", "lip", "balm", "glow", "brighten", "hydrate", "dry skin"],
+          },
+          {
+            category: "Personal Care & Bath",
+            keywords: ["personal", "bath", "shower", "hair", "scalp", "dandruff", "shampoo", "conditioner", "soap", "toothpaste", "teeth", "gum", "brush", "hygiene"],
+          },
+          {
+            category: "Health & Supplements",
+            keywords: ["health", "supplement", "supplements", "vitamin", "collagen", "capsule", "coffee", "energy", "stamina", "beauty jelly", "oral", "ulcer", "joint", "immunity", "wellness"],
+          },
+          {
+            category: "Topical & First Aid",
+            keywords: ["topical", "first aid", "eczema", "itch", "itchy", "rash", "massage", "muscle", "ache", "pain", "healing", "oil", "minyak", "cut", "wound", "burn", "cough", "throat", "syrup", "cooling", "soothing", "sunburn"],
+          },
+        ];
+
+        const matchedIntent = intentMap.find((intent) =>
+          intent.keywords.some((kw) => q.includes(kw))
         );
+
+        const words = q.split(/\s+/).filter((w) => w.length >= 3);
+        let matched = products.filter((p) => {
+          const hay = `${p.name} ${p.category} ${p.subtitle || ""} ${p.shortDesc || ""} ${p.ingredients || ""}`.toLowerCase();
+          return hay.includes(q) || (words.length > 0 && words.every((w) => hay.includes(w)));
+        });
+
+        // If user searched a broad customer need (e.g. "food", "skincare", "hair", "snack"), return ALL products in that matching category!
+        if (matchedIntent && matched.length <= 1) {
+          const catProducts = products.filter((p) => p.category === matchedIntent.category);
+          if (catProducts.length > 0) {
+            matched = catProducts;
+          }
+        } else if (matched.length === 0 && words.length > 0) {
+          matched = products.filter((p) => {
+            const hay = `${p.name} ${p.category} ${p.subtitle || ""} ${p.shortDesc || ""}`.toLowerCase();
+            return words.some((w) => hay.includes(w));
+          });
+        }
 
         if (matched.length > 0) {
           recordSearch(rawText);
-          const top = matched[0];
-          const bundleInfo =
-            top.variants && top.variants.length > 1
-              ? `\nOptions: ${top.variants.map((v) => `${v.label} (${formatRM(v.salePrice)})`).join(" • ")}`
-              : "";
+          if (matched.length === 1) {
+            const top = matched[0];
+            const bundleInfo =
+              top.variants && top.variants.length > 1
+                ? `\nOptions: ${top.variants.map((v) => `${v.label} (${formatRM(v.salePrice)})`).join(" • ")}`
+                : "";
+            return {
+              text: `${top.name} (${top.category})\nPromo Price: ${formatRM(top.salePrice)} (Regular: ${formatRM(top.regularPrice)})\n${top.shortDesc}${bundleInfo}`,
+              productLinks: [top],
+            };
+          }
+          const shown = matched.slice(0, 5);
+          const uniqueCats = [...new Set(shown.map((p) => p.category))];
           return {
-            text: `${top.name} (${top.category})\nPromo Price: ${formatRM(top.salePrice)} (Regular: ${formatRM(top.regularPrice)})\n${top.shortDesc}${bundleInfo}`,
-            productLink: top,
+            text: `Here are ${shown.length} Ocevia products tailored to "${rawText.trim()}" (tap any item below to view details):`,
+            productLinks: shown,
+            categoryButtons: uniqueCats.length === 1 ? uniqueCats : undefined,
           };
         }
 
@@ -5519,6 +6197,41 @@
                         </button>
                       )}
 
+                      {m.productLinks && m.productLinks.length > 0 && (
+                        <div className="mt-2.5 space-y-2">
+                          {m.productLinks.map((prod) => (
+                            <button
+                              key={prod.id}
+                              onClick={() => {
+                                setActiveProduct(prod);
+                                setIsOpen(false);
+                              }}
+                              className="w-full p-2 rounded-xl bg-sand-cream/80 hover:bg-ocean-mist/70 border border-sand-warm flex items-center gap-2.5 text-left transition"
+                            >
+                              <div className="w-10 h-10 rounded-lg bg-white border border-sand-warm/70 p-1 shrink-0 flex items-center justify-center">
+                                <img
+                                  src={prod.image}
+                                  alt={prod.name}
+                                  className="w-full h-full object-contain"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="font-semibold text-[11px] text-ocean-deep truncate">
+                                  {prod.name}
+                                </p>
+                                <p className="text-[10px] text-slateink-muted">
+                                  <strong className="text-ocean-lagoon">{formatRM(prod.salePrice)}</strong> •{" "}
+                                  {prod.inStock && prod.stockQty > 0
+                                    ? `${prod.stockQty} in stock`
+                                    : "Out of Stock"}
+                                </p>
+                              </div>
+                              <Icon name="ChevronRight" className="w-3.5 h-3.5 text-ocean-lagoon shrink-0" />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
                       {m.categoryButtons && (
                         <div className="mt-2.5 flex flex-wrap gap-1.5">
                           {m.categoryButtons.map((catName) => (
@@ -5595,20 +6308,36 @@
       );
     }
 
-    // ==================== AUTH MODAL (CUSTOMER PROFILE & ADMIN INVENTORY LOGIN) ====================
+    // ==================== AUTH MODALS (SEPARATE CUSTOMER LOGIN & ADMIN LOGIN) ====================
     function AuthModal() {
-      const { authModalMode, setAuthModalMode, setUser, navigate, showToast } = useStore();
+      const {
+        authModalMode,
+        setAuthModalMode,
+        setUser,
+        registerCustomer,
+        loginCustomer,
+        resetCustomerPassword,
+        pendingCheckout,
+        setPendingCheckout,
+        setIsCheckoutOpen,
+        navigate,
+        showToast,
+      } = useStore();
       const [name, setName] = useState("");
       const [email, setEmail] = useState("");
       const [phone, setPhone] = useState("+60 ");
       const [password, setPassword] = useState("");
+      const [newPassword, setNewPassword] = useState("");
       const [errorMsg, setErrorMsg] = useState("");
+      const [resetSent, setResetSent] = useState(false);
 
       useEffect(() => {
         setErrorMsg("");
         setPassword("");
+        setNewPassword("");
+        setResetSent(false);
         if (authModalMode === "admin") {
-          setEmail("admin@ocevia.com");
+          setEmail("");
         } else {
           setEmail("");
         }
@@ -5616,178 +6345,356 @@
 
       if (!authModalMode) return null;
       const isRegister = authModalMode === "register";
+      const isForgot = authModalMode === "forgot";
       const isAdminMode = authModalMode === "admin";
+
+      const handleClose = () => {
+        setPendingCheckout(false);
+        setAuthModalMode(null);
+      };
 
       const handleSubmit = (e) => {
         e.preventDefault();
         setErrorMsg("");
 
+        if (isForgot) {
+          const res = resetCustomerPassword({ email, newPassword });
+          if (!res.ok) {
+            setErrorMsg(res.error);
+            return;
+          }
+          setResetSent(true);
+          showToast("Password updated successfully. You may now sign in.");
+          return;
+        }
+
         if (isAdminMode) {
           if (email.trim().toLowerCase() !== "admin@ocevia.com" || password !== "ocevia2026") {
-            setErrorMsg("Invalid admin credentials. Use admin@ocevia.com / ocevia2026");
+            setErrorMsg("Invalid administrator email or password.");
             return;
           }
           setUser({
-            name: "Ocevia Inventory Admin",
+            name: "Ocevia Store Admin",
             email: "admin@ocevia.com",
             phone: "+60 12-345 6789",
             address: "Lot 18, Kuah Marine Wellness Park, 07000 Langkawi",
             state: "Kedah",
             isAdmin: true,
           });
+          setPendingCheckout(false);
           setAuthModalMode(null);
-          showToast("Signed in to Admin Inventory Account");
+          showToast("Signed in to Administrator Console");
           navigate("admin");
           return;
         }
 
-        const displayName = isRegister
-          ? name.trim() || "OCEVIA Member"
-          : email.split("@")[0] || "OCEVIA Member";
-        setUser({
-          name: displayName,
-          email: email.trim() || "member@ocevia.com",
-          phone: phone || "+60 ",
-          address: "",
-          state: "Kedah",
-          isAdmin: false,
-        });
+        if (isRegister) {
+          const res = registerCustomer({ name, email, phone, password });
+          if (!res.ok) {
+            setErrorMsg(res.error);
+            return;
+          }
+          setAuthModalMode(null);
+          if (pendingCheckout) {
+            setPendingCheckout(false);
+            setIsCheckoutOpen(true);
+            showToast(`Account created! Proceeding to checkout, ${res.account.name}.`);
+          } else {
+            showToast(`Account created! Welcome, ${res.account.name}`);
+            navigate("profile");
+          }
+          return;
+        }
+
+        // Strict Customer Login — requires a registered account
+        const res = loginCustomer({ email, password });
+        if (!res.ok) {
+          setErrorMsg(res.error);
+          return;
+        }
         setAuthModalMode(null);
-        showToast(isRegister ? `Profile created! Welcome, ${displayName}` : `Welcome back, ${displayName}`);
-        navigate("profile");
+        if (pendingCheckout) {
+          setPendingCheckout(false);
+          setIsCheckoutOpen(true);
+          showToast(`Welcome back, ${res.account.name}! Proceeding to checkout.`);
+        } else {
+          showToast(`Welcome back, ${res.account.name}`);
+          navigate("profile");
+        }
       };
 
+      // ---- SEPARATE ADMINISTRATOR LOGIN MODAL (TRIGGERED FROM FOOTER) ----
+      if (isAdminMode) {
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+            <div className="fixed inset-0" onClick={handleClose} />
+            <div className="relative bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-10 animate-slide-up">
+              <div className="bg-slate-900 text-white px-6 py-5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-ocean-deep border border-gold-light/40 text-gold-light flex items-center justify-center">
+                    <Icon name="ShieldCheck" className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-light">
+                      Ocevia Back-Office
+                    </p>
+                    <h3 className="font-serif text-2xl font-bold leading-tight">Administrator Sign In</h3>
+                  </div>
+                </div>
+                <button
+                  onClick={handleClose}
+                  className="p-2 rounded-full hover:bg-white/15 text-slate-300 transition"
+                  aria-label="Close Admin Login"
+                >
+                  <Icon name="X" className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-6 sm:p-7">
+                <p className="text-xs text-slateink-muted mb-5">
+                  Authorized personnel only. Sign in to manage product inventory, stock levels, customer orders, and performance analytics.
+                </p>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-800 mb-1">
+                      Administrator Email
+                    </label>
+                    <input
+                      required
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="admin@ocevia.com"
+                      className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-slate-900 outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-800 mb-1">
+                      Administrator Password
+                    </label>
+                    <input
+                      required
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-slate-900 outline-none"
+                    />
+                  </div>
+
+                  {errorMsg && <p className="text-xs text-red-600 font-medium">{errorMsg}</p>}
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-ocean-deep transition shadow mt-1"
+                  >
+                    Sign In to Admin Console →
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // ---- CUSTOMER LOGIN / REGISTER / FORGOT PASSWORD POPUP MODAL ----
       return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ocean-deep/60 backdrop-blur-sm animate-fade-in">
-          <div className="fixed inset-0" onClick={() => setAuthModalMode(null)} />
+          <div className="fixed inset-0" onClick={handleClose} />
           <div className="relative bg-white w-full max-w-md rounded-3xl shadow-2xl border border-sand-warm p-6 sm:p-8 z-10 animate-slide-up">
             <button
-              onClick={() => setAuthModalMode(null)}
-              className="absolute top-4 right-4 p-2 rounded-full hover:bg-sand-shell text-slateink-muted"
+              onClick={handleClose}
+              className="absolute top-4 right-4 p-2 rounded-full hover:bg-sand-shell text-slateink-muted transition"
+              aria-label="Close Login Modal"
             >
               <Icon name="X" className="w-5 h-5" />
             </button>
 
-            {/* Mode Switcher Tabs */}
-            <div className="flex gap-1 p-1 rounded-2xl bg-sand-cream border border-sand-warm mb-6">
-              {[
-                { id: "login", label: "Login" },
-                { id: "register", label: "Register" },
-                { id: "admin", label: "Admin" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setAuthModalMode(tab.id)}
-                  className={`flex-1 py-2 rounded-xl text-xs font-bold transition ${authModalMode === tab.id
-                      ? "bg-ocean-deep text-white shadow-sm"
-                      : "text-slateink-muted hover:text-ocean-deep"
-                    }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="text-center mb-5">
-              <h3 className="font-serif text-3xl font-bold text-ocean-deep">
-                {isAdminMode
-                  ? "Admin Inventory Login"
-                  : isRegister
-                    ? "Create Customer Profile"
-                    : "Customer Login"}
-              </h3>
-              <p className="text-xs text-slateink-muted mt-1">
-                {isAdminMode
-                  ? "Manage OCEVIA product stock, RM prices, and catalog items."
-                  : isRegister
-                    ? "Save your delivery details, track orders & claim Buy 1 Free 1."
-                    : "Sign in to view your profile, rewards, and order history."}
-              </p>
-            </div>
-
-            {isAdminMode && (
-              <div className="mb-4 p-3 rounded-2xl bg-gold-pale border border-gold-gamat/40 text-xs text-ocean-deep flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-bold">Demo Admin Credentials:</p>
-                  <p className="text-[11px] text-slateink-muted">admin@ocevia.com • ocevia2026</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail("admin@ocevia.com");
-                    setPassword("ocevia2026");
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-ocean-deep text-gold-light text-[11px] font-bold shrink-0"
-                >
-                  Auto-Fill
-                </button>
+            {pendingCheckout && (
+              <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-ocean-mist/70 border border-ocean-deep/15 text-xs text-ocean-deep font-semibold flex items-center gap-2">
+                <Icon name="Lock" className="w-4 h-4 shrink-0 text-ocean-lagoon" />
+                Sign in or create an account to complete your checkout.
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
-              {isRegister && (
-                <>
+            {/* Customer Mode Switcher (Login / Register Only) */}
+            {!isForgot && (
+              <div className="flex gap-1 p-1 rounded-2xl bg-sand-cream border border-sand-warm mb-6">
+                {[
+                  { id: "login", label: "Login" },
+                  { id: "register", label: "Register" },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setAuthModalMode(tab.id)}
+                    className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition ${authModalMode === tab.id
+                        ? "bg-ocean-deep text-white shadow-sm"
+                        : "text-slateink-muted hover:text-ocean-deep"
+                      }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="text-center mb-5">
+              <h3 className="font-serif text-3xl font-bold text-ocean-deep">
+                {isForgot
+                  ? "Reset Password"
+                  : isRegister
+                    ? "Create Account"
+                    : "Welcome Back"}
+              </h3>
+              <p className="text-xs text-slateink-muted mt-1">
+                {isForgot
+                  ? "Enter your registered email and choose a new password."
+                  : isRegister
+                    ? "Register an Ocevia account to checkout, track orders & save your wishlist."
+                    : "Sign in with your registered Ocevia account to view orders and checkout."}
+              </p>
+            </div>
+
+            {isForgot && resetSent ? (
+              <div className="space-y-4 text-center py-2">
+                <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto">
+                  <Icon name="CheckCircle2" className="w-6 h-6" />
+                </div>
+                <p className="text-xs text-slateink-muted">
+                  Your password for <strong className="text-ocean-deep">{email}</strong> has been updated.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setAuthModalMode("login")}
+                  className="w-full py-2.5 rounded-xl bg-ocean-deep text-white text-xs font-bold hover:bg-ocean-lagoon transition"
+                >
+                  Sign In Now
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                {isRegister && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1">Full Name</label>
+                      <input
+                        required
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="e.g. Aisyah Rahman"
+                        className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1">Phone (Malaysia)</label>
+                      <input
+                        type="text"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                      />
+                    </div>
+                  </>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-ocean-deep mb-1">Email Address</label>
+                  <input
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
+                  />
+                </div>
+
+                {isForgot ? (
                   <div>
-                    <label className="block text-xs font-semibold text-ocean-deep mb-1">Full Name</label>
+                    <label className="block text-xs font-semibold text-ocean-deep mb-1">
+                      New Password (min 6 characters)
+                    </label>
                     <input
                       required
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Aisyah Rahman"
+                      type="password"
+                      minLength={6}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Enter new password"
                       className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
                     />
                   </div>
+                ) : (
                   <div>
-                    <label className="block text-xs font-semibold text-ocean-deep mb-1">Phone (Malaysia)</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-ocean-deep">Password</label>
+                      {!isRegister && (
+                        <button
+                          type="button"
+                          onClick={() => setAuthModalMode("forgot")}
+                          className="text-[11px] font-semibold text-ocean-lagoon hover:text-ocean-deep hover:underline"
+                        >
+                          Forgot Password?
+                        </button>
+                      )}
+                    </div>
                     <input
-                      type="text"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      required
+                      type="password"
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={isRegister ? "Min 6 characters" : "••••••••"}
                       className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
                     />
                   </div>
-                </>
-              )}
+                )}
 
-              <div>
-                <label className="block text-xs font-semibold text-ocean-deep mb-1">Email Address</label>
-                <input
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
-                />
-              </div>
+                {errorMsg && (
+                  <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                    {errorMsg}
+                  </div>
+                )}
 
-              <div>
-                <label className="block text-xs font-semibold text-ocean-deep mb-1">Password</label>
-                <input
-                  required
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-2.5 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
-                />
-              </div>
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-ocean-deep text-white text-sm font-bold hover:bg-ocean-lagoon transition shadow mt-1"
+                >
+                  {isForgot
+                    ? "Update Password"
+                    : isRegister
+                      ? "Create Account"
+                      : "Sign In"}
+                </button>
 
-              {errorMsg && <p className="text-xs text-red-600 font-medium">{errorMsg}</p>}
+                {!isForgot && !isRegister && (
+                  <p className="text-center text-xs text-slateink-muted pt-1">
+                    Don’t have an account?{" "}
+                    <button
+                      type="button"
+                      onClick={() => setAuthModalMode("register")}
+                      className="font-bold text-ocean-deep hover:underline"
+                    >
+                      Register here
+                    </button>
+                  </p>
+                )}
 
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-ocean-deep text-white text-sm font-bold hover:bg-ocean-lagoon transition shadow mt-1"
-              >
-                {isAdminMode
-                  ? "Enter Admin Inventory →"
-                  : isRegister
-                    ? "Create Profile"
-                    : "Sign In"}
-              </button>
-            </form>
+                {isForgot && (
+                  <button
+                    type="button"
+                    onClick={() => setAuthModalMode("login")}
+                    className="w-full text-center text-xs font-semibold text-slateink-muted hover:text-ocean-deep pt-1"
+                  >
+                    ← Back to Login
+                  </button>
+                )}
+              </form>
+            )}
           </div>
         </div>
       );
@@ -6109,6 +7016,9 @@
         setAuthModalMode,
         products,
         orders,
+        updateOrderStatus,
+        createSampleOrder,
+        openOrderTracking,
         searchHistory,
         addProduct,
         updateProduct,
@@ -6118,7 +7028,7 @@
         showToast,
       } = useStore();
 
-      const [activeTab, setActiveTab] = useState("inventory"); // 'inventory' | 'analytics'
+      const [activeTab, setActiveTab] = useState("inventory"); // 'inventory' | 'orders' | 'analytics'
       const [filterCat, setFilterCat] = useState("All");
       const [searchTerm, setSearchTerm] = useState("");
       const [editingProduct, setEditingProduct] = useState(null);
@@ -6308,8 +7218,10 @@
               </p>
               <h1 className="font-serif text-3xl sm:text-4xl font-bold mt-1">
                 {activeTab === "inventory"
-                  ? "Inventory, Variants & Media Manager"
-                  : "Analytics & Performance Reporting"}
+                  ? "Inventory, Stock & Variants Manager"
+                  : activeTab === "orders"
+                    ? "Order Fulfillment & Dispatch"
+                    : "Analytics & Performance Reporting"}
               </h1>
             </div>
 
@@ -6322,7 +7234,16 @@
                       : "text-sand-cream hover:text-white"
                     }`}
                 >
-                  Inventory &amp; Variants
+                  Inventory &amp; Stock
+                </button>
+                <button
+                  onClick={() => setActiveTab("orders")}
+                  className={`px-4 py-2 rounded-lg text-xs font-bold transition ${activeTab === "orders"
+                      ? "bg-white text-ocean-deep shadow"
+                      : "text-sand-cream hover:text-white"
+                    }`}
+                >
+                  Orders ({orders.length})
                 </button>
                 <button
                   onClick={() => setActiveTab("analytics")}
@@ -6694,15 +7615,30 @@
                             />
                           </td>
                           <td className="py-3 px-4">
-                            <input
-                              type="number"
-                              min="0"
-                              value={p.stockQty ?? 0}
-                              onChange={(e) =>
-                                updateProduct(p.id, { stockQty: Math.max(0, parseInt(e.target.value, 10) || 0) })
-                              }
-                              className="w-16 px-2 py-1 rounded-lg border border-sand-warm bg-white font-bold text-ocean-deep"
-                            />
+                            <div className="inline-flex items-center gap-1">
+                              <input
+                                type="number"
+                                min="0"
+                                value={p.stockQty ?? 0}
+                                onChange={(e) => {
+                                  const qty = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                  updateProduct(p.id, { stockQty: qty, inStock: qty > 0 });
+                                }}
+                                className="w-16 px-2 py-1 rounded-lg border border-sand-warm bg-white font-bold text-ocean-deep"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const nextQty = (p.stockQty ?? 0) + 10;
+                                  updateProduct(p.id, { stockQty: nextQty, inStock: true });
+                                  showToast(`Restocked +10 units for ${p.name} (${nextQty} total)`);
+                                }}
+                                title="Quick Restock +10"
+                                className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold transition"
+                              >
+                                +10
+                              </button>
+                            </div>
                           </td>
                           <td className="py-3 px-4">
                             <button
@@ -6865,6 +7801,102 @@
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* ==================== TAB 3: ORDER FULFILLMENT & DISPATCH ==================== */}
+          {activeTab === "orders" && (
+            <div className="space-y-6">
+              <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs">
+                  <p className="font-bold text-gold-light">Order Fulfillment &amp; Delivery Dispatch</p>
+                  <p className="text-slate-300 mt-0.5">
+                    Updating an order status immediately syncs the customer’s tracking timeline and delivers a notification to their account.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={createSampleOrder}
+                  className="px-4 py-2 rounded-xl bg-gold-gamat text-ocean-deep text-xs font-bold hover:bg-gold-light transition shrink-0 inline-flex items-center gap-1.5"
+                >
+                  <Icon name="Plus" className="w-3.5 h-3.5" />
+                  Create Test Order
+                </button>
+              </div>
+
+              {orders.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+                  <p className="font-serif text-2xl font-bold text-slate-900">No Customer Orders Yet</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Customer orders placed on the storefront will appear here for packing and dispatch.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {orders.map((ord) => {
+                    const currentIdx = Math.max(
+                      0,
+                      ORDER_STAGES.findIndex((s) => s.key === (ord.status || "Order Placed"))
+                    );
+                    const nextStage = ORDER_STAGES[currentIdx + 1] || null;
+                    return (
+                      <div
+                        key={ord.id}
+                        className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5"
+                      >
+                        <div className="space-y-1.5 min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-slate-900 text-base">{ord.id}</span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-ocean-mist text-ocean-deep text-[11px] font-bold">
+                              {ord.status || "Order Placed"}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-mono font-semibold text-slate-600">
+                              Tracking: {ord.trackingNumber || "OCV-MY-2026"}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slateink-muted">
+                            Customer: <strong className="text-ocean-deep">{ord.fullName || ord.name || "Customer"}</strong> •{" "}
+                            {ord.date} • {ord.items ? ord.items.length : 0} item(s) •{" "}
+                            <strong className="text-ocean-deep">{formatRM(ord.total)}</strong>
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                          <select
+                            value={ord.status || "Order Placed"}
+                            onChange={(e) => updateOrderStatus(ord.id, e.target.value)}
+                            className="px-3 py-2 rounded-xl border border-sand-warm bg-sand-cream/60 text-xs font-bold text-ocean-deep outline-none focus:border-ocean-deep"
+                          >
+                            {ORDER_STAGES.map((st) => (
+                              <option key={st.key} value={st.key}>
+                                {st.label}
+                              </option>
+                            ))}
+                          </select>
+
+                          {nextStage && (
+                            <button
+                              type="button"
+                              onClick={() => updateOrderStatus(ord.id, nextStage.key)}
+                              className="px-4 py-2 rounded-xl bg-ocean-deep text-gold-light text-xs font-bold hover:bg-ocean-lagoon transition"
+                            >
+                              Advance → {nextStage.label}
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => openOrderTracking(ord.id)}
+                            className="px-3.5 py-2 rounded-xl border border-sand-warm text-ocean-deep text-xs font-semibold hover:bg-sand-cream transition"
+                          >
+                            View Tracking
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -7298,9 +8330,496 @@
       );
     }
 
-    // ==================== MAIN APP SHELL ====================
+    // ==================== DEDICATED WISHLIST PAGE (#/wishlist) ====================
+    function WishlistPage() {
+      const {
+        wishlistProducts,
+        toggleWishlist,
+        addToCart,
+        setActiveProduct,
+        navigate,
+      } = useStore();
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-sand-warm pb-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-gamat">
+                Saved Favorites • Persisted Locally
+              </p>
+              <h1 className="font-serif text-4xl sm:text-5xl font-bold text-ocean-deep mt-1">
+                My Wishlist ({wishlistProducts.length})
+              </h1>
+            </div>
+            <button
+              onClick={() => navigate("shop", { category: "All" })}
+              className="px-6 py-2.5 rounded-full border border-ocean-deep text-ocean-deep text-xs font-bold hover:bg-ocean-deep hover:text-white transition self-start sm:self-auto"
+            >
+              Continue Shopping →
+            </button>
+          </div>
+
+          {wishlistProducts.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-sand-warm p-14 text-center max-w-2xl mx-auto">
+              <div className="w-16 h-16 rounded-full bg-sand-shell text-ocean-lagoon flex items-center justify-center mx-auto mb-4">
+                <Icon name="Heart" className="w-8 h-8" />
+              </div>
+              <h2 className="font-serif text-3xl font-bold text-ocean-deep">
+                Your Wishlist is Empty
+              </h2>
+              <p className="text-sm text-slateink-muted mt-2 max-w-md mx-auto">
+                Tap the heart icon on any Ocevia Gamat Emas product card to save it here for easy access later.
+              </p>
+              <button
+                onClick={() => navigate("shop", { category: "All" })}
+                className="mt-6 px-8 py-3 rounded-full bg-ocean-deep text-white text-sm font-bold hover:bg-ocean-lagoon transition"
+              >
+                Explore All Products →
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {wishlistProducts.map((product) => {
+                const isOut = !product.inStock || product.stockQty <= 0;
+                return (
+                  <div
+                    key={product.id}
+                    className="bg-white rounded-2xl border border-sand-warm overflow-hidden flex flex-col shadow-sm hover:shadow-lg transition"
+                  >
+                    <div
+                      onClick={() => setActiveProduct(product)}
+                      className="relative aspect-square bg-white p-5 flex items-center justify-center cursor-pointer"
+                    >
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        className="ocevia-hd-img w-full h-full object-contain"
+                      />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWishlist(product);
+                        }}
+                        aria-label="Remove from Wishlist"
+                        title="Remove from Wishlist"
+                        className="absolute top-3 right-3 w-8 h-8 rounded-full bg-ocean-deep text-gold-light flex items-center justify-center shadow hover:bg-red-600 hover:text-white transition"
+                      >
+                        <Icon name="Heart" className="w-4 h-4 fill-current" />
+                      </button>
+                    </div>
+                    <div className="p-4 flex flex-col flex-1 border-t border-sand-shell">
+                      <p className="text-[11px] uppercase tracking-wider text-ocean-lagoon font-semibold">
+                        {product.category}
+                      </p>
+                      <h3
+                        onClick={() => setActiveProduct(product)}
+                        className="font-serif text-lg font-semibold text-ocean-deep leading-snug mt-1 cursor-pointer hover:text-ocean-lagoon transition line-clamp-2"
+                      >
+                        {product.name}
+                      </h3>
+                      <div className="mt-2.5">
+                        <StockBadge product={product} compact />
+                      </div>
+                      <div className="mt-3 flex items-baseline gap-2">
+                        <span className="text-lg font-bold text-ocean-deep">
+                          {formatRM(product.salePrice)}
+                        </span>
+                        {product.regularPrice > product.salePrice && (
+                          <span className="text-xs text-slateink-muted line-through">
+                            {formatRM(product.regularPrice)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-sand-shell flex gap-2">
+                        <button
+                          type="button"
+                          disabled={isOut}
+                          onClick={() => addToCart(product, 1)}
+                          className={`flex-1 py-2.5 px-3 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 transition ${isOut
+                              ? "bg-neutral-200 text-neutral-500 cursor-not-allowed"
+                              : "bg-[#111111] hover:bg-black text-white"
+                            }`}
+                        >
+                          <Icon name="ShoppingBag" className="w-3.5 h-3.5" />
+                          {isOut ? "Out of Stock" : "Move to Cart"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleWishlist(product)}
+                          className="p-2.5 rounded-full border border-sand-warm text-slateink-muted hover:text-red-600 hover:border-red-200 transition"
+                          title="Remove"
+                        >
+                          <Icon name="Trash2" className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ==================== SIMULATED ORDER TRACKING PAGE (#/tracking) ====================
+    function OrderTrackingPage() {
+      const {
+        orders,
+        user,
+        activeTrackingOrderId,
+        setActiveTrackingOrderId,
+        notifications,
+        markAllNotificationsRead,
+        navigate,
+        setAuthModalMode,
+      } = useStore();
+
+      const visibleOrders = useMemo(() => {
+        if (user && user.isAdmin) return orders;
+        if (user && user.email) {
+          const myEmail = user.email.trim().toLowerCase();
+          return orders.filter(
+            (o) => (o.customerEmail || o.email || "").trim().toLowerCase() === myEmail
+          );
+        }
+        return orders.filter((o) => !(o.customerEmail || o.email));
+      }, [orders, user]);
+
+      const selectedOrder =
+        visibleOrders.find((o) => o.id === activeTrackingOrderId) || visibleOrders[0] || null;
+
+      const currentStageIdx = selectedOrder
+        ? Math.max(
+            0,
+            ORDER_STAGES.findIndex((s) => s.key === (selectedOrder.status || "Order Placed"))
+          )
+        : 0;
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 space-y-8">
+          {/* Header Banner */}
+          <div className="bg-ocean-deep text-white rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div>
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-gamat/20 border border-gold-light/40 text-[11px] font-bold uppercase tracking-[0.18em] text-gold-light">
+                <Icon name="Truck" className="w-3.5 h-3.5" />
+                Langkawi Express Delivery Tracking
+              </span>
+              <h1 className="font-serif text-3xl sm:text-5xl font-bold mt-3">
+                Order Tracking &amp; Delivery Updates
+              </h1>
+              <p className="text-xs sm:text-sm text-sand-cream/85 mt-2 max-w-2xl">
+                Track every stage of your Ocevia parcel from Langkawi packing through nationwide Malaysia delivery.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <button
+                onClick={() => navigate("shop", { category: "All" })}
+                className="px-6 py-2.5 rounded-full bg-gold-gamat text-ocean-deep text-xs font-bold hover:bg-gold-light transition"
+              >
+                Continue Shopping →
+              </button>
+            </div>
+          </div>
+
+          {visibleOrders.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-sand-warm p-14 text-center max-w-2xl mx-auto">
+              <div className="w-16 h-16 rounded-full bg-sand-shell text-ocean-lagoon flex items-center justify-center mx-auto mb-4">
+                <Icon name="Truck" className="w-8 h-8" />
+              </div>
+              <h2 className="font-serif text-3xl font-bold text-ocean-deep">
+                No Orders Found Yet
+              </h2>
+              <p className="text-sm text-slateink-muted mt-2 max-w-md mx-auto">
+                {user && !user.isAdmin
+                  ? `No orders found for ${user.email} yet. Once you complete a purchase, live delivery tracking and status updates will appear here.`
+                  : "Sign in to your Ocevia account and place an order to track your delivery status in real time."}
+              </p>
+              <button
+                onClick={() => navigate("shop", { category: "All" })}
+                className="mt-6 px-8 py-3 rounded-full bg-ocean-deep text-white text-sm font-bold hover:bg-ocean-lagoon transition"
+              >
+                Start Shopping →
+              </button>
+            </div>
+          ) : (
+            <div className="grid lg:grid-cols-12 gap-7 items-start">
+              {/* Left: Order Selector List */}
+              <div className="lg:col-span-4 space-y-3">
+                <h2 className="font-serif text-xl font-bold text-ocean-deep">
+                  Your Orders ({visibleOrders.length})
+                </h2>
+                {visibleOrders.map((ord) => {
+                  const active = selectedOrder && ord.id === selectedOrder.id;
+                  return (
+                    <button
+                      key={ord.id}
+                      onClick={() => setActiveTrackingOrderId(ord.id)}
+                      className={`w-full text-left p-4 rounded-2xl border transition ${active
+                          ? "bg-ocean-deep text-white border-ocean-deep shadow-lg"
+                          : "bg-white text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
+                        }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm">{ord.id}</span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${active
+                              ? "bg-gold-gamat text-ocean-deep"
+                              : "bg-ocean-mist text-ocean-deep"
+                            }`}
+                        >
+                          {ord.status || "Order Placed"}
+                        </span>
+                      </div>
+                      <p className={`text-xs mt-1 ${active ? "text-sand-cream/80" : "text-slateink-muted"}`}>
+                        {ord.date} • {ord.items ? ord.items.length : 0} item(s) • {formatRM(ord.total)}
+                      </p>
+                      {ord.trackingNumber && (
+                        <p className={`text-[11px] font-mono mt-1 ${active ? "text-gold-light" : "text-ocean-lagoon"}`}>
+                          {ord.trackingNumber}
+                        </p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Right: Active Order 5-Stage Progress & Timeline */}
+              {selectedOrder && (
+                <div className="lg:col-span-8 space-y-6">
+                  <div className="bg-white rounded-3xl border border-sand-warm p-6 sm:p-8 shadow-sm space-y-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-sand-shell pb-5">
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-ocean-lagoon">
+                          Current Delivery Status
+                        </span>
+                        <h2 className="font-serif text-3xl font-bold text-ocean-deep mt-0.5">
+                          {selectedOrder.status || "Order Placed"}
+                        </h2>
+                        <p className="text-xs text-slateink-muted mt-1">
+                          Order <strong>{selectedOrder.id}</strong> • Tracking:{" "}
+                          <span className="font-mono font-semibold text-ocean-deep">
+                            {selectedOrder.trackingNumber || "OCV-MY-2026"}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-slateink-muted">Order Total</p>
+                        <p className="text-xl font-bold text-ocean-deep">
+                          {formatRM(selectedOrder.total)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* 5-Stage Visual Stepper */}
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                      {ORDER_STAGES.map((stage, idx) => {
+                        const completed = idx <= currentStageIdx;
+                        const isCurrent = idx === currentStageIdx;
+                        return (
+                          <div
+                            key={stage.key}
+                            className={`p-3.5 rounded-2xl border text-center transition ${isCurrent
+                                ? "bg-ocean-deep text-white border-ocean-deep shadow-md"
+                                : completed
+                                  ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                                  : "bg-sand-cream/60 border-sand-warm text-slateink-muted"
+                              }`}
+                          >
+                            <div
+                              className={`w-9 h-9 rounded-full mx-auto flex items-center justify-center mb-2 ${isCurrent
+                                  ? "bg-gold-gamat text-ocean-deep"
+                                  : completed
+                                    ? "bg-emerald-600 text-white"
+                                    : "bg-white text-slateink-muted border border-sand-warm"
+                                }`}
+                            >
+                              <Icon name={stage.icon} className="w-4 h-4" />
+                            </div>
+                            <p className="text-[11px] font-bold leading-tight">{stage.label}</p>
+                            <p
+                              className={`text-[10px] mt-1 ${isCurrent
+                                  ? "text-gold-light"
+                                  : completed
+                                    ? "text-emerald-700"
+                                    : "text-slateink-muted"
+                                }`}
+                            >
+                              {isCurrent ? "Current Stage" : completed ? "Completed" : "Pending"}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Tracking Activity Timeline */}
+                    <div className="pt-2">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-ocean-deep mb-3">
+                        Shipment Activity Log
+                      </h3>
+                      <div className="space-y-3 border-l-2 border-ocean-mist pl-4">
+                        {(selectedOrder.trackingHistory || [
+                          {
+                            status: selectedOrder.status || "Order Placed",
+                            note: "Order received and confirmed.",
+                            timestamp: selectedOrder.date,
+                          },
+                        ]).map((entry, idx) => (
+                          <div key={idx} className="relative">
+                            <span
+                              className={`absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full ${idx === 0 ? "bg-ocean-deep ring-4 ring-ocean-mist" : "bg-ocean-lagoon/50"
+                                }`}
+                            />
+                            <p className="text-xs font-bold text-ocean-deep">{entry.status}</p>
+                            <p className="text-xs text-slateink-muted mt-0.5">{entry.note}</p>
+                            <p className="text-[10px] text-slateink-muted mt-0.5">
+                              {entry.timestamp}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Items in this Order */}
+                    {selectedOrder.items && selectedOrder.items.length > 0 && (
+                      <div className="pt-4 border-t border-sand-shell">
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-ocean-deep mb-3">
+                          Ordered Items
+                        </h3>
+                        <div className="space-y-2.5">
+                          {selectedOrder.items.map((item, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-3 p-2.5 rounded-xl bg-sand-cream/60 border border-sand-warm/70"
+                            >
+                              <div className="w-12 h-12 rounded-lg bg-white border border-sand-warm p-1 shrink-0 flex items-center justify-center">
+                                <img
+                                  src={item.image}
+                                  alt={item.name}
+                                  className="w-full h-full object-contain"
+                                />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-serif text-sm font-semibold text-ocean-deep truncate">
+                                  {item.name}
+                                </p>
+                                <p className="text-[11px] text-slateink-muted">
+                                  Qty: {item.qty} {item.variantLabel ? `• ${item.variantLabel}` : ""}
+                                </p>
+                              </div>
+                              <span className="text-xs font-bold text-ocean-deep">
+                                {formatRM(item.salePrice * item.qty)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Recent Notifications Feed */}
+                  {notifications.length > 0 && (
+                    <div className="bg-white rounded-3xl border border-sand-warm p-6 shadow-sm">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-serif text-xl font-bold text-ocean-deep">
+                          Recent Order Notifications
+                        </h3>
+                        <button
+                          onClick={markAllNotificationsRead}
+                          className="text-xs font-semibold text-ocean-lagoon hover:underline"
+                        >
+                          Mark all read
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        {notifications.slice(0, 6).map((n) => (
+                          <div
+                            key={n.id}
+                            className="p-3 rounded-xl bg-sand-cream/60 border border-sand-warm/70 text-xs flex items-start justify-between gap-3"
+                          >
+                            <p className="text-ocean-deep font-medium">{n.message}</p>
+                            <span className="text-[10px] text-slateink-muted shrink-0">
+                              {n.timestamp}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ==================== MAIN APP SHELL (SEPARATE CUSTOMER STOREFRONT VS. ADMIN BACK-OFFICE) ====================
     function AppContent() {
-      const { page } = useStore();
+      const { page, user, setUser, navigate, showToast } = useStore();
+      const isAdminConsole = page === "admin";
+
+      if (isAdminConsole) {
+        return (
+          <div className="min-h-screen flex flex-col bg-[#F1F5F9]">
+            {/* Dedicated Enterprise Admin Console Top Bar (Distinct from Customer Storefront) */}
+            <header className="sticky top-0 z-40 bg-slate-950 text-white border-b border-slate-800 shadow-md">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-ocean-deep border border-gold-light/40 text-gold-light flex items-center justify-center">
+                    <Icon name="ShieldCheck" className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="font-serif text-lg font-bold tracking-[0.14em] text-white block leading-none">
+                      OCEVIA ADMIN
+                    </span>
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-slate-400">
+                      Operations &amp; Fulfillment Console
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  {user && user.isAdmin && (
+                    <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs text-slate-300">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                      {user.email}
+                    </span>
+                  )}
+                  <button
+                    onClick={() => navigate("home")}
+                    className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition inline-flex items-center gap-1.5"
+                  >
+                    <Icon name="ExternalLink" className="w-3.5 h-3.5 text-gold-light" />
+                    View Storefront
+                  </button>
+                  {user && user.isAdmin && (
+                    <button
+                      onClick={() => {
+                        setUser(null);
+                        showToast("Signed out of Admin Console");
+                        navigate("home");
+                      }}
+                      className="px-3.5 py-2 rounded-lg bg-red-600/90 hover:bg-red-600 text-xs font-semibold text-white transition inline-flex items-center gap-1.5"
+                    >
+                      <Icon name="LogOut" className="w-3.5 h-3.5" />
+                      Sign Out
+                    </button>
+                  )}
+                </div>
+              </div>
+            </header>
+
+            <main className="flex-1 pb-12">
+              <AdminInventoryPage />
+            </main>
+
+            <AuthModal />
+            <ToastBanner />
+          </div>
+        );
+      }
 
       return (
         <div className="min-h-screen flex flex-col">
@@ -7310,11 +8829,12 @@
             {page === "category" && <CategoryExperiencePage />}
             {page === "shop" && <ShopPage />}
             {page === "product" && <ProductDetailPage />}
+            {page === "wishlist" && <WishlistPage />}
+            {page === "tracking" && <OrderTrackingPage />}
             {page === "about" && <AboutPage />}
             {page === "quality" && <QualityPage />}
             {page === "contact" && <ContactPage />}
             {page === "profile" && <ProfilePage />}
-            {page === "admin" && <AdminInventoryPage />}
           </main>
           <NewsletterFooter />
 

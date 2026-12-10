@@ -427,10 +427,11 @@ window.OCEVIA_DATA = {
       allergens: "Contains Sea Cucumber (Gamat). Free from dairy, gluten, and artificial preservatives.",
       batchId: "OCV-2026-B043",
       image: "assets/images/FB.Jelly.jpeg",
+      hoverImage: "assets/images/FB.Akonjacjelly.jpeg",
       shortDesc: "Refreshing, bouncy, and guilt-free—chewy plant-based konjac jelly with purified Langkawi Gamat extract and real fruit juice.",
       fullDesc: "Refreshing, bouncy, and guilt-free—daily marine collagen made effortless. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Konjac Jelly Pudding blends chewy, plant-based konjac jelly with purified Langkawi Sea Cucumber (Gamat) extract and real fruit juice—giving you a light, satisfying dessert packed with natural collagen and dietary fiber with zero fat and no fishy aftertaste.",
       variants: [
-        { label: "Single Pack — Tropical Mango (6 Sachets)", regularPrice: 17.90, salePrice: 12.90, image: "assets/images/variants/FB.JellyMango.svg" },
+        { label: "Single Pack — Tropical Mango (6 Sachets)", regularPrice: 17.90, salePrice: 12.90, image: "assets/images/FB.Jelly.jpeg" },
         { label: "Single Pack — Lychee Rose (6 Sachets)", regularPrice: 17.90, salePrice: 12.90, image: "assets/images/variants/FB.JellyLychee.svg" },
         { label: "Single Pack — Mixed Berries (6 Sachets)", regularPrice: 17.90, salePrice: 12.90, image: "assets/images/variants/FB.JellyBerry.svg" },
         { label: "3-Pack Weekly Wellness Set (18 Sachets)", regularPrice: 53.70, salePrice: 38.00, image: "assets/images/FB.Jelly.jpeg" },
@@ -464,6 +465,7 @@ window.OCEVIA_DATA = {
       allergens: "Contains Soy and Sea Cucumber (Gamat). May contain traces of milk, tree nuts, or peanuts.",
       batchId: "OCV-2026-B043",
       image: "assets/images/FB.cocabites.jpeg",
+      hoverImage: "assets/images/FB.Acocobites.jpeg",
       shortDesc: "Decadent dark chocolate truffles infused with purified Langkawi Gamat extract—velvety cocoa indulgence with zero fishy taste.",
       fullDesc: "Decadent dark chocolate meets the natural wellness of Langkawi's ocean. Crafted by Ocevia Wellness, Ocevia Gamat Cocoa Bites are rich, bite-sized dark chocolate truffles infused with purified Langkawi Sea Cucumber (Gamat) extract—giving you a velvety cocoa indulgence packed with natural marine collagen and protein. Formulated with completely neutral-tasting purified gamat extract, every bite delivers smooth, bittersweet dark chocolate satisfaction with no fishy taste.",
       variants: [
@@ -499,6 +501,7 @@ window.OCEVIA_DATA = {
       allergens: "Contains Wheat (Gluten) and Sea Cucumber (Gamat). May contain traces of milk, soy, or sesame.",
       batchId: "OCV-2026-B043",
       image: "assets/images/FB.GamatCrunchbiscuits.jpg",
+      hoverImage: "assets/images/FB.Acrunchbiscuit.jpeg",
       shortDesc: "Oven-baked hexagonal savory wellness crackers infused with Langkawi Gamat extract and aromatic herbs—high protein, zero fishy taste.",
       fullDesc: "Crisp, savory snacking powered by the natural wellness of Langkawi's ocean. Baked to golden perfection by Ocevia Wellness, Ocevia Gamat Crunch Biscuits are bite-sized hexagonal crackers infused with purified Langkawi Sea Cucumber (Gamat) extract and aromatic herbs—giving you a satisfying crunch packed with marine collagen and high protein. Lightly seasoned and oven-baked rather than deep-fried, they pair effortlessly with tea, coffee, soup, or cheese platters.",
       variants: [
@@ -534,6 +537,7 @@ window.OCEVIA_DATA = {
       allergens: "Contains Fish and Sea Cucumber (Gamat).",
       batchId: "OCV-2026-B043",
       image: "assets/images/FB.FishBall.jpeg",
+      hoverImage: "assets/images/FB.Afishball.jpeg",
       shortDesc: "Fresh, bouncy surimi fish balls blended with Langkawi Gamat extract—12g protein per 100g, zero artificial preservatives.",
       fullDesc: "Elevate your everyday meals with the natural goodness of the ocean. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Fish Ball blends fresh, bouncy fish paste (surimi) with authentic Sea Cucumber (Gamat) extract—giving you a delicious, springy bite packed with natural marine collagen and high protein. Whether whipping up a quick weeknight soup, hosting a steamboat gathering, or prepping healthy finger food, these frozen fish balls cook in minutes with zero artificial preservatives.",
       variants: [
@@ -561,7 +565,7 @@ window.OCEVIA_DATA = {
     // ================= BEAUTY & SKINCARE (5) =================
     {
       id: "prod-skn-1",
-      name: "OCEVIA Gamat UV Shield Sunscreen SPF50+",
+      name: "Ocevia Gamat UV Shield Sunscreen SPF50+",
       hasOptions: true,
       subtitle: "Broad-Spectrum Mineral UV Defense & After-Sun Marine Repair",
       category: "Beauty & Skincare",
@@ -598,7 +602,7 @@ window.OCEVIA_DATA = {
     },
     {
       id: "prod-skn-2",
-      name: "Gamat Body Lotion",
+      name: "Ocevia Gamat Body Lotion",
       subtitle: "Clinical Marine Barrier Hydration for Sensitive & Post-Operative Skin",
       category: "Beauty & Skincare",
       collections: ["Bio-Collagen Skincare", "Soothing Body Care"],
@@ -629,7 +633,7 @@ window.OCEVIA_DATA = {
     },
     {
       id: "prod-skn-3",
-      name: "OCEVIA Gamat Gentle Foaming Cleanser",
+      name: "Ocevia Gamat Gentle Foaming Cleanser",
       hasOptions: true,
       subtitle: "Ultra-Mild Plant-Derived Marine Foam for All Skin Types",
       category: "Beauty & Skincare",
@@ -666,7 +670,7 @@ window.OCEVIA_DATA = {
     },
     {
       id: "prod-skn-4",
-      name: "OCEVIA Gamat Sheet Mask Series",
+      name: "Ocevia Gamat Sheet Mask Series",
       hasOptions: true,
       subtitle: "28g Nutrient-Rich Marine Serum Spa Mask | Radiance, Soothing & Firming",
       category: "Beauty & Skincare",
@@ -705,7 +709,7 @@ window.OCEVIA_DATA = {
     },
     {
       id: "prod-skn-5",
-      name: "OCEVIA Gamat Tinted Lip Balm",
+      name: "Ocevia Gamat Tinted Lip Balm",
       hasOptions: true,
       subtitle: "Sheer Glossy Marine Lip Repair | Rosy Coral, Spiced Peach & Wild Berry",
       category: "Beauty & Skincare",
@@ -727,9 +731,9 @@ window.OCEVIA_DATA = {
       shortDesc: "Heal, hydrate, and enhance your natural lip color with a sheer glossy wash of pigment, shea butter, and Gamat Emas peptides.",
       fullDesc: "Heal, hydrate, and enhance your natural lip color with a sheer, glossy wash of pigment using the OCEVIA Gamat Tinted Lip Balm. Formulated with USM lab-verified Golden Sea Cucumber (Stichopus hermanni) extract, rich shea butter, and natural mineral pigments, this lightweight, non-sticky balm nourishes and repairs dry, chapped lips while leaving a fresh, healthy tint.",
       variants: [
-        { label: "Rosy Coral Tint (Soft Everyday Rosy-Pink Glow)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/variants/BS.LipBalmCoral.svg" },
-        { label: "Spiced Peach Tint (Warm Sunlit Peach-Nude)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/variants/BS.LipBalmPeach.svg" },
-        { label: "Wild Berry Tint (Buildable Juicy Berry-Plum)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/variants/BS.LipBalmBerry.jpg" },
+        { label: "Rosy Coral Tint (Soft Everyday Rosy-Pink Glow)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/BS.AGamatlipbalm.jpg" },
+        { label: "Spiced Peach Tint (Warm Sunlit Peach-Nude)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/BS.AGamatlipbalm.jpg" },
+        { label: "Wild Berry Tint (Buildable Juicy Berry-Plum)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/BS.AGamatlipbalm.jpg" },
       ],
       highlights: [
         "Sheer, Buildable Color: Adds a natural, glossy tint without feeling heavy or sticky like traditional lipstick.",
@@ -836,6 +840,7 @@ window.OCEVIA_DATA = {
       allergens: "Suitable for all skin types including dry & sensitive skin. Contains marine-derived Sea Cucumber (Gamat) extract.",
       batchId: "OCV-2026-B043",
       image: "assets/images/PC.Soap.jpeg",
+      hoverImage: "assets/images/PC.Agamatsoapbar.jpeg",
       shortDesc: "Small-batch cold-process Langkawi soap with pure Gamat extract, virgin coconut oil, olive oil & shea butter for face and body.",
       fullDesc: "Bring Langkawi's traditional skin-soothing secret into your everyday bath ritual. Crafted in small batches in Langkawi by Ocevia Wellness, Ocevia Gamat Handmade Soap Bar combines pure Sea Cucumber (Gamat) extract with cold-pressed virgin coconut oil, olive oil, and shea butter—creating a creamy, gentle lather that cleanses without leaving your skin tight or dry.",
       variants: [
@@ -1135,6 +1140,7 @@ window.OCEVIA_DATA = {
       allergens: "For external use only. Suitable for minor superficial skin concerns; do not apply to deep or infected wounds. Contains Sea Cucumber (Gamat) extract.",
       batchId: "OCV-2026-B042",
       image: "assets/images/TF.SeaCucumberOil.jpeg",
+      hoverImage: "assets/images/TF.AHealingOil.jpeg",
       shortDesc: "Authentic Langkawi Minyak Gamat Asli slow-infused with virgin coconut oil & pandan for minor cuts, scrapes, mild burns & insect bites.",
       fullDesc: "Langkawi's time-honored traditional remedy, refined for modern everyday care. Crafted in Langkawi by Ocevia Wellness, Ocevia Pure Gamat Healing Oil (Minyak Gamat Asli) infuses authentic golden Sea Cucumber (Stichopus horrens) extract into cold-pressed virgin coconut oil and traditional island herbs—offering trusted topical comfort for minor cuts, scrapes, mild kitchen burns, insect bites, and dry cracked skin.",
       variants: [
@@ -1245,6 +1251,7 @@ window.OCEVIA_DATA = {
       allergens: "Contains Sea Cucumber (Gamat) and natural honey. Not suitable for infants under 1 year. Consult a doctor if cough persists > 7 days.",
       batchId: "OCV-2026-B041",
       image: "assets/images/TF.GHC.jpg",
+      hoverImage: "assets/images/TF.Acoughsyrup.jpeg",
       shortDesc: "Non-drowsy, alcohol-free Malaysian honey, ginger, licorice & Langkawi Gamat syrup to calm scratchy throats and dry or phlegmy coughs.",
       fullDesc: "Calm scratchy throats and stubborn coughs naturally—without feeling drowsy. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Herbal Cough Syrup pairs deodorized Sea Cucumber (Gamat) extract with pure Malaysian honey, warming ginger root, licorice, and cooling peppermint—coating irritated throats while helping ease both dry and phlegmy coughs.",
       variants: [
@@ -1281,6 +1288,7 @@ window.OCEVIA_DATA = {
       allergens: "Suitable for all skin types including oily & sun-stressed skin. Contains marine-derived Sea Cucumber (Gamat) extract; avoid direct contact with eyes.",
       batchId: "OCV-2026-B042",
       image: "assets/images/TF.GCS.jpg",
+      hoverImage: "assets/images/TF.Asmoothinggel.jpeg",
       shortDesc: "Oil-free instant cooling hydration gel with Langkawi Gamat, fresh aloe vera, cucumber & Pegaga (Centella) for sun-kissed or stressed skin.",
       fullDesc: "Instant breezy ocean relief for sun-kissed, overheated, or stressed skin. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Cooling Soothing Gel blends collagen-rich Sea Cucumber (Gamat) extract with fresh aloe vera juice, cucumber, and Centella asiatica (Pegaga)—delivering a burst of crisp, weightless hydration that calms redness and cools skin on contact with zero greasy feel.",
       variants: [
