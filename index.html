@@ -987,6 +987,22 @@
 
         setOrders((prev) => [orderRecord, ...prev]);
         setActiveTrackingOrderId(orderId);
+
+        // Save customer's shipping address & contact details from purchase so 2nd+ purchases auto-fill (editable)
+        if (user && !user.isAdmin && customerEmail) {
+          const savedProfilePatch = {
+            name: orderDetails.fullName ? orderDetails.fullName.trim() : user.name,
+            phone: orderDetails.phone ? orderDetails.phone.trim() : user.phone,
+            address: orderDetails.address ? orderDetails.address.trim() : user.address,
+            state: orderDetails.state || user.state || "Kedah",
+          };
+          setUser((prev) => (prev && !prev.isAdmin ? { ...prev, ...savedProfilePatch } : prev));
+          setAccounts((prev) =>
+            prev.map((acc) =>
+              acc.email.toLowerCase() === customerEmail ? { ...acc, ...savedProfilePatch } : acc
+            )
+          );
+        }
         // Synced notifications: 1 for the customer's email + 1 for Admin
         pushOrderNotification(
           orderId,
@@ -1297,8 +1313,28 @@
       };
 
       const updateProfile = (updates) => {
-        setUser((prev) => (prev ? { ...prev, ...updates } : prev));
-        showToast("Profile details saved");
+        setUser((prev) => {
+          if (!prev) return prev;
+          const updated = { ...prev, ...updates };
+          if (!prev.isAdmin && prev.email) {
+            const targetEmail = prev.email.trim().toLowerCase();
+            setAccounts((accList) =>
+              accList.map((a) =>
+                a.email.toLowerCase() === targetEmail
+                  ? {
+                      ...a,
+                      name: updated.name ?? a.name,
+                      phone: updated.phone ?? a.phone,
+                      address: updated.address ?? a.address,
+                      state: updated.state ?? a.state,
+                    }
+                  : a
+              )
+            );
+          }
+          return updated;
+        });
+        showToast("Profile & address details saved");
       };
 
       const openCoa = (batchId = "OCV-2026-B041") => {
@@ -1787,39 +1823,82 @@
       );
     }
 
-    // ==================== REUSABLE PRODUCT CARD (EDITORIAL + WISHLIST + QUICK VIEW) ====================
+    // ==================== REUSABLE PRODUCT CARD (HOMEPAGE: OLIPOP HOVER + SLIDE-UP CTA + SCROLLABLE DESC) ====================
     function ProductCard({ product }) {
-      const { addToCart, setActiveProduct, toggleWishlist, isWishlisted, setQuickViewProduct } =
+      const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted } =
         useStore();
+      const [isHovered, setIsHovered] = useState(false);
       const savings = getSavingsPercent(product.regularPrice, product.salePrice);
       const saved = isWishlisted(product.id);
+      const seedProd = DATA.initialProducts.find((item) => item.id === product.id);
+      const hoverImg = product.hoverImage || (seedProd && seedProd.hoverImage) || "";
+      const hasHoverImg = Boolean(hoverImg);
+      const isOut = !product.inStock || product.stockQty <= 0;
+
+      const handlePrimaryAction = (e) => {
+        e.stopPropagation();
+        if (isOut) return;
+        if (product.hasOptions) {
+          setActiveProduct(product);
+        } else {
+          addToCart(product, 1);
+          setIsCartOpen(true);
+        }
+      };
 
       return (
-        <div className="group bg-white rounded-xl border border-sand-warm/90 overflow-hidden flex flex-col hover:shadow-xl hover:border-ocean-lagoon/30 transition-all duration-300">
-          {/* Image */}
+        <div
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          className={`olipop-card ${hasHoverImg ? "has-hover-img" : "no-hover-img"} group bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:shadow-xl hover:border-ocean-deep/20 transition-all duration-300`}
+        >
+          {/* Dual-Image Stage with Full-Box Hover Crossfade */}
           <div
             onClick={() => setActiveProduct(product)}
-            className="relative aspect-square overflow-hidden cursor-pointer bg-white p-5 flex items-center justify-center"
+            className="relative aspect-square overflow-hidden cursor-pointer bg-white flex items-center justify-center"
           >
+            {/* Primary Image */}
             <img
               src={product.image}
               alt={product.name}
               loading="lazy"
-              className="ocevia-hd-img w-full h-full object-contain group-hover:scale-[1.04] transition-transform duration-500"
+              style={{
+                opacity: hasHoverImg && isHovered ? 0 : 1,
+                transform: !hasHoverImg && isHovered ? "scale(1.02)" : "scale(1)",
+                transition: "opacity 0.3s ease, transform 0.3s ease",
+              }}
+              className="ocevia-hd-img w-full h-full object-contain p-5"
             />
-            {/* Badges */}
-            <div className="absolute top-3 left-3 flex flex-col gap-1.5">
+
+            {/* Secondary Hover Image (Full-Box Bleed) */}
+            {hasHoverImg && (
+              <img
+                src={hoverImg}
+                alt={`${product.name} alternate view`}
+                loading="lazy"
+                style={{
+                  opacity: isHovered ? 1 : 0,
+                  transform: isHovered ? "scale(1.02)" : "scale(1)",
+                  transition: "opacity 0.3s ease, transform 0.3s ease",
+                }}
+                className="ocevia-hd-img absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+              />
+            )}
+
+            {/* Top-Left Badges */}
+            <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
               {savings > 0 && (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-ocean-deep text-gold-light tracking-wider uppercase">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-ocean-deep text-gold-light tracking-wider uppercase shadow-sm">
                   SAVE {savings}%
                 </span>
               )}
-              {!product.inStock && (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-700 text-white uppercase">
+              {isOut && (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-700 text-white uppercase shadow-sm">
                   OUT OF STOCK
                 </span>
               )}
             </div>
+
             {/* Wishlist Heart Button */}
             <button
               type="button"
@@ -1828,26 +1907,33 @@
                 toggleWishlist(product);
               }}
               aria-label="Save to Wishlist"
-              className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center border transition ${saved
+              className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center border transition ${saved
                   ? "bg-ocean-deep text-gold-light border-ocean-deep shadow"
-                  : "bg-white/90 text-ocean-deep border-sand-warm hover:border-ocean-deep"
+                  : "bg-white/90 backdrop-blur text-ocean-deep border-sand-warm hover:border-ocean-deep"
                 }`}
             >
               <Icon name="Heart" className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
             </button>
-            {/* Quick View Action Bar on Hover */}
-            <div className="absolute inset-x-3 bottom-3 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setQuickViewProduct(product);
-                }}
-                className="flex-1 py-2 rounded-lg bg-white/95 backdrop-blur border border-sand-warm text-ocean-deep hover:bg-ocean-deep hover:text-white text-[11px] font-semibold text-center shadow-sm transition"
-              >
-                Quick View
-              </button>
-            </div>
+
+            {/* Desktop Slide-Up Black Pill CTA ("Add to Cart" / "Select Option") */}
+            <button
+              type="button"
+              disabled={isOut}
+              onClick={handlePrimaryAction}
+              style={{
+                opacity: isHovered ? 1 : 0,
+                transform: isHovered ? "translate(-50%, 0px)" : "translate(-50%, 16px)",
+                pointerEvents: isHovered ? "auto" : "none",
+                transition: "opacity 0.3s ease, transform 0.3s ease",
+              }}
+              className={`hidden md:inline-flex items-center justify-center gap-2 absolute bottom-4 left-1/2 z-10 px-5 py-2.5 rounded-full text-xs font-semibold tracking-wide whitespace-nowrap shadow-xl ${!isOut
+                  ? "bg-[#111111] hover:bg-black text-white active:scale-95"
+                  : "bg-neutral-400 text-white cursor-not-allowed"
+                }`}
+            >
+              <Icon name={product.hasOptions ? "SlidersHorizontal" : "ShoppingBag"} className="w-3.5 h-3.5" />
+              {isOut ? "Out of Stock" : product.hasOptions ? "Select Option" : "Add to Cart"}
+            </button>
           </div>
 
           {/* Info */}
@@ -1861,9 +1947,11 @@
             >
               {product.name}
             </h3>
-            <p className="text-xs text-slateink-muted mt-1 line-clamp-2 flex-1">
+
+            {/* Scrollable Description Box (Allows Reading Longer Descriptions Cleanly) */}
+            <div className="h-[54px] overflow-y-auto ocevia-scroll pr-1 text-xs text-slateink-muted mt-1.5 leading-relaxed">
               {product.shortDesc}
-            </p>
+            </div>
 
             {/* Rating & Volume */}
             <div className="flex items-center justify-between text-xs text-slateink-muted mt-3 pt-2.5 border-t border-sand-shell">
@@ -1880,36 +1968,31 @@
               <StockBadge product={product} compact />
             </div>
 
-            {/* Pricing & Add to Cart */}
-            <div className="mt-2.5 flex items-end justify-between gap-2">
-              <div>
-                <div className="text-xs text-slateink-muted line-through">
+            {/* Pricing Row */}
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="text-lg font-bold text-ocean-deep leading-tight">
+                {formatRM(product.salePrice)}
+              </span>
+              {product.regularPrice > product.salePrice && (
+                <span className="text-xs text-slateink-muted line-through">
                   {formatRM(product.regularPrice)}
-                </div>
-                <div className="text-lg font-bold text-ocean-deep leading-tight">
-                  {formatRM(product.salePrice)}
-                </div>
-              </div>
-              <button
-                disabled={!product.inStock || product.stockQty <= 0}
-                onClick={() =>
-                  product.hasOptions
-                    ? setActiveProduct(product)
-                    : addToCart(product, 1)
-                }
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${product.inStock && product.stockQty > 0
-                  ? "bg-ocean-deep text-white hover:bg-ocean-lagoon active:scale-95"
-                  : "bg-sand-warm text-slateink-muted cursor-not-allowed"
-                  }`}
-              >
-                <Icon name={product.hasOptions ? "SlidersHorizontal" : "Plus"} className="w-3.5 h-3.5" />
-                {!product.inStock || product.stockQty <= 0
-                  ? "Out of Stock"
-                  : product.hasOptions
-                    ? "Select Option"
-                    : "Add to Cart"}
-              </button>
+                </span>
+              )}
             </div>
+
+            {/* Mobile / Touch Persistent Black Pill CTA */}
+            <button
+              type="button"
+              disabled={isOut}
+              onClick={handlePrimaryAction}
+              className={`md:hidden mt-3 w-full py-2.5 px-5 rounded-full text-xs font-semibold tracking-wide inline-flex items-center justify-center gap-2 transition ${!isOut
+                  ? "bg-[#111111] hover:bg-black text-white active:scale-95"
+                  : "bg-neutral-300 text-neutral-600 cursor-not-allowed"
+                }`}
+            >
+              <Icon name={product.hasOptions ? "SlidersHorizontal" : "ShoppingBag"} className="w-3.5 h-3.5" />
+              {isOut ? "Out of Stock" : product.hasOptions ? "Select Option" : "Add to Cart"}
+            </button>
           </div>
         </div>
       );
@@ -1919,19 +2002,25 @@
     function ShopProductCard({ product }) {
       const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted } =
         useStore();
+      const [isHovered, setIsHovered] = useState(false);
       const savings = getSavingsPercent(product.regularPrice, product.salePrice);
       const saved = isWishlisted(product.id);
-      const hasHoverImg = Boolean(product.hoverImage);
+      const seedProd = DATA.initialProducts.find((item) => item.id === product.id);
+      const hoverImg = product.hoverImage || (seedProd && seedProd.hoverImage) || "";
+      const hasHoverImg = Boolean(hoverImg);
+      const isOut = !product.inStock || product.stockQty <= 0;
 
       const handleQuickAdd = (e) => {
         e.stopPropagation();
-        if (!product.inStock) return;
+        if (isOut) return;
         addToCart(product, 1);
         setIsCartOpen(true);
       };
 
       return (
         <div
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
           className={`olipop-card ${hasHoverImg ? "has-hover-img" : "no-hover-img"} group bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:shadow-xl hover:border-ocean-deep/20 transition-all duration-300`}
         >
           {/* Dual-Image Stage (Aligned 1:1 Box for Primary & Hover) */}
@@ -1944,16 +2033,26 @@
               src={product.image}
               alt={product.name}
               loading="lazy"
-              className="olipop-img-primary ocevia-hd-img w-full h-full object-contain p-5"
+              style={{
+                opacity: hasHoverImg && isHovered ? 0 : 1,
+                transform: !hasHoverImg && isHovered ? "scale(1.02)" : "scale(1)",
+                transition: "opacity 0.3s ease, transform 0.3s ease",
+              }}
+              className="ocevia-hd-img w-full h-full object-contain p-5"
             />
 
             {/* Secondary Hover Image (Full-Box Bleed, Centered) */}
             {hasHoverImg && (
               <img
-                src={product.hoverImage}
+                src={hoverImg}
                 alt={`${product.name} alternate view`}
                 loading="lazy"
-                className="olipop-img-secondary ocevia-hd-img absolute inset-0 w-full h-full object-cover object-center"
+                style={{
+                  opacity: isHovered ? 1 : 0,
+                  transform: isHovered ? "scale(1.02)" : "scale(1)",
+                  transition: "opacity 0.3s ease, transform 0.3s ease",
+                }}
+                className="ocevia-hd-img absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
               />
             )}
 
@@ -1964,7 +2063,7 @@
                   SAVE {savings}%
                 </span>
               )}
-              {!product.inStock && (
+              {isOut && (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-700 text-white uppercase shadow-sm">
                   OUT OF STOCK
                 </span>
@@ -1990,15 +2089,21 @@
             {/* Desktop Slide-Up Black Pill "Add to Cart" CTA (OLIPOP UX) */}
             <button
               type="button"
-              disabled={!product.inStock}
+              disabled={isOut}
               onClick={handleQuickAdd}
-              className={`olipop-pill-cta hidden md:inline-flex items-center justify-center gap-2 absolute bottom-4 left-1/2 z-10 px-6 py-2.5 rounded-full text-xs font-semibold tracking-wide whitespace-nowrap shadow-xl ${product.inStock
+              style={{
+                opacity: isHovered ? 1 : 0,
+                transform: isHovered ? "translate(-50%, 0px)" : "translate(-50%, 16px)",
+                pointerEvents: isHovered ? "auto" : "none",
+                transition: "opacity 0.3s ease, transform 0.3s ease",
+              }}
+              className={`hidden md:inline-flex items-center justify-center gap-2 absolute bottom-4 left-1/2 z-10 px-6 py-2.5 rounded-full text-xs font-semibold tracking-wide whitespace-nowrap shadow-xl ${!isOut
                   ? "bg-[#111111] hover:bg-black text-white active:scale-95"
                   : "bg-neutral-400 text-white cursor-not-allowed"
                 }`}
             >
               <Icon name="ShoppingBag" className="w-3.5 h-3.5" />
-              {product.inStock ? "Add to Cart" : "Out of Stock"}
+              {!isOut ? "Add to Cart" : "Out of Stock"}
             </button>
           </div>
 
@@ -2013,9 +2118,10 @@
             >
               {product.name}
             </h3>
-            <p className="text-xs text-slateink-muted mt-1 line-clamp-2 flex-1">
+            {/* Scrollable Description Box (Allows Reading Longer Descriptions Cleanly) */}
+            <div className="h-[54px] overflow-y-auto ocevia-scroll pr-1 text-xs text-slateink-muted mt-1.5 leading-relaxed">
               {product.shortDesc}
-            </p>
+            </div>
 
             {/* Rating & Volume */}
             <div className="flex items-center justify-between text-xs text-slateink-muted mt-3 pt-2.5 border-t border-sand-shell">
@@ -2465,32 +2571,45 @@
       );
     }
 
-    // ==================== SIMULATED CHECKOUT MODAL (FPX / VISA / MASTERCARD) ====================
+    // ==================== CHECKOUT MODAL (FPX / VISA / MASTERCARD — CUSTOMER ADDRESS SYNC) ====================
     function CheckoutModal() {
       const { isCheckoutOpen, setIsCheckoutOpen, cartItems, cartTotal, placeOrder, openOrderTracking, user } = useStore();
       const [form, setForm] = useState({
-        fullName: (user && !user.isAdmin && user.name) || "",
-        email: (user && !user.isAdmin && user.email) || "",
-        phone: (user && user.phone) || "+60 ",
-        address: (user && user.address) || "",
-        state: (user && user.state) || "Kedah",
+        fullName: "",
+        email: "",
+        phone: "+60 ",
+        address: "",
+        state: "Kedah",
         paymentMethod: "FPX",
         fpxBank: "Maybank2u",
       });
       const [confirmedOrder, setConfirmedOrder] = useState(null);
 
+      // Always sync strictly from the signed-in customer's own saved account (never Admin's address!)
       useEffect(() => {
         if (isCheckoutOpen && user && !user.isAdmin) {
           setForm((prev) => ({
             ...prev,
-            fullName: prev.fullName || user.name || "",
-            email: user.email || prev.email || "",
-            phone: user.phone || prev.phone || "+60 ",
-            address: prev.address || user.address || "",
-            state: user.state || prev.state || "Kedah",
+            fullName: user.name || "",
+            email: user.email || "",
+            phone: user.phone || "+60 ",
+            address: user.address || "",
+            state: user.state || "Kedah",
           }));
+        } else if (!user || user.isAdmin) {
+          setForm({
+            fullName: "",
+            email: "",
+            phone: "+60 ",
+            address: "",
+            state: "Kedah",
+            paymentMethod: "FPX",
+            fpxBank: "Maybank2u",
+          });
         }
       }, [isCheckoutOpen, user]);
+
+      const hasSavedAddress = Boolean(user && !user.isAdmin && user.address && user.address.trim());
 
       if (!isCheckoutOpen) return null;
 
@@ -2643,13 +2762,20 @@
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ocean-deep mb-1">Delivery Address</label>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label className="block text-xs font-semibold text-ocean-deep">Delivery Address</label>
+                      {hasSavedAddress && (
+                        <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          Saved from your account — edit anytime
+                        </span>
+                      )}
+                    </div>
                     <textarea
                       required
                       rows={2}
                       value={form.address}
                       onChange={(e) => setForm({ ...form, address: e.target.value })}
-                      placeholder="Street address, postcode, city"
+                      placeholder="Enter your street address, postcode, and city"
                       className="w-full px-3.5 py-2 text-sm rounded-xl border border-sand-warm focus:border-ocean-deep outline-none"
                     />
                   </div>
@@ -6707,12 +6833,21 @@
         updateProfile,
         setAuthModalMode,
         orders,
+        openOrderTracking,
         appliedPromo,
         setAppliedPromo,
         setIsCartOpen,
         showToast,
         navigate,
       } = useStore();
+
+      const myOrders = useMemo(() => {
+        if (!user || !user.email) return [];
+        const myEmail = user.email.trim().toLowerCase();
+        return orders.filter(
+          (o) => (o.customerEmail || o.email || "").trim().toLowerCase() === myEmail
+        );
+      }, [orders, user]);
 
       const [form, setForm] = useState({
         name: (user && user.name) || "",
@@ -6946,17 +7081,27 @@
                 </div>
               </div>
 
-              {/* Order History */}
+              {/* Synced Order History (Scoped to Signed-In Customer Account) */}
               <div className="bg-white rounded-3xl p-6 border border-sand-warm space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="font-serif text-2xl font-bold text-ocean-deep">
-                    Order History ({orders.length})
+                    Order History ({myOrders.length})
                   </h2>
+                  {myOrders.length > 0 && (
+                    <button
+                      onClick={() => openOrderTracking(myOrders[0].id)}
+                      className="text-xs font-bold text-ocean-lagoon hover:text-ocean-deep underline"
+                    >
+                      Track Latest Order →
+                    </button>
+                  )}
                 </div>
 
-                {orders.length === 0 ? (
+                {myOrders.length === 0 ? (
                   <div className="text-center py-8 bg-sand-cream rounded-2xl border border-sand-warm">
-                    <p className="text-sm text-slateink-muted">You haven’t placed any orders yet.</p>
+                    <p className="text-sm text-slateink-muted">
+                      No orders found for <strong className="text-ocean-deep">{user.email}</strong> yet.
+                    </p>
                     <button
                       onClick={() => navigate("shop", { category: "All" })}
                       className="mt-3 px-5 py-2 rounded-full bg-ocean-deep text-white text-xs font-bold"
@@ -6965,16 +7110,70 @@
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    {orders.map((ord) => (
-                      <div key={ord.id} className="p-4 rounded-2xl bg-sand-cream border border-sand-warm space-y-2 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-bold text-ocean-deep text-sm">{ord.id}</span>
-                          <span className="text-slateink-muted">{ord.date} • {ord.paymentMethod}</span>
-                          <span className="font-bold text-ocean-deep text-sm">{formatRM(ord.total)}</span>
+                  <div className="space-y-4">
+                    {myOrders.map((ord) => (
+                      <div key={ord.id} className="p-4 sm:p-5 rounded-2xl bg-sand-cream border border-sand-warm space-y-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-sand-warm/80">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-ocean-deep text-sm">{ord.id}</span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-ocean-mist text-ocean-deep text-[10px] font-bold">
+                              {ord.status || "Order Placed"}
+                            </span>
+                            {ord.trackingNumber && (
+                              <span className="font-mono text-[10px] text-ocean-lagoon font-semibold">
+                                {ord.trackingNumber}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-slateink-muted">
+                            {ord.date} • {ord.paymentMethod === "FPX" && ord.fpxBank ? `FPX (${ord.fpxBank})` : ord.paymentMethod}
+                          </span>
                         </div>
-                        <div className="text-slateink-muted">
-                          {(ord.items || []).map((it) => `${it.qty}× ${it.name}`).join(" • ")}
+
+                        {/* Itemized Products */}
+                        <div className="space-y-2">
+                          {(ord.items || []).map((it, idx) => (
+                            <div key={idx} className="flex items-center gap-3 bg-white rounded-xl p-2 border border-sand-warm/60">
+                              <div className="w-10 h-10 rounded-lg bg-white border border-sand-warm/70 p-1 shrink-0 flex items-center justify-center">
+                                <img src={it.image} alt={it.name} className="w-full h-full object-contain" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-ocean-deep truncate">{it.name}</p>
+                                <p className="text-[11px] text-slateink-muted">
+                                  Qty: {it.qty}{it.variantLabel ? ` • ${it.variantLabel}` : ""}
+                                </p>
+                              </div>
+                              <span className="font-bold text-ocean-deep shrink-0">
+                                {formatRM((it.salePrice || 0) * (it.qty || 1))}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Shipping Address & Totals Footer */}
+                        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-2 border-t border-sand-warm/80">
+                          <div className="text-[11px] text-slateink-muted">
+                            <p className="font-semibold text-ocean-deep">Delivery Address:</p>
+                            <p>{ord.address || "—"}, {ord.state || "Malaysia"}</p>
+                          </div>
+                          <div className="flex items-center gap-3 self-end">
+                            <div className="text-right">
+                              <p className="text-[10px] text-slateink-muted">
+                                {ord.discount > 0 ? `Discount −${formatRM(ord.discount)} • ` : ""}
+                                {ord.shipping === 0 ? "Free Shipping" : `Shipping ${formatRM(ord.shipping)}`}
+                              </p>
+                              <p className="font-bold text-ocean-deep text-sm">
+                                Total: {formatRM(ord.total)}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => openOrderTracking(ord.id)}
+                              className="px-3.5 py-2 rounded-xl bg-ocean-deep text-gold-light text-[11px] font-bold hover:bg-ocean-lagoon transition shrink-0"
+                            >
+                              Track →
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}
