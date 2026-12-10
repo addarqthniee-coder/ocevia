@@ -2205,16 +2205,32 @@
 
       if (!isSearchOpen) return null;
 
-      const results = query.trim()
-        ? products.filter(
+      const q = query.trim().toLowerCase();
+      const results = (() => {
+        if (!q) {
+          return recommendedProducts.length > 0 ? recommendedProducts : products.slice(0, 6);
+        }
+        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const wordRegex = new RegExp(`\\b${escaped}`, "i");
+
+        // Tier 1: Direct product name match (e.g. "fish" -> ONLY "Ocevia Gamat Fish Ball")
+        const nameMatches = products.filter(
+          (p) => wordRegex.test(p.name) || p.name.toLowerCase().includes(q)
+        );
+        if (nameMatches.length > 0) return nameMatches;
+
+        // Tier 2: Category match (e.g. "food", "skincare", "topical")
+        const catMatches = products.filter((p) => p.category.toLowerCase().includes(q));
+        if (catMatches.length > 0) return catMatches;
+
+        // Tier 3: Whole-word fallback in subtitle / description (never matches "fishy" for "fish")
+        const exactWordRegex = new RegExp(`\\b${escaped}\\b`, "i");
+        return products.filter(
           (p) =>
-            p.name.toLowerCase().includes(query.toLowerCase()) ||
-            p.category.toLowerCase().includes(query.toLowerCase()) ||
-            p.shortDesc.toLowerCase().includes(query.toLowerCase())
-        )
-        : recommendedProducts.length > 0
-          ? recommendedProducts
-          : products.slice(0, 6);
+            exactWordRegex.test(p.subtitle || "") ||
+            exactWordRegex.test(p.shortDesc || "")
+        );
+      })();
 
       const handleSelectResult = (prod) => {
         if (query.trim().length >= 2) recordSearch(query.trim());
