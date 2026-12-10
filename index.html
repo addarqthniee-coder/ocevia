@@ -1924,36 +1924,23 @@
               <Icon name="Heart" className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
             </button>
 
-            {/* Desktop Slide-Up Hover Action Bar: Black Pill CTA + Quick View */}
+            {/* Desktop Slide-Up Quick View Button on Hover (Clean & Minimal) */}
             <div
               style={{
                 opacity: isHovered ? 1 : 0,
-                transform: isHovered ? "translateY(0px)" : "translateY(14px)",
+                transform: isHovered ? "translateY(0px)" : "translateY(10px)",
                 pointerEvents: isHovered ? "auto" : "none",
                 transition: "opacity 0.3s ease, transform 0.3s ease",
               }}
-              className="hidden md:flex items-center justify-center gap-1.5 absolute inset-x-3 bottom-3 z-10"
+              className="absolute inset-x-3 bottom-3 z-10 flex"
             >
-              <button
-                type="button"
-                disabled={isOut}
-                onClick={handlePrimaryAction}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-semibold tracking-wide whitespace-nowrap shadow-lg ${!isOut
-                    ? "bg-[#111111] hover:bg-black text-white active:scale-95"
-                    : "bg-neutral-400 text-white cursor-not-allowed"
-                  }`}
-              >
-                <Icon name={product.hasOptions ? "SlidersHorizontal" : "ShoppingBag"} className="w-3.5 h-3.5 shrink-0" />
-                {isOut ? "Out of Stock" : product.hasOptions ? "Select Option" : "Add to Cart"}
-              </button>
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   setQuickViewProduct(product);
                 }}
-                title="Quick View"
-                className="px-3 py-2 rounded-full bg-white/95 hover:bg-white text-ocean-deep border border-sand-warm text-[11px] font-semibold whitespace-nowrap shadow-lg transition"
+                className="flex-1 py-2 rounded-lg bg-white/95 backdrop-blur border border-sand-warm text-ocean-deep hover:bg-ocean-deep hover:text-white text-[11px] font-semibold text-center shadow-md transition"
               >
                 Quick View
               </button>
@@ -2003,20 +1990,6 @@
                 </span>
               )}
             </div>
-
-            {/* Mobile / Touch Persistent Black Pill CTA */}
-            <button
-              type="button"
-              disabled={isOut}
-              onClick={handlePrimaryAction}
-              className={`md:hidden mt-3 w-full py-2.5 px-5 rounded-full text-xs font-semibold tracking-wide inline-flex items-center justify-center gap-2 transition ${!isOut
-                  ? "bg-[#111111] hover:bg-black text-white active:scale-95"
-                  : "bg-neutral-300 text-neutral-600 cursor-not-allowed"
-                }`}
-            >
-              <Icon name={product.hasOptions ? "SlidersHorizontal" : "ShoppingBag"} className="w-3.5 h-3.5" />
-              {isOut ? "Out of Stock" : product.hasOptions ? "Select Option" : "Add to Cart"}
-            </button>
           </div>
         </div>
       );
