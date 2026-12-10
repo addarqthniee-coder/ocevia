@@ -1850,7 +1850,7 @@
         <div
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
-          className={`olipop-card ${hasHoverImg ? "has-hover-img" : "no-hover-img"} group bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:shadow-xl hover:border-ocean-deep/20 transition-all duration-300`}
+          className={`olipop-card ${hasHoverImg ? "has-hover-img" : "no-hover-img"} group bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:-translate-y-1.5 hover:shadow-2xl hover:border-ocean-deep/30 transition-all duration-300`}
         >
           {/* Dual-Image Stage with Full-Box Hover Crossfade */}
           <div
@@ -1864,13 +1864,13 @@
               loading="lazy"
               style={{
                 opacity: hasHoverImg && isHovered ? 0 : 1,
-                transform: !hasHoverImg && isHovered ? "scale(1.02)" : "scale(1)",
-                transition: "opacity 0.3s ease, transform 0.3s ease",
+                transform: !hasHoverImg && isHovered ? "scale(1.04)" : "scale(1)",
+                transition: "opacity 0.35s ease, transform 0.35s ease",
               }}
               className="ocevia-hd-img w-full h-full object-contain p-5"
             />
 
-            {/* Secondary Hover Image (Full-Box Bleed) */}
+            {/* Secondary Hover Image (Full-Box Bleed + Rich Zoom) */}
             {hasHoverImg && (
               <img
                 src={hoverImg}
@@ -1878,12 +1878,21 @@
                 loading="lazy"
                 style={{
                   opacity: isHovered ? 1 : 0,
-                  transform: isHovered ? "scale(1.02)" : "scale(1)",
-                  transition: "opacity 0.3s ease, transform 0.3s ease",
+                  transform: isHovered ? "scale(1.04)" : "scale(1)",
+                  transition: "opacity 0.35s ease, transform 0.4s ease",
                 }}
                 className="ocevia-hd-img absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
               />
             )}
+
+            {/* Subtle Bottom Vignette on Hover for Crisp Pill Contrast */}
+            <div
+              style={{
+                opacity: isHovered ? 1 : 0,
+                transition: "opacity 0.3s ease",
+              }}
+              className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 to-transparent pointer-events-none"
+            />
 
             {/* Top-Left Badges */}
             <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
@@ -2021,7 +2030,7 @@
         <div
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
-          className={`olipop-card ${hasHoverImg ? "has-hover-img" : "no-hover-img"} group bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:shadow-xl hover:border-ocean-deep/20 transition-all duration-300`}
+          className={`olipop-card ${hasHoverImg ? "has-hover-img" : "no-hover-img"} group bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:-translate-y-1.5 hover:shadow-2xl hover:border-ocean-deep/30 transition-all duration-300`}
         >
           {/* Dual-Image Stage (Aligned 1:1 Box for Primary & Hover) */}
           <div
@@ -2035,13 +2044,13 @@
               loading="lazy"
               style={{
                 opacity: hasHoverImg && isHovered ? 0 : 1,
-                transform: !hasHoverImg && isHovered ? "scale(1.02)" : "scale(1)",
-                transition: "opacity 0.3s ease, transform 0.3s ease",
+                transform: !hasHoverImg && isHovered ? "scale(1.04)" : "scale(1)",
+                transition: "opacity 0.35s ease, transform 0.35s ease",
               }}
               className="ocevia-hd-img w-full h-full object-contain p-5"
             />
 
-            {/* Secondary Hover Image (Full-Box Bleed, Centered) */}
+            {/* Secondary Hover Image (Full-Box Bleed + Rich Zoom) */}
             {hasHoverImg && (
               <img
                 src={hoverImg}
@@ -2049,12 +2058,21 @@
                 loading="lazy"
                 style={{
                   opacity: isHovered ? 1 : 0,
-                  transform: isHovered ? "scale(1.02)" : "scale(1)",
-                  transition: "opacity 0.3s ease, transform 0.3s ease",
+                  transform: isHovered ? "scale(1.04)" : "scale(1)",
+                  transition: "opacity 0.35s ease, transform 0.4s ease",
                 }}
                 className="ocevia-hd-img absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
               />
             )}
+
+            {/* Subtle Bottom Vignette on Hover for Crisp Pill Contrast */}
+            <div
+              style={{
+                opacity: isHovered ? 1 : 0,
+                transition: "opacity 0.3s ease",
+              }}
+              className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 to-transparent pointer-events-none"
+            />
 
             {/* Top-Left Badges */}
             <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
@@ -3580,27 +3598,27 @@
             {/* Bottom Footer Bar */}
             <div className="border-t border-white/10">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-sand-cream/70">
-                {/* Official Logos (Ocevia, KKM, Halal) */}
+                {/* Payment Method Logos (FPX, Visa, Mastercard — Sharp & Uniformly Aligned) */}
                 <div className="flex items-center gap-2.5">
-                  <div className="h-9 px-2.5 rounded-md bg-white flex items-center justify-center shadow-sm" title="Ocevia Wellness">
+                  <div className="w-[64px] h-9 px-2 rounded-md bg-white flex items-center justify-center shadow-sm overflow-hidden" title="FPX Online Banking">
                     <img
-                      src="assets/images/OceviaLogo.png"
-                      alt="Ocevia Logo"
-                      className="h-7 w-auto object-contain"
+                      src="assets/images/FPXLogo.png"
+                      alt="FPX"
+                      className="ocevia-hd-img max-h-6 max-w-full object-contain"
                     />
                   </div>
-                  <div className="h-9 px-2.5 rounded-md bg-white flex items-center justify-center shadow-sm" title="KKM / NPRA Compliant">
+                  <div className="w-[64px] h-9 px-2 rounded-md bg-white flex items-center justify-center shadow-sm overflow-hidden" title="Visa">
                     <img
-                      src="assets/images/logokkm.png"
-                      alt="KKM Logo"
-                      className="h-7 w-auto object-contain"
+                      src="assets/images/VisaLogo.jpeg"
+                      alt="Visa"
+                      className="ocevia-hd-img max-h-6 max-w-full object-contain"
                     />
                   </div>
-                  <div className="h-9 px-2.5 rounded-md bg-white flex items-center justify-center shadow-sm" title="JAKIM Halal Certified">
+                  <div className="w-[64px] h-9 px-2 rounded-md bg-white flex items-center justify-center shadow-sm overflow-hidden" title="Mastercard">
                     <img
-                      src="assets/images/logohalal.png"
-                      alt="JAKIM Halal Logo"
-                      className="h-7 w-auto object-contain"
+                      src="assets/images/MasterCardLogo.png"
+                      alt="Mastercard"
+                      className="ocevia-hd-img max-h-6 max-w-full object-contain"
                     />
                   </div>
                 </div>
@@ -8580,20 +8598,29 @@
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {wishlistProducts.map((product) => {
                 const isOut = !product.inStock || product.stockQty <= 0;
+                const seedProd = DATA.initialProducts.find((item) => item.id === product.id);
+                const hoverImg = product.hoverImage || (seedProd && seedProd.hoverImage) || "";
                 return (
                   <div
                     key={product.id}
-                    className="bg-white rounded-2xl border border-sand-warm overflow-hidden flex flex-col shadow-sm hover:shadow-lg transition"
+                    className={`olipop-card ${hoverImg ? "has-hover-img" : "no-hover-img"} group bg-white rounded-2xl border border-sand-warm overflow-hidden flex flex-col shadow-sm hover:-translate-y-1.5 hover:shadow-xl transition-all duration-300`}
                   >
                     <div
                       onClick={() => setActiveProduct(product)}
-                      className="relative aspect-square bg-white p-5 flex items-center justify-center cursor-pointer"
+                      className="relative aspect-square bg-white flex items-center justify-center cursor-pointer overflow-hidden"
                     >
                       <img
                         src={product.image}
                         alt={product.name}
-                        className="ocevia-hd-img w-full h-full object-contain"
+                        className="olipop-img-primary ocevia-hd-img w-full h-full object-contain p-5"
                       />
+                      {hoverImg && (
+                        <img
+                          src={hoverImg}
+                          alt={`${product.name} alternate view`}
+                          className="olipop-img-secondary ocevia-hd-img absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+                        />
+                      )}
                       <button
                         type="button"
                         onClick={(e) => {
@@ -8602,7 +8629,7 @@
                         }}
                         aria-label="Remove from Wishlist"
                         title="Remove from Wishlist"
-                        className="absolute top-3 right-3 w-8 h-8 rounded-full bg-ocean-deep text-gold-light flex items-center justify-center shadow hover:bg-red-600 hover:text-white transition"
+                        className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-ocean-deep text-gold-light flex items-center justify-center shadow hover:bg-red-600 hover:text-white transition"
                       >
                         <Icon name="Heart" className="w-4 h-4 fill-current" />
                       </button>
