@@ -471,7 +471,6 @@ window.OCEVIA_DATA = {
       variants: [
         { label: "Single Pouch (100g)", regularPrice: 17.90, salePrice: 13.90 },
         { label: "3-Pouch Chocoholic Pack", regularPrice: 47.70, salePrice: 39.00 },
-        { label: "Ocevia Duo Snack Set (Crunch Biscuits + Cocoa Bites)", regularPrice: 33.80, salePrice: 26.90 },
       ],
       highlights: [
         "Infused with Pure Langkawi Gamat: Enriched with sea cucumber extract, traditionally prized in Malaysia for skin elasticity, recovery, and everyday vitality.",

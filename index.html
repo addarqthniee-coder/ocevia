@@ -66,7 +66,7 @@
   <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.2/babel.min.js"></script>
 
   <!-- OCEVIA Catalog & COA Data -->
-  <script src="assets/js/data.js?v=202610"></script>
+  <script src="assets/js/data.js?v=202611"></script>
 </head>
 
 <body class="bg-sand-cream text-slateink selection:bg-ocean-deep selection:text-white">
@@ -462,6 +462,10 @@
                 if (item.id === "prod-fnb-2" && Array.isArray(item.variants) && item.variants[0]) {
                   nextVariants = item.variants.map((v, idx) =>
                     idx === 0 ? { ...v, image: "assets/images/FB.Jelly.jpeg" } : v
+                  );
+                } else if (item.id === "prod-fnb-3" && Array.isArray(item.variants)) {
+                  nextVariants = item.variants.filter(
+                    (v) => !(v.label || "").toLowerCase().includes("duo snack set")
                   );
                 } else if (item.id === "prod-skn-5" && Array.isArray(item.variants)) {
                   nextVariants = item.variants.map((v) => ({
@@ -1680,7 +1684,8 @@
                   )}
                 </div>
 
-                {/* Order Notifications Bell */}
+                {/* Order Notifications Bell (Only Shown When Signed In) */}
+                {user && (
                 <div className="relative">
                   <button
                     onClick={() => {
@@ -1765,6 +1770,7 @@
                     </>
                   )}
                 </div>
+                )}
 
                 {/* Wishlist Heart Button (Opens Dedicated Wishlist Page #/wishlist) */}
                 <button
@@ -6191,51 +6197,60 @@
           };
         }
 
-        // Smart Customer-Need & Category Intent Matcher
-        const intentMap = [
-          {
-            category: "Food & Beverages",
-            keywords: ["food", "eat", "snack", "snacks", "dessert", "sweet", "hungry", "beverage", "drink", "gelato", "ice cream", "jelly", "konjac", "cocoa", "chocolate", "biscuit", "cracker", "fish", "fishball"],
-          },
-          {
-            category: "Beauty & Skincare",
-            keywords: ["skincare", "beauty", "face", "facial", "sunscreen", "spf", "uv", "lotion", "cleanser", "wash", "mask", "sheet mask", "lip", "balm", "glow", "brighten", "hydrate", "dry skin"],
-          },
-          {
-            category: "Personal Care & Bath",
-            keywords: ["personal", "bath", "shower", "hair", "scalp", "dandruff", "shampoo", "conditioner", "soap", "toothpaste", "teeth", "gum", "brush", "hygiene"],
-          },
-          {
-            category: "Health & Supplements",
-            keywords: ["health", "supplement", "supplements", "vitamin", "collagen", "capsule", "coffee", "energy", "stamina", "beauty jelly", "oral", "ulcer", "joint", "immunity", "wellness"],
-          },
-          {
-            category: "Topical & First Aid",
-            keywords: ["topical", "first aid", "eczema", "itch", "itchy", "rash", "massage", "muscle", "ache", "pain", "healing", "oil", "minyak", "cut", "wound", "burn", "cough", "throat", "syrup", "cooling", "soothing", "sunburn"],
-          },
-        ];
+        // 3-Tier Exact-First Search (Synced with SearchModal — e.g. "fish" -> ONLY Fish Ball, "food" -> All 5 Food items)
+        const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const wordStartRegex = new RegExp(`\\b${escapedQ}`, "i");
+        const exactWordRegex = new RegExp(`\\b${escapedQ}\\b`, "i");
 
-        const matchedIntent = intentMap.find((intent) =>
-          intent.keywords.some((kw) => q.includes(kw))
+        // Tier 1: Direct Product Name Match (never diluted by unrelated category items!)
+        let matched = products.filter(
+          (p) => wordStartRegex.test(p.name) || p.name.toLowerCase().includes(q)
         );
 
-        const words = q.split(/\s+/).filter((w) => w.length >= 3);
-        let matched = products.filter((p) => {
-          const hay = `${p.name} ${p.category} ${p.subtitle || ""} ${p.shortDesc || ""} ${p.ingredients || ""}`.toLowerCase();
-          return hay.includes(q) || (words.length > 0 && words.every((w) => hay.includes(w)));
-        });
+        // Tier 2: Broad Category / Customer Need Intent (ONLY when no specific product name matched)
+        if (matched.length === 0) {
+          const categoryIntentMap = [
+            {
+              category: "Food & Beverages",
+              keywords: ["food", "eat", "snack", "snacks", "dessert", "sweet", "hungry", "beverage", "beverages"],
+            },
+            {
+              category: "Beauty & Skincare",
+              keywords: ["skincare", "beauty", "face", "facial", "spf", "uv", "glow", "brighten", "hydrate", "dry skin"],
+            },
+            {
+              category: "Personal Care & Bath",
+              keywords: ["personal", "bath", "hair", "scalp", "dandruff", "teeth", "gum", "brush", "hygiene"],
+            },
+            {
+              category: "Health & Supplements",
+              keywords: ["health", "supplement", "supplements", "vitamin", "energy", "stamina", "ulcer", "joint", "immunity", "wellness"],
+            },
+            {
+              category: "Topical & First Aid",
+              keywords: ["topical", "first aid", "itch", "itchy", "rash", "muscle", "ache", "pain", "minyak", "cut", "wound", "burn", "throat", "sunburn"],
+            },
+          ];
 
-        // If user searched a broad customer need (e.g. "food", "skincare", "hair", "snack"), return ALL products in that matching category!
-        if (matchedIntent && matched.length <= 1) {
-          const catProducts = products.filter((p) => p.category === matchedIntent.category);
-          if (catProducts.length > 0) {
-            matched = catProducts;
+          const matchedIntent = categoryIntentMap.find((intent) =>
+            intent.keywords.some((kw) => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(q))
+          );
+
+          if (matchedIntent) {
+            matched = products.filter((p) => p.category === matchedIntent.category);
+          } else {
+            // Also check direct category title match
+            matched = products.filter((p) => p.category.toLowerCase().includes(q));
           }
-        } else if (matched.length === 0 && words.length > 0) {
-          matched = products.filter((p) => {
-            const hay = `${p.name} ${p.category} ${p.subtitle || ""} ${p.shortDesc || ""}`.toLowerCase();
-            return words.some((w) => hay.includes(w));
-          });
+        }
+
+        // Tier 3: Whole-Word Fallback in Subtitle / Description (never matches "fishy" for "fish")
+        if (matched.length === 0) {
+          matched = products.filter(
+            (p) =>
+              exactWordRegex.test(p.subtitle || "") ||
+              exactWordRegex.test(p.shortDesc || "")
+          );
         }
 
         if (matched.length > 0) {
