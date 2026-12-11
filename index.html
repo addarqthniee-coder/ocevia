@@ -415,15 +415,7 @@
           </span>
         );
       }
-      return (
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 ${compact ? "px-2 py-0.5 text-[10px]" : "px-3 py-1 text-xs"
-            }`}
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-          In Stock • {qty} left
-        </span>
-      );
+      return null;
     }
 
     function StoreProvider({ children }) {
@@ -1863,7 +1855,7 @@
             onClick={() => setActiveProduct(product)}
             className="relative aspect-square overflow-hidden cursor-pointer bg-white flex items-center justify-center"
           >
-            {/* Primary Image */}
+            {/* Primary Image (Clean White Blend — Zero JPEG Edge Box) */}
             <img
               src={product.image}
               alt={product.name}
@@ -1872,8 +1864,9 @@
                 opacity: hasHoverImg && isHovered ? 0 : 1,
                 transform: !hasHoverImg && isHovered ? "scale(1.04)" : "scale(1)",
                 transition: "opacity 0.35s ease, transform 0.35s ease",
+                filter: product.id === "prod-fnb-5" ? "brightness(1.05) contrast(1.06)" : undefined,
               }}
-              className="ocevia-hd-img w-full h-full object-contain p-5"
+              className="ocevia-hd-img w-full h-full object-contain p-5 mix-blend-multiply"
             />
 
             {/* Secondary Hover Image (Full-Box Bleed + Rich Zoom) */}
@@ -2031,7 +2024,7 @@
             onClick={() => setActiveProduct(product)}
             className="relative aspect-square overflow-hidden cursor-pointer bg-white flex items-center justify-center"
           >
-            {/* Primary Image */}
+            {/* Primary Image (Clean White Blend — Zero JPEG Edge Box) */}
             <img
               src={product.image}
               alt={product.name}
@@ -2040,8 +2033,9 @@
                 opacity: hasHoverImg && isHovered ? 0 : 1,
                 transform: !hasHoverImg && isHovered ? "scale(1.04)" : "scale(1)",
                 transition: "opacity 0.35s ease, transform 0.35s ease",
+                filter: product.id === "prod-fnb-5" ? "brightness(1.05) contrast(1.06)" : undefined,
               }}
-              className="ocevia-hd-img w-full h-full object-contain p-5"
+              className="ocevia-hd-img w-full h-full object-contain p-5 mix-blend-multiply"
             />
 
             {/* Secondary Hover Image (Full-Box Bleed + Rich Zoom) */}
@@ -4527,47 +4521,6 @@
             </div>
           </section>
 
-          {/* 6. OUR RANGES */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
-            <div className="bg-sand-shell rounded-3xl p-6 sm:p-10 lg:p-12 border border-sand-warm">
-              <div className="max-w-2xl mb-8">
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-gold-gamat">
-                  OUR RANGES
-                </p>
-                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-2">
-                  Four Halal ranges built on lab-verified Gamat Emas, each one made to care for skin and recovery, batch by batch.
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {DATA.ranges.map((rng) => (
-                  <button
-                    key={rng.id}
-                    onClick={() => navigate("shop", { category: rng.filterCategory })}
-                    className="group relative rounded-2xl overflow-hidden bg-ocean-deep text-left min-h-[260px] flex flex-col justify-end p-5 shadow-md"
-                  >
-                    <img
-                      src={rng.image}
-                      alt={rng.title}
-                      loading="lazy"
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-85"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#062425]/95 via-[#062425]/45 to-transparent" />
-                    <div className="relative z-10 text-white">
-                      <h3 className="font-serif text-2xl font-bold">{rng.title}</h3>
-                      <p className="text-xs text-sand-cream/85 mt-1 leading-relaxed">
-                        {rng.description}
-                      </p>
-                      <span className="mt-4 inline-block px-4 py-2 rounded-full bg-white/95 text-ocean-deep text-xs font-bold group-hover:bg-gold-gamat transition">
-                        {rng.cta}
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-
           {/* 7. TRUST, MEASURED (METRICS BAR) */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
             <div className="bg-ocean-deep text-white rounded-3xl p-8 sm:p-12 shadow-xl relative overflow-hidden">
@@ -5437,6 +5390,7 @@
           else setSelectedCategory("All");
           return next;
         });
+        window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
       const selectBrowseCategory = (catId) => {
@@ -5444,6 +5398,7 @@
         setSelectedCategory(catId);
         if (catId === "All") setCheckedCategories([]);
         else setCheckedCategories([catId]);
+        window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
       const applyPriceFilter = (e) => {
@@ -5454,6 +5409,7 @@
         setDraftMaxPrice(safeMax);
         setAppliedMinPrice(safeMin);
         setAppliedMaxPrice(safeMax);
+        window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
       const resetAllFilters = () => {
@@ -6475,11 +6431,11 @@
           <button
             onClick={() => setIsOpen((o) => !o)}
             className="group flex items-center gap-2.5 px-4 py-3 rounded-full bg-ocean-deep hover:bg-ocean-lagoon text-white shadow-xl border border-white/15 transition-all"
-            aria-label="Open OCEVIA Concierge"
+            aria-label="Open OCEVIA Chat Bot"
           >
             <Icon name={isOpen ? "X" : "MessageCircle"} className="w-4 h-4 text-gold-light" />
             <span className="text-xs font-semibold tracking-wider uppercase">
-              {isOpen ? "Close" : "Concierge"}
+              {isOpen ? "Close" : "Chat Bot"}
             </span>
           </button>
         </div>
