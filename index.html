@@ -1326,12 +1326,12 @@
               accList.map((a) =>
                 a.email.toLowerCase() === targetEmail
                   ? {
-                      ...a,
-                      name: updated.name ?? a.name,
-                      phone: updated.phone ?? a.phone,
-                      address: updated.address ?? a.address,
-                      state: updated.state ?? a.state,
-                    }
+                    ...a,
+                    name: updated.name ?? a.name,
+                    phone: updated.phone ?? a.phone,
+                    address: updated.address ?? a.address,
+                    state: updated.state ?? a.state,
+                  }
                   : a
               )
             );
@@ -1523,8 +1523,8 @@
           {/* Main Header (Transparent-to-Solid Glass Transition on Scroll) */}
           <div
             className={`border-b transition-all duration-300 ${scrolled
-                ? "bg-white/95 backdrop-blur-xl border-sand-warm shadow-sm"
-                : "bg-white/80 backdrop-blur-md border-sand-warm/60"
+              ? "bg-white/95 backdrop-blur-xl border-sand-warm shadow-sm"
+              : "bg-white/80 backdrop-blur-md border-sand-warm/60"
               }`}
           >
             <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
@@ -1686,98 +1686,98 @@
 
                 {/* Order Notifications Bell (Only Shown When Signed In) */}
                 {user && (
-                <div className="relative">
-                  <button
-                    onClick={() => {
-                      setNotifOpen((o) => !o);
-                      setAccountMenuOpen(false);
-                    }}
-                    className="relative p-2.5 rounded-full text-ocean-deep hover:bg-sand-shell transition"
-                    aria-label="Order Notifications"
-                    title="Order Notifications"
-                  >
-                    <Icon name="Bell" className="w-5 h-5" />
-                    {unreadNotificationCount > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
-                        {unreadNotificationCount}
-                      </span>
-                    )}
-                  </button>
+                  <div className="relative">
+                    <button
+                      onClick={() => {
+                        setNotifOpen((o) => !o);
+                        setAccountMenuOpen(false);
+                      }}
+                      className="relative p-2.5 rounded-full text-ocean-deep hover:bg-sand-shell transition"
+                      aria-label="Order Notifications"
+                      title="Order Notifications"
+                    >
+                      <Icon name="Bell" className="w-5 h-5" />
+                      {unreadNotificationCount > 0 && (
+                        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
+                          {unreadNotificationCount}
+                        </span>
+                      )}
+                    </button>
 
-                  {notifOpen && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setNotifOpen(false)} />
-                      <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-sand-warm z-20 overflow-hidden animate-fade-in">
-                        <div className="px-4 py-3 bg-sand-cream border-b border-sand-warm flex items-center justify-between">
-                          <div>
-                            <p className="text-xs font-bold text-ocean-deep">Order Notifications</p>
-                            <p className="text-[10px] text-slateink-muted">Live Delivery &amp; Status Updates</p>
-                          </div>
-                          {unreadNotificationCount > 0 && (
-                            <button
-                              onClick={markAllNotificationsRead}
-                              className="text-[11px] font-semibold text-ocean-lagoon hover:underline"
-                            >
-                              Mark all read
-                            </button>
-                          )}
-                        </div>
-                        <div className="max-h-72 overflow-y-auto ocevia-scroll divide-y divide-sand-shell">
-                          {notifications.length === 0 ? (
-                            <div className="p-6 text-center text-xs text-slateink-muted">
-                              No order notifications yet. Your order confirmations and delivery updates will appear here.
+                    {notifOpen && (
+                      <>
+                        <div className="fixed inset-0 z-10" onClick={() => setNotifOpen(false)} />
+                        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-sand-warm z-20 overflow-hidden animate-fade-in">
+                          <div className="px-4 py-3 bg-sand-cream border-b border-sand-warm flex items-center justify-between">
+                            <div>
+                              <p className="text-xs font-bold text-ocean-deep">Order Notifications</p>
+                              <p className="text-[10px] text-slateink-muted">Live Delivery &amp; Status Updates</p>
                             </div>
-                          ) : (
-                            notifications.map((n) => (
+                            {unreadNotificationCount > 0 && (
                               <button
-                                key={n.id}
-                                onClick={() => {
-                                  markNotificationRead(n.id);
-                                  setNotifOpen(false);
-                                  openOrderTracking(n.orderId);
-                                }}
-                                className={`w-full text-left px-4 py-3 hover:bg-sand-cream/70 transition flex items-start gap-2.5 ${n.read ? "bg-white" : "bg-ocean-mist/40"
-                                  }`}
+                                onClick={markAllNotificationsRead}
+                                className="text-[11px] font-semibold text-ocean-lagoon hover:underline"
                               >
-                                <span
-                                  className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${n.read ? "bg-sand-warm" : "bg-ocean-deep"
-                                    }`}
-                                />
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-xs text-ocean-deep font-medium leading-snug">
-                                    {n.message}
-                                  </p>
-                                  <p className="text-[10px] text-slateink-muted mt-1">
-                                    {n.timestamp}
-                                  </p>
-                                </div>
+                                Mark all read
                               </button>
-                            ))
-                          )}
+                            )}
+                          </div>
+                          <div className="max-h-72 overflow-y-auto ocevia-scroll divide-y divide-sand-shell">
+                            {notifications.length === 0 ? (
+                              <div className="p-6 text-center text-xs text-slateink-muted">
+                                No order notifications yet. Your order confirmations and delivery updates will appear here.
+                              </div>
+                            ) : (
+                              notifications.map((n) => (
+                                <button
+                                  key={n.id}
+                                  onClick={() => {
+                                    markNotificationRead(n.id);
+                                    setNotifOpen(false);
+                                    openOrderTracking(n.orderId);
+                                  }}
+                                  className={`w-full text-left px-4 py-3 hover:bg-sand-cream/70 transition flex items-start gap-2.5 ${n.read ? "bg-white" : "bg-ocean-mist/40"
+                                    }`}
+                                >
+                                  <span
+                                    className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${n.read ? "bg-sand-warm" : "bg-ocean-deep"
+                                      }`}
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs text-ocean-deep font-medium leading-snug">
+                                      {n.message}
+                                    </p>
+                                    <p className="text-[10px] text-slateink-muted mt-1">
+                                      {n.timestamp}
+                                    </p>
+                                  </div>
+                                </button>
+                              ))
+                            )}
+                          </div>
+                          <div className="px-4 py-2.5 bg-sand-cream/70 border-t border-sand-warm text-center">
+                            <button
+                              onClick={() => {
+                                setNotifOpen(false);
+                                openOrderTracking();
+                              }}
+                              className="text-xs font-bold text-ocean-deep hover:text-ocean-lagoon"
+                            >
+                              View Order Tracking →
+                            </button>
+                          </div>
                         </div>
-                        <div className="px-4 py-2.5 bg-sand-cream/70 border-t border-sand-warm text-center">
-                          <button
-                            onClick={() => {
-                              setNotifOpen(false);
-                              openOrderTracking();
-                            }}
-                            className="text-xs font-bold text-ocean-deep hover:text-ocean-lagoon"
-                          >
-                            View Order Tracking →
-                          </button>
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
+                      </>
+                    )}
+                  </div>
                 )}
 
                 {/* Wishlist Heart Button (Opens Dedicated Wishlist Page #/wishlist) */}
                 <button
                   onClick={() => navigate("wishlist")}
                   className={`relative p-2.5 rounded-full transition ${page === "wishlist"
-                      ? "bg-ocean-mist text-ocean-deep"
-                      : "text-ocean-deep hover:bg-sand-shell"
+                    ? "bg-ocean-mist text-ocean-deep"
+                    : "text-ocean-deep hover:bg-sand-shell"
                     }`}
                   aria-label="Open Wishlist Page"
                   title="My Wishlist"
@@ -1923,8 +1923,8 @@
               }}
               aria-label="Save to Wishlist"
               className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center border transition ${saved
-                  ? "bg-ocean-deep text-gold-light border-ocean-deep shadow"
-                  : "bg-white/90 backdrop-blur text-ocean-deep border-sand-warm hover:border-ocean-deep"
+                ? "bg-ocean-deep text-gold-light border-ocean-deep shadow"
+                : "bg-white/90 backdrop-blur text-ocean-deep border-sand-warm hover:border-ocean-deep"
                 }`}
             >
               <Icon name="Heart" className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
@@ -2091,8 +2091,8 @@
               }}
               aria-label="Save to Wishlist"
               className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center border transition ${saved
-                  ? "bg-ocean-deep text-gold-light border-ocean-deep shadow"
-                  : "bg-white/90 backdrop-blur text-ocean-deep border-sand-warm hover:border-ocean-deep"
+                ? "bg-ocean-deep text-gold-light border-ocean-deep shadow"
+                : "bg-white/90 backdrop-blur text-ocean-deep border-sand-warm hover:border-ocean-deep"
                 }`}
             >
               <Icon name="Heart" className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
@@ -2113,8 +2113,8 @@
                 disabled={isOut}
                 onClick={handleQuickAdd}
                 className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-semibold tracking-wide whitespace-nowrap shadow-lg ${!isOut
-                    ? "bg-[#111111] hover:bg-black text-white active:scale-95"
-                    : "bg-neutral-400 text-white cursor-not-allowed"
+                  ? "bg-[#111111] hover:bg-black text-white active:scale-95"
+                  : "bg-neutral-400 text-white cursor-not-allowed"
                   }`}
               >
                 <Icon name="ShoppingBag" className="w-3.5 h-3.5 shrink-0" />
@@ -2183,8 +2183,8 @@
               disabled={!product.inStock || product.stockQty <= 0}
               onClick={handleQuickAdd}
               className={`md:hidden mt-3 w-full py-2.5 px-5 rounded-full text-xs font-semibold tracking-wide inline-flex items-center justify-center gap-2 transition ${product.inStock && product.stockQty > 0
-                  ? "bg-[#111111] hover:bg-black text-white active:scale-95"
-                  : "bg-neutral-300 text-neutral-600 cursor-not-allowed"
+                ? "bg-[#111111] hover:bg-black text-white active:scale-95"
+                : "bg-neutral-300 text-neutral-600 cursor-not-allowed"
                 }`}
             >
               <Icon name="ShoppingBag" className="w-3.5 h-3.5" />
@@ -3031,8 +3031,8 @@
                           onClick={() => setActiveImgIdx(idx)}
                           title={img.caption}
                           className={`aspect-square rounded-xl overflow-hidden border-2 transition p-1 bg-white ${active
-                              ? "border-ocean-deep ring-2 ring-ocean-deep/20 shadow-sm"
-                              : "border-sand-warm hover:border-ocean-lagoon opacity-80 hover:opacity-100"
+                            ? "border-ocean-deep ring-2 ring-ocean-deep/20 shadow-sm"
+                            : "border-sand-warm hover:border-ocean-lagoon opacity-80 hover:opacity-100"
                             }`}
                         >
                           <img
@@ -3103,8 +3103,8 @@
                           type="button"
                           onClick={() => handleSelectVariant(idx)}
                           className={`px-4 py-3 rounded-2xl text-sm font-semibold border transition text-center flex items-center justify-center ${active
-                              ? "bg-ocean-deep text-white border-ocean-deep shadow-md"
-                              : "bg-sand-cream text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
+                            ? "bg-ocean-deep text-white border-ocean-deep shadow-md"
+                            : "bg-sand-cream text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
                             }`}
                         >
                           <span className="leading-snug">{v.label}</span>
@@ -3137,8 +3137,8 @@
                   disabled={!product.inStock}
                   onClick={() => addToCart(product, qty, currentVariant)}
                   className={`flex-1 py-4 px-6 rounded-2xl text-base font-bold transition flex items-center justify-center gap-2.5 ${product.inStock
-                      ? "bg-ocean-deep text-white hover:bg-ocean-lagoon shadow-lg active:scale-[0.99]"
-                      : "bg-sand-warm text-slateink-muted cursor-not-allowed"
+                    ? "bg-ocean-deep text-white hover:bg-ocean-lagoon shadow-lg active:scale-[0.99]"
+                    : "bg-sand-warm text-slateink-muted cursor-not-allowed"
                     }`}
                 >
                   <Icon name="ShoppingBag" className="w-5 h-5" />
@@ -3973,7 +3973,7 @@
         const vid = videoRef.current;
         if (!vid) return;
         if (vid.paused) {
-          vid.play().then(() => setIsPlaying(true)).catch(() => {});
+          vid.play().then(() => setIsPlaying(true)).catch(() => { });
         } else {
           vid.pause();
           setIsPlaying(false);
@@ -4816,8 +4816,8 @@
                       type="button"
                       onClick={() => setScienceTab(idx)}
                       className={`px-4 py-2 rounded-full text-xs font-semibold border transition ${scienceTab === idx
-                          ? "bg-ocean-deep text-white border-ocean-deep"
-                          : "bg-sand-cream text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
+                        ? "bg-ocean-deep text-white border-ocean-deep"
+                        : "bg-sand-cream text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
                         }`}
                     >
                       {sp.title}
@@ -5004,8 +5004,8 @@
                       key={cat.id}
                       onClick={() => openCategory(cat.id)}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${active
-                          ? "bg-ocean-deep text-white shadow-sm"
-                          : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
+                        ? "bg-ocean-deep text-white shadow-sm"
+                        : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
                         }`}
                     >
                       {cat.name}
@@ -5134,8 +5134,8 @@
                               alt={prod.name}
                               draggable="false"
                               className={`ocevia-hd-img max-w-full max-h-full object-contain transition-transform duration-500 ${isActive
-                                  ? "drop-shadow-[0_24px_20px_rgba(11,59,60,0.2)]"
-                                  : "drop-shadow-[0_12px_12px_rgba(11,59,60,0.12)]"
+                                ? "drop-shadow-[0_24px_20px_rgba(11,59,60,0.2)]"
+                                : "drop-shadow-[0_12px_12px_rgba(11,59,60,0.12)]"
                                 }`}
                             />
 
@@ -5150,8 +5150,8 @@
                           {/* Soft Studio Floor Shadow */}
                           <div
                             className={`mx-auto -mt-1 rounded-full blur-md transition-all ${isActive
-                                ? "w-36 h-3.5 bg-ocean-deep/20"
-                                : "w-24 h-2.5 bg-ocean-deep/12"
+                              ? "w-36 h-3.5 bg-ocean-deep/20"
+                              : "w-24 h-2.5 bg-ocean-deep/12"
                               }`}
                           />
 
@@ -5212,8 +5212,8 @@
                                     triggerDiamondSprinkle();
                                   }}
                                   className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition ${active
-                                      ? "bg-ocean-deep text-white border-ocean-deep shadow-sm"
-                                      : "bg-sand-cream text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
+                                    ? "bg-ocean-deep text-white border-ocean-deep shadow-sm"
+                                    : "bg-sand-cream text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
                                     }`}
                                 >
                                   {v.label}
@@ -5271,8 +5271,8 @@
                           type="button"
                           onClick={() => selectIndex(idx)}
                           className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${active
-                              ? "bg-ocean-deep text-white shadow-sm"
-                              : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
+                            ? "bg-ocean-deep text-white shadow-sm"
+                            : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
                             }`}
                         >
                           {idx + 1}. {prod.name.replace(/^Ocevia\s+/i, "")}
@@ -6348,8 +6348,8 @@
                   >
                     <div
                       className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line shadow-xs ${m.sender === "user"
-                          ? "bg-ocean-deep text-white rounded-br-sm"
-                          : "bg-white text-slateink border border-sand-warm rounded-bl-sm"
+                        ? "bg-ocean-deep text-white rounded-br-sm"
+                        : "bg-white text-slateink border border-sand-warm rounded-bl-sm"
                         }`}
                     >
                       {m.text}
@@ -6709,8 +6709,8 @@
                     type="button"
                     onClick={() => setAuthModalMode(tab.id)}
                     className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition ${authModalMode === tab.id
-                        ? "bg-ocean-deep text-white shadow-sm"
-                        : "text-slateink-muted hover:text-ocean-deep"
+                      ? "bg-ocean-deep text-white shadow-sm"
+                      : "text-slateink-muted hover:text-ocean-deep"
                       }`}
                   >
                     {tab.label}
@@ -7481,8 +7481,8 @@
                 <button
                   onClick={() => setActiveTab("inventory")}
                   className={`px-4 py-2 rounded-lg text-xs font-bold transition ${activeTab === "inventory"
-                      ? "bg-white text-ocean-deep shadow"
-                      : "text-sand-cream hover:text-white"
+                    ? "bg-white text-ocean-deep shadow"
+                    : "text-sand-cream hover:text-white"
                     }`}
                 >
                   Inventory &amp; Stock
@@ -7490,8 +7490,8 @@
                 <button
                   onClick={() => setActiveTab("orders")}
                   className={`px-4 py-2 rounded-lg text-xs font-bold transition ${activeTab === "orders"
-                      ? "bg-white text-ocean-deep shadow"
-                      : "text-sand-cream hover:text-white"
+                    ? "bg-white text-ocean-deep shadow"
+                    : "text-sand-cream hover:text-white"
                     }`}
                 >
                   Orders ({orders.length})
@@ -7499,8 +7499,8 @@
                 <button
                   onClick={() => setActiveTab("analytics")}
                   className={`px-4 py-2 rounded-lg text-xs font-bold transition ${activeTab === "analytics"
-                      ? "bg-white text-ocean-deep shadow"
-                      : "text-sand-cream hover:text-white"
+                    ? "bg-white text-ocean-deep shadow"
+                    : "text-sand-cream hover:text-white"
                     }`}
                 >
                   Analytics &amp; Reports
@@ -7796,8 +7796,8 @@
                         key={cat}
                         onClick={() => setFilterCat(cat)}
                         className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${filterCat === cat
-                            ? "bg-ocean-deep text-white"
-                            : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
+                          ? "bg-ocean-deep text-white"
+                          : "bg-sand-cream text-ocean-deep hover:bg-sand-shell"
                           }`}
                       >
                         {cat}
@@ -7895,10 +7895,10 @@
                             <button
                               onClick={() => updateProduct(p.id, { inStock: !p.inStock })}
                               className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${p.inStock
-                                  ? (p.stockQty || 0) <= 10
-                                    ? "bg-amber-100 text-amber-800"
-                                    : "bg-emerald-100 text-emerald-800"
-                                  : "bg-red-100 text-red-700"
+                                ? (p.stockQty || 0) <= 10
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-emerald-100 text-emerald-800"
+                                : "bg-red-100 text-red-700"
                                 }`}
                             >
                               {!p.inStock
@@ -8041,8 +8041,8 @@
                         </div>
                         <span
                           className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${!item.inStock || (item.stockQty || 0) === 0
-                              ? "bg-red-100 text-red-700"
-                              : "bg-amber-100 text-amber-800"
+                            ? "bg-red-100 text-red-700"
+                            : "bg-amber-100 text-amber-800"
                             }`}
                         >
                           {item.stockQty ?? 0} left
@@ -8543,8 +8543,8 @@
                         type="button"
                         onClick={() => setVarIdx(idx)}
                         className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition ${idx === varIdx
-                            ? "bg-ocean-deep text-white border-ocean-deep"
-                            : "bg-sand-cream text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
+                          ? "bg-ocean-deep text-white border-ocean-deep"
+                          : "bg-sand-cream text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
                           }`}
                       >
                         {v.label}
@@ -8697,8 +8697,8 @@
                           disabled={isOut}
                           onClick={() => addToCart(product, 1)}
                           className={`flex-1 py-2.5 px-3 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 transition ${isOut
-                              ? "bg-neutral-200 text-neutral-500 cursor-not-allowed"
-                              : "bg-[#111111] hover:bg-black text-white"
+                            ? "bg-neutral-200 text-neutral-500 cursor-not-allowed"
+                            : "bg-[#111111] hover:bg-black text-white"
                             }`}
                         >
                           <Icon name="ShoppingBag" className="w-3.5 h-3.5" />
@@ -8752,9 +8752,9 @@
 
       const currentStageIdx = selectedOrder
         ? Math.max(
-            0,
-            ORDER_STAGES.findIndex((s) => s.key === (selectedOrder.status || "Order Placed"))
-          )
+          0,
+          ORDER_STAGES.findIndex((s) => s.key === (selectedOrder.status || "Order Placed"))
+        )
         : 0;
 
       return (
@@ -8817,16 +8817,16 @@
                       key={ord.id}
                       onClick={() => setActiveTrackingOrderId(ord.id)}
                       className={`w-full text-left p-4 rounded-2xl border transition ${active
-                          ? "bg-ocean-deep text-white border-ocean-deep shadow-lg"
-                          : "bg-white text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
+                        ? "bg-ocean-deep text-white border-ocean-deep shadow-lg"
+                        : "bg-white text-ocean-deep border-sand-warm hover:border-ocean-lagoon"
                         }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-sm">{ord.id}</span>
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${active
-                              ? "bg-gold-gamat text-ocean-deep"
-                              : "bg-ocean-mist text-ocean-deep"
+                            ? "bg-gold-gamat text-ocean-deep"
+                            : "bg-ocean-mist text-ocean-deep"
                             }`}
                         >
                           {ord.status || "Order Placed"}
@@ -8881,18 +8881,18 @@
                           <div
                             key={stage.key}
                             className={`p-3.5 rounded-2xl border text-center transition ${isCurrent
-                                ? "bg-ocean-deep text-white border-ocean-deep shadow-md"
-                                : completed
-                                  ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-                                  : "bg-sand-cream/60 border-sand-warm text-slateink-muted"
+                              ? "bg-ocean-deep text-white border-ocean-deep shadow-md"
+                              : completed
+                                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                                : "bg-sand-cream/60 border-sand-warm text-slateink-muted"
                               }`}
                           >
                             <div
                               className={`w-9 h-9 rounded-full mx-auto flex items-center justify-center mb-2 ${isCurrent
-                                  ? "bg-gold-gamat text-ocean-deep"
-                                  : completed
-                                    ? "bg-emerald-600 text-white"
-                                    : "bg-white text-slateink-muted border border-sand-warm"
+                                ? "bg-gold-gamat text-ocean-deep"
+                                : completed
+                                  ? "bg-emerald-600 text-white"
+                                  : "bg-white text-slateink-muted border border-sand-warm"
                                 }`}
                             >
                               <Icon name={stage.icon} className="w-4 h-4" />
@@ -8900,10 +8900,10 @@
                             <p className="text-[11px] font-bold leading-tight">{stage.label}</p>
                             <p
                               className={`text-[10px] mt-1 ${isCurrent
-                                  ? "text-gold-light"
-                                  : completed
-                                    ? "text-emerald-700"
-                                    : "text-slateink-muted"
+                                ? "text-gold-light"
+                                : completed
+                                  ? "text-emerald-700"
+                                  : "text-slateink-muted"
                                 }`}
                             >
                               {isCurrent ? "Current Stage" : completed ? "Completed" : "Pending"}
