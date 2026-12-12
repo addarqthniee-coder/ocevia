@@ -54,7 +54,7 @@
   </script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="assets/css/styles.css?v=202608" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=202610" />
 
   <!-- React 18, ReactDOM 18, Lucide Icons, Three.js, GSAP + ScrollTrigger, Babel Standalone (jsDelivr CDN) -->
   <script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
@@ -66,7 +66,7 @@
   <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.2/babel.min.js"></script>
 
   <!-- OCEVIA Catalog & COA Data -->
-  <script src="assets/js/data.js?v=202611"></script>
+  <script src="assets/js/data.js?v=202612"></script>
 </head>
 
 <body class="bg-sand-cream text-slateink selection:bg-ocean-deep selection:text-white">
@@ -193,26 +193,31 @@
 
     function StandaloneProductImage({ src, alt, className = "", draggable = "false" }) {
       const [displaySrc, setDisplaySrc] = useState(() => STANDALONE_CUTOUT_CACHE[src] || src);
+      const [isCutoutReady, setIsCutoutReady] = useState(() => Boolean(STANDALONE_CUTOUT_CACHE[src]) || /\.svg(\?|$)/i.test(src || ""));
 
       useEffect(() => {
         if (!src) return;
-        // PNGs and SVGs are already transparent cutouts; only process JPG/JPEG backgrounds
-        const isJpg = /\.(jpe?g)$/i.test(src);
-        if (!isJpg) {
+        const isSvg = /\.svg(\?|$)/i.test(src) || src.startsWith("data:image/svg");
+        if (isSvg) {
           setDisplaySrc(src);
+          setIsCutoutReady(true);
           return;
         }
         if (STANDALONE_CUTOUT_CACHE[src]) {
           setDisplaySrc(STANDALONE_CUTOUT_CACHE[src]);
+          setIsCutoutReady(true);
           return;
         }
 
+        setIsCutoutReady(false);
         let cancelled = false;
         const img = new Image();
-        img.crossOrigin = "anonymous";
+        if (!src.startsWith("data:")) {
+          img.crossOrigin = "anonymous";
+        }
         img.onload = () => {
           try {
-            const maxDim = 540;
+            const maxDim = 600;
             const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
             const w = Math.max(1, Math.round((img.naturalWidth || 400) * scale));
             const h = Math.max(1, Math.round((img.naturalHeight || 400) * scale));
@@ -225,31 +230,43 @@
             const imageData = ctx.getImageData(0, 0, w, h);
             const data = imageData.data;
 
-            // Sample average background color from the 4 corners
+            // Sample 4 corners to check if already transparent PNG or has opaque backdrop
             const cornerIdx = [
               0,
               (w - 1) * 4,
               (h - 1) * w * 4,
               ((h - 1) * w + (w - 1)) * 4,
             ];
-            let bgR = 0, bgG = 0, bgB = 0;
+            let bgR = 0, bgG = 0, bgB = 0, bgA = 0;
             cornerIdx.forEach((ci) => {
               bgR += data[ci];
               bgG += data[ci + 1];
               bgB += data[ci + 2];
+              bgA += data[ci + 3];
             });
-            bgR /= 4; bgG /= 4; bgB /= 4;
+            bgR /= 4; bgG /= 4; bgB /= 4; bgA /= 4;
+
+            // Already a clean transparent PNG cutout OR a full-bleed non-white editorial photo — keep original crisp image
+            if (bgA < 30 || bgR < 210 || bgG < 210 || bgB < 210) {
+              STANDALONE_CUTOUT_CACHE[src] = src;
+              if (!cancelled) {
+                setDisplaySrc(src);
+                setIsCutoutReady(true);
+              }
+              return;
+            }
 
             // Flood-fill from outer border so internal white labels stay 100% intact
             const visited = new Uint8Array(w * h);
             const stack = [];
             const isBg = (pIdx) => {
               const i = pIdx * 4;
+              if (data[i + 3] < 25) return true;
               const r = data[i], g = data[i + 1], b = data[i + 2];
               const dr = r - bgR, dg = g - bgG, db = b - bgB;
               const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-              const isNearWhite = r > 232 && g > 232 && b > 232;
-              return dist < 44 || (bgR > 215 && bgG > 215 && bgB > 215 && isNearWhite);
+              const isNearWhite = r > 228 && g > 228 && b > 228;
+              return dist < 48 || (bgR > 210 && bgG > 210 && bgB > 210 && isNearWhite);
             };
 
             const seed = (x, y) => {
@@ -291,7 +308,7 @@
                     (data[(p - w) * 4 + 3] === 0 ? 1 : 0) +
                     (data[(p + w) * 4 + 3] === 0 ? 1 : 0);
                   if (transparentNeighbors >= 2) {
-                    data[p * 4 + 3] = Math.round(data[p * 4 + 3] * 0.55);
+                    data[p * 4 + 3] = Math.round(data[p * 4 + 3] * 0.5);
                   }
                 }
               }
@@ -300,10 +317,16 @@
             ctx.putImageData(imageData, 0, 0);
             const cutoutUrl = canvas.toDataURL("image/png");
             STANDALONE_CUTOUT_CACHE[src] = cutoutUrl;
-            if (!cancelled) setDisplaySrc(cutoutUrl);
+            if (!cancelled) {
+              setDisplaySrc(cutoutUrl);
+              setIsCutoutReady(true);
+            }
           } catch (e) {
-            // Graceful fallback on file:// protocol
-            if (!cancelled) setDisplaySrc(src);
+            // Graceful fallback on file:// or tainted canvas — blend white backdrop seamlessly
+            if (!cancelled) {
+              setDisplaySrc(src);
+              setIsCutoutReady(false);
+            }
           }
         };
         img.src = src;
@@ -311,12 +334,16 @@
         return () => { cancelled = true; };
       }, [src]);
 
+      const resolvedClass = isCutoutReady
+        ? className
+        : `${className.replace(/drop-shadow-\[[^\]]+\]/g, "").trim()} mix-blend-multiply`;
+
       return (
         <img
           src={displaySrc}
           alt={alt}
           draggable={draggable}
-          className={className}
+          className={resolvedClass}
         />
       );
     }
@@ -326,9 +353,9 @@
 
     const STORAGE_KEYS = {
       PRODUCTS: "ocevia_products_v3",
-      CART: "ocevia_cart_v1",
+      CART: "cart_items",
       PROMO: "ocevia_promo_v1",
-      ORDERS: "ocevia_orders_v1",
+      ORDERS: "order_history",
       NOTIFICATIONS: "ocevia_notifications_v1",
       USER: "ocevia_user_v2",
       ACCOUNTS: "ocevia_accounts_v1",
@@ -427,7 +454,7 @@
           const match = DATA.categories.find((c) => c.slug === slug);
           if (match) return { page: "category", category: match.id };
         }
-        if (["home", "shop", "about", "quality", "contact", "profile", "admin", "wishlist", "tracking"].includes(hash)) {
+        if (["home", "shop", "about", "quality", "contact", "profile", "admin", "wishlist", "tracking", "checkout"].includes(hash)) {
           return { page: hash, category: "All" };
         }
         return { page: "home", category: "All" };
@@ -501,10 +528,10 @@
         }
       });
 
-      // Cart (persisted in localStorage)
+      // Cart (persisted in localStorage under cart_items, with one-time migration from ocevia_cart_v1)
       const [cart, setCart] = useState(() => {
         try {
-          const saved = localStorage.getItem(STORAGE_KEYS.CART);
+          const saved = localStorage.getItem(STORAGE_KEYS.CART) || localStorage.getItem("ocevia_cart_v1");
           return saved ? JSON.parse(saved) : [];
         } catch (e) {
           return [];
@@ -522,9 +549,10 @@
         else setAppliedPromo(String(val).toUpperCase());
       };
 
+      // Completed Orders (persisted in localStorage under order_history, with one-time migration from ocevia_orders_v1)
       const [orders, setOrders] = useState(() => {
         try {
-          const saved = localStorage.getItem(STORAGE_KEYS.ORDERS);
+          const saved = localStorage.getItem(STORAGE_KEYS.ORDERS) || localStorage.getItem("ocevia_orders_v1");
           return saved ? JSON.parse(saved) : [];
         } catch (e) {
           return [];
@@ -951,7 +979,8 @@
 
       const placeOrder = (orderDetails) => {
         const nowStr = formatNowTimestamp();
-        const orderId = "OCV-" + Math.floor(100000 + Math.random() * 900000);
+        const yearNow = new Date().getFullYear();
+        const orderId = `ORD-${yearNow}-${Math.floor(1000 + Math.random() * 9000)}`;
         const trackingNumber = "OCV-MY-" + Math.floor(10000000 + Math.random() * 89999999);
         const customerEmail = (
           orderDetails.email ||
@@ -966,17 +995,19 @@
           id: orderId,
           trackingNumber,
           status: "Order Placed",
+          paymentStatus: "Paid",
           customerEmail,
           date: new Date().toLocaleDateString("en-MY", {
             day: "numeric",
             month: "short",
             year: "numeric",
           }),
+          timestamp: new Date().toISOString(),
           updatedAt: nowStr,
           trackingHistory: [
             {
               status: "Order Placed",
-              note: "Order confirmed and product stock reserved.",
+              note: `Payment confirmed (${orderDetails.paymentSummary || orderDetails.paymentMethod || "Online Payment"}) and product stock reserved.`,
               timestamp: nowStr,
             },
           ],
@@ -1848,7 +1879,7 @@
 
     // ==================== MINIMALIST PRODUCT CARD (SHOP & HOMEPAGE — OCEAN WAVE HOVER, PRICE TOP, BUY NOW + TROLLEY) ====================
     function ProductCard({ product }) {
-      const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted } =
+      const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted, showToast } =
         useStore();
       const [isHovered, setIsHovered] = useState(false);
       const savings = getSavingsPercent(product.regularPrice, product.salePrice);
@@ -1857,10 +1888,16 @@
       const hoverImg = product.hoverImage || (seedProd && seedProd.hoverImage) || "";
       const hasHoverImg = Boolean(hoverImg);
       const isOut = !product.inStock || product.stockQty <= 0;
+      const needsVariantChoice = Boolean(product.hasOptions || (product.variants && product.variants.length > 1));
 
       const handleAddAction = (e) => {
         e.stopPropagation();
         if (isOut) return;
+        if (needsVariantChoice) {
+          setActiveProduct(product);
+          showToast(`Please choose your preferred flavour or pack size for ${product.name}`);
+          return;
+        }
         addToCart(product, 1);
         setIsCartOpen(true);
       };
@@ -1869,7 +1906,7 @@
         <div
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
-          className="group bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:-translate-y-1 hover:shadow-xl hover:border-ocean-deep/25 transition-all duration-300"
+          className="group h-full bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:-translate-y-1 hover:shadow-xl hover:border-ocean-deep/25 transition-all duration-300"
         >
           {/* Minimalist Dual-Image Stage with Modern Bottom-to-Top Ocean Wave Reveal */}
           <div
@@ -1888,7 +1925,7 @@
               className="ocevia-wave-primary ocevia-hd-img w-full h-full object-contain p-5 mix-blend-multiply"
             />
 
-            {/* Secondary Hover Image Revealed by Rising Ocean Wave (Bottom -> Top) */}
+            {/* Secondary Hover Image Revealed by Slow Glowing Ocean Wave (Bottom -> Top) */}
             {hasHoverImg && (
               <>
                 <div className="ocevia-wave-layer">
@@ -1899,20 +1936,29 @@
                     className="ocevia-hd-img w-full h-full object-cover object-center"
                   />
                 </div>
-                {/* Translucent Modern Ocean Wave Crest Sweeping Bottom to Top */}
+                {/* Luminous Aqua-Gold Shimmer Sweep */}
+                <div className="ocevia-wave-glow" />
+                {/* Glowing Multi-Layer Ocean Wave Crest Sweeping Bottom to Top */}
                 <svg
                   className="ocevia-wave-crest"
-                  viewBox="0 0 1440 120"
+                  viewBox="0 0 1440 160"
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
+                  <defs>
+                    <linearGradient id={`waveGrad-${product.id}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="rgba(45, 212, 191, 0.85)" />
+                      <stop offset="50%" stopColor="rgba(223, 190, 113, 0.92)" />
+                      <stop offset="100%" stopColor="rgba(56, 189, 248, 0.85)" />
+                    </linearGradient>
+                  </defs>
                   <path
-                    fill="rgba(13, 59, 62, 0.28)"
-                    d="M0,64 C240,128 480,0 720,64 C960,128 1200,0 1440,64 L1440,120 L0,120 Z"
+                    fill={`url(#waveGrad-${product.id})`}
+                    d="M0,78 C240,148 480,10 720,78 C960,148 1200,10 1440,78 L1440,160 L0,160 Z"
                   />
                   <path
-                    fill="rgba(255, 255, 255, 0.55)"
-                    d="M0,84 C320,24 640,120 960,54 C1200,12 1340,70 1440,56 L1440,120 L0,120 Z"
+                    fill="rgba(255, 255, 255, 0.72)"
+                    d="M0,106 C320,38 640,146 960,76 C1200,24 1340,86 1440,70 L1440,160 L0,160 Z"
                   />
                 </svg>
               </>
@@ -1949,10 +1995,10 @@
             </button>
           </div>
 
-          {/* Minimalist Info Stack: Price + Low-Stock Top -> Title -> Scrollable Desc -> Rating -> Category -> Buy Now + Trolley */}
+          {/* Minimalist Info Stack: Price + Low-Stock Top -> Fixed-Height Title -> Scrollable Desc -> Aligned Footer */}
           <div className="p-4 flex flex-col flex-1">
             {/* Top Row: Price (Left) & Only X Left Badge (Right) */}
-            <div className="flex items-center justify-between gap-2 mb-1.5">
+            <div className="flex items-center justify-between gap-2 mb-1.5 min-h-[28px]">
               <div className="flex items-baseline gap-1.5">
                 <span className="text-base sm:text-lg font-bold text-ocean-deep leading-tight">
                   {formatRM(product.salePrice)}
@@ -1968,7 +2014,7 @@
 
             <h3
               onClick={() => setActiveProduct(product)}
-              className="font-serif text-[17px] font-semibold text-ocean-deep leading-snug cursor-pointer hover:text-ocean-lagoon transition line-clamp-2"
+              className="font-serif text-[17px] font-semibold text-ocean-deep leading-snug cursor-pointer hover:text-ocean-lagoon transition line-clamp-2 min-h-[46px]"
             >
               {product.name}
             </h3>
@@ -1978,23 +2024,20 @@
               {product.shortDesc}
             </div>
 
-            {/* Rating & Volume */}
-            <div className="flex items-center justify-between text-[11px] text-slateink-muted mt-2.5 pt-2.5 border-t border-sand-shell">
-              <span className="inline-flex items-center gap-1 text-gold-gamat font-semibold">
-                <Icon name="Star" className="w-3.5 h-3.5 fill-current" />
-                {product.rating.toFixed(1)}
-                <span className="text-slateink-muted font-normal">({product.reviewCount})</span>
-              </span>
-              <span className="truncate max-w-[115px]">{product.volume}</span>
-            </div>
+            {/* Aligned Bottom Block: Rating & Volume + Buy Now & Trolley */}
+            <div className="mt-auto pt-3">
+              {/* Rating & Volume */}
+              <div className="flex items-center justify-between text-[11px] text-slateink-muted pt-2.5 border-t border-sand-shell">
+                <span className="inline-flex items-center gap-1 text-gold-gamat font-semibold">
+                  <Icon name="Star" className="w-3.5 h-3.5 fill-current" />
+                  {product.rating.toFixed(1)}
+                  <span className="text-slateink-muted font-normal">({product.reviewCount})</span>
+                </span>
+                <span className="truncate max-w-[115px]">{product.volume}</span>
+              </div>
 
-            {/* Category Label Moved to Bottom (Above Buy Now & Trolley) */}
-            <p className="text-[10px] uppercase tracking-[0.16em] text-ocean-lagoon font-semibold mt-2.5">
-              {product.category}
-            </p>
-
-            {/* Bottom Action Bar: Buy Now (Left) + Trolley Icon (Right) */}
-            <div className="mt-2.5 flex items-center gap-2">
+              {/* Bottom Action Bar: Buy Now (Left) + Trolley Icon (Right) */}
+              <div className="mt-3 flex items-center gap-2">
               <button
                 type="button"
                 disabled={isOut}
@@ -2019,6 +2062,7 @@
               >
                 <Icon name="ShoppingCart" className="w-4 h-4" />
               </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2433,7 +2477,7 @@
                       return;
                     }
                     setIsCartOpen(false);
-                    setIsCheckoutOpen(true);
+                    navigate("checkout");
                   }}
                   className="w-full py-3.5 rounded-xl bg-ocean-deep text-white font-semibold text-sm hover:bg-ocean-lagoon transition shadow-md flex items-center justify-center gap-2"
                 >
@@ -2445,6 +2489,979 @@
               </div>
             )}
           </aside>
+        </div>
+      );
+    }
+
+    // ==================== FULL-PAGE REALISTIC CHECKOUT & SIMULATED PAYMENT FLOW ====================
+    function CheckoutPage() {
+      const {
+        cartItems,
+        cartSubtotal,
+        discountAmount,
+        shippingCost,
+        cartTotal,
+        appliedPromo,
+        placeOrder,
+        openOrderTracking,
+        navigate,
+        user,
+        setAuthModalMode,
+        setPendingCheckout,
+        showToast,
+      } = useStore();
+
+      // Shipping Form State (auto-populated from customer profile on repeat orders)
+      const [shipping, setShipping] = useState({
+        fullName: "",
+        phone: "",
+        email: "",
+        address: "",
+        state: "Kedah",
+      });
+      const [shippingErrors, setShippingErrors] = useState({});
+
+      // Payment Method Tabs: "card" | "duitnow" | "fpx"
+      const [paymentTab, setPaymentTab] = useState("card");
+
+      // Credit / Debit Card State
+      const [card, setCard] = useState({
+        holderName: "",
+        number: "",
+        expiry: "",
+        cvv: "",
+      });
+      const [cardErrors, setCardErrors] = useState({});
+
+      // DuitNow QR Countdown Timer (5 minutes = 300s)
+      const [qrSeconds, setQrSeconds] = useState(300);
+
+      // FPX Online Banking State
+      const [fpxBank, setFpxBank] = useState("Maybank2u");
+      const [fpxAuthOpen, setFpxAuthOpen] = useState(false);
+      const [fpxUsername, setFpxUsername] = useState("");
+      const [fpxError, setFpxError] = useState("");
+
+      // Payment Processing, Error & Receipt States
+      const [isProcessing, setIsProcessing] = useState(false);
+      const [processingLabel, setProcessingLabel] = useState("Processing your payment...");
+      const [paymentError, setPaymentError] = useState("");
+      const [confirmedOrder, setConfirmedOrder] = useState(null);
+
+      // Pre-fill customer's saved shipping info (never Admin's details)
+      useEffect(() => {
+        if (user && !user.isAdmin) {
+          setShipping((prev) => ({
+            fullName: prev.fullName || user.name || "",
+            phone: prev.phone || user.phone || "",
+            email: prev.email || user.email || "",
+            address: prev.address || user.address || "",
+            state: prev.state || user.state || "Kedah",
+          }));
+          setCard((prev) => ({
+            ...prev,
+            holderName: prev.holderName || user.name || "",
+          }));
+        }
+      }, [user]);
+
+      // Live countdown timer when DuitNow QR tab is active
+      useEffect(() => {
+        if (paymentTab !== "duitnow" || confirmedOrder) return;
+        const timer = setInterval(() => {
+          setQrSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [paymentTab, confirmedOrder]);
+
+      const formatTimer = (secs) => {
+        const m = String(Math.floor(secs / 60)).padStart(2, "0");
+        const s = String(secs % 60).padStart(2, "0");
+        return `${m}:${s}`;
+      };
+
+      const formatCardNumber = (val) => {
+        const digits = val.replace(/\D/g, "").slice(0, 16);
+        return digits.replace(/(.{4})/g, "$1 ").trim();
+      };
+
+      const formatExpiry = (val) => {
+        const digits = val.replace(/\D/g, "").slice(0, 4);
+        if (digits.length >= 3) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+        return digits;
+      };
+
+      const cardBrand = useMemo(() => {
+        const digits = card.number.replace(/\D/g, "");
+        if (digits.startsWith("4")) return "VISA";
+        if (/^(5[1-5]|2[2-7])/.test(digits)) return "Mastercard";
+        return "";
+      }, [card.number]);
+
+      const validateShipping = () => {
+        const errs = {};
+        if (!shipping.fullName.trim()) errs.fullName = "Full name is required.";
+        const cleanPhone = shipping.phone.replace(/\s+/g, "");
+        if (!cleanPhone || cleanPhone.length < 8) errs.phone = "Valid Malaysian phone number is required.";
+        if (!shipping.address.trim() || shipping.address.trim().length < 8) {
+          errs.address = "Complete delivery address is required.";
+        }
+        setShippingErrors(errs);
+        return Object.keys(errs).length === 0;
+      };
+
+      const validateCard = () => {
+        const errs = {};
+        if (!card.holderName.trim()) errs.holderName = "Cardholder name is required.";
+        const digits = card.number.replace(/\D/g, "");
+        if (digits.length !== 16) errs.number = "Enter a valid 16-digit card number.";
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(card.expiry)) {
+          errs.expiry = "Use MM/YY format.";
+        } else {
+          const [mm, yy] = card.expiry.split("/").map(Number);
+          const now = new Date();
+          const curYear = now.getFullYear() % 100;
+          const curMonth = now.getMonth() + 1;
+          if (yy < curYear || (yy === curYear && mm < curMonth)) {
+            errs.expiry = "Card has expired.";
+          }
+        }
+        if (!/^\d{3}$/.test(card.cvv)) errs.cvv = "3-digit CVV required.";
+        setCardErrors(errs);
+        return Object.keys(errs).length === 0;
+      };
+
+      const processPayment = (methodLabel, summaryLabel) => {
+        setPaymentError("");
+        setIsProcessing(true);
+        setProcessingLabel("Processing your payment...");
+
+        setTimeout(() => {
+          setIsProcessing(false);
+          setFpxAuthOpen(false);
+
+          const orderRecord = placeOrder({
+            fullName: shipping.fullName.trim(),
+            phone: shipping.phone.trim(),
+            email: shipping.email.trim() || (user && !user.isAdmin ? user.email : ""),
+            address: `${shipping.address.trim()}, ${shipping.state}`,
+            state: shipping.state,
+            paymentMethod: methodLabel,
+            paymentSummary: summaryLabel,
+            fpxBank: paymentTab === "fpx" ? fpxBank : undefined,
+          });
+          setConfirmedOrder(orderRecord);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }, 2000);
+      };
+
+      const handleCardPay = (e) => {
+        e.preventDefault();
+        setPaymentError("");
+        const okShip = validateShipping();
+        const okCard = validateCard();
+        if (!okShip || !okCard) {
+          showToast("Please complete all required shipping and card fields.");
+          return;
+        }
+        const last4 = card.number.replace(/\D/g, "").slice(-4);
+        processPayment(
+          "Credit / Debit Card",
+          `${cardBrand || "Card"} •••• ${last4}`
+        );
+      };
+
+      const handleDuitNowPay = () => {
+        setPaymentError("");
+        if (!validateShipping()) {
+          showToast("Please complete your shipping details before scanning QR.");
+          return;
+        }
+        if (qrSeconds <= 0) {
+          setPaymentError("QR code expired. Please generate a new DuitNow QR code.");
+          return;
+        }
+        processPayment("E-Wallet / DuitNow QR", "DuitNow QR Instant Pay");
+      };
+
+      const handleOpenFpxAuth = () => {
+        setPaymentError("");
+        setFpxError("");
+        if (!validateShipping()) {
+          showToast("Please complete your shipping details before proceeding to FPX.");
+          return;
+        }
+        setFpxAuthOpen(true);
+      };
+
+      const handleApproveFpx = (e) => {
+        e.preventDefault();
+        if (!fpxUsername.trim()) {
+          setFpxError("Please enter your online banking username to authorize payment.");
+          return;
+        }
+        setFpxError("");
+        processPayment("FPX Online Banking", `FPX (${fpxBank})`);
+      };
+
+      // ---- 1. ORDER CONFIRMATION & PRINTABLE RECEIPT SCREEN ----
+      if (confirmedOrder) {
+        return (
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+            <div
+              id="receipt-printable"
+              className="bg-white rounded-3xl border border-sand-warm shadow-lg overflow-hidden"
+            >
+              {/* Receipt Header */}
+              <div className="bg-ocean-deep text-white px-6 sm:px-8 py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-[11px] font-bold uppercase tracking-wider mb-3">
+                    <Icon name="CheckCircle2" className="w-3.5 h-3.5" />
+                    {confirmedOrder.paymentStatus || "Paid"}
+                  </div>
+                  <h1 className="font-serif text-3xl font-bold">Order Confirmed!</h1>
+                  <p className="text-xs text-white/75 mt-1">
+                    Thank you, {confirmedOrder.fullName}. Your Langkawi Gamat Emas order is saved in your Order History.
+                  </p>
+                </div>
+                <div className="sm:text-right bg-white/10 rounded-2xl px-4 py-3 border border-white/15">
+                  <p className="text-[10px] uppercase tracking-widest text-gold-light font-semibold">
+                    Order ID
+                  </p>
+                  <p className="font-mono text-lg font-bold text-white mt-0.5">
+                    {confirmedOrder.id}
+                  </p>
+                  <p className="text-[11px] text-white/70 mt-0.5">{confirmedOrder.updatedAt}</p>
+                </div>
+              </div>
+
+              {/* Receipt Body */}
+              <div className="p-6 sm:p-8 space-y-6">
+                {/* Shipping & Payment Meta */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-sand-cream/70 rounded-2xl p-4 border border-sand-warm/80 text-xs">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-slateink-muted mb-1">
+                      Shipping Details
+                    </p>
+                    <p className="font-bold text-ocean-deep text-sm">{confirmedOrder.fullName}</p>
+                    <p className="text-slateink mt-0.5">{confirmedOrder.phone}</p>
+                    <p className="text-slateink-muted mt-0.5 leading-relaxed">{confirmedOrder.address}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-slateink-muted mb-1">
+                      Payment Summary
+                    </p>
+                    <p className="font-bold text-ocean-deep text-sm">
+                      {confirmedOrder.paymentSummary || confirmedOrder.paymentMethod}
+                    </p>
+                    <p className="text-emerald-700 font-semibold mt-0.5">
+                      Status: {confirmedOrder.paymentStatus || "Paid"}
+                    </p>
+                    <p className="text-slateink-muted mt-0.5">
+                      Tracking No: <span className="font-mono text-ocean-deep">{confirmedOrder.trackingNumber}</span>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Itemized List */}
+                <div>
+                  <h2 className="text-xs font-bold uppercase tracking-widest text-slateink-muted mb-3">
+                    Purchased Items ({confirmedOrder.items.reduce((s, it) => s + it.qty, 0)})
+                  </h2>
+                  <div className="divide-y divide-sand-shell border border-sand-warm/80 rounded-2xl overflow-hidden">
+                    {confirmedOrder.items.map((item, i) => (
+                      <div key={i} className="flex items-center justify-between gap-3 p-3.5 bg-white">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="w-12 h-12 rounded-xl object-contain bg-sand-cream p-1 border border-sand-warm/60 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-ocean-deep truncate">{item.name}</p>
+                            <p className="text-[11px] text-slateink-muted">
+                              {item.variantLabel ? `${item.variantLabel} • ` : ""}Qty {item.qty} × {formatRM(item.salePrice)}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-sm font-bold text-ocean-deep shrink-0">
+                          {formatRM(item.salePrice * item.qty)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Totals */}
+                <div className="bg-sand-cream/60 rounded-2xl p-4 border border-sand-warm/80 space-y-2 text-sm">
+                  <div className="flex justify-between text-slateink-muted">
+                    <span>Subtotal</span>
+                    <span>{formatRM(confirmedOrder.subtotal)}</span>
+                  </div>
+                  {confirmedOrder.discount > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-medium">
+                      <span>Voucher Discount</span>
+                      <span>-{formatRM(confirmedOrder.discount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-slateink-muted">
+                    <span>Malaysia Shipping</span>
+                    <span>{confirmedOrder.shipping === 0 ? "FREE" : formatRM(confirmedOrder.shipping)}</span>
+                  </div>
+                  <div className="flex justify-between text-base font-bold text-ocean-deep pt-2.5 border-t border-sand-warm">
+                    <span>Total Paid (MYR)</span>
+                    <span>{formatRM(confirmedOrder.total)}</span>
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-slateink-muted text-center">
+                  Ocevia Wellness Sdn. Bhd. • 07000 Langkawi, Kedah • Official Order Receipt
+                </p>
+
+                {/* Actions (hidden on print) */}
+                <div className="no-print flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-ocean-deep text-ocean-deep hover:bg-ocean-mist text-sm font-semibold transition"
+                  >
+                    <Icon name="Printer" className="w-4 h-4" /> Print Receipt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openOrderTracking(confirmedOrder.id)}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-ocean-deep hover:bg-ocean-lagoon text-white text-sm font-semibold shadow transition"
+                  >
+                    <Icon name="PackageCheck" className="w-4 h-4" /> View My Orders
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("shop", { category: "All" })}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-sand-shell hover:bg-sand-warm text-ocean-deep text-sm font-semibold transition"
+                  >
+                    Continue Shopping
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // ---- 2. EMPTY CART GUARD ----
+      if (cartItems.length === 0) {
+        return (
+          <div className="max-w-xl mx-auto px-4 py-20 text-center">
+            <div className="bg-white rounded-3xl border border-sand-warm p-10 shadow-sm">
+              <div className="w-16 h-16 rounded-full bg-sand-cream text-ocean-deep mx-auto flex items-center justify-center mb-4">
+                <Icon name="ShoppingBag" className="w-7 h-7" />
+              </div>
+              <h1 className="font-serif text-3xl font-bold text-ocean-deep">Your Cart is Empty</h1>
+              <p className="text-sm text-slateink-muted mt-2">
+                Add your favourite Langkawi Gamat Emas products to proceed with checkout.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigate("shop", { category: "All" })}
+                  className="px-6 py-3 rounded-xl bg-ocean-deep text-white text-sm font-semibold hover:bg-ocean-lagoon transition"
+                >
+                  Browse All Products
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openOrderTracking()}
+                  className="px-5 py-3 rounded-xl border border-sand-warm text-ocean-deep text-sm font-semibold hover:bg-sand-cream transition"
+                >
+                  View My Orders
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // ---- 3. MAIN 2-COLUMN CHECKOUT & PAYMENT SCREEN ----
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+          {/* Breadcrumb & Page Heading */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <button
+                type="button"
+                onClick={() => navigate("shop", { category: "All" })}
+                className="text-xs font-semibold text-slateink-muted hover:text-ocean-deep inline-flex items-center gap-1 mb-1"
+              >
+                <Icon name="ArrowLeft" className="w-3.5 h-3.5" /> Back to Shop
+              </button>
+              <h1 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep">
+                Secure Checkout
+              </h1>
+            </div>
+            {(!user || user.isAdmin) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingCheckout(true);
+                  setAuthModalMode("login");
+                }}
+                className="text-xs font-semibold text-ocean-deep underline hover:text-ocean-lagoon"
+              >
+                Have an account? Sign in to auto-fill address
+              </button>
+            )}
+          </div>
+
+          {/* Payment Declined Error Alert */}
+          {paymentError && (
+            <div className="mb-6 rounded-2xl border border-red-300 bg-red-50 px-5 py-4 flex items-start gap-3 text-red-800 shadow-sm">
+              <Icon name="AlertCircle" className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-bold">{paymentError}</p>
+                <p className="text-xs text-red-700/90 mt-0.5">
+                  Your cart items and shipping details have been kept intact. Please verify your details or try another payment method.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaymentError("")}
+                className="text-red-500 hover:text-red-700"
+              >
+                <Icon name="X" className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* LEFT COLUMN: SHIPPING FORM + 3-TAB PAYMENT SELECTOR */}
+            <div className="lg:col-span-7 space-y-6">
+              {/* STEP 1: SHIPPING DETAILS */}
+              <section className="bg-white rounded-3xl border border-sand-warm p-6 sm:p-7 shadow-sm">
+                <div className="flex items-center justify-between mb-5">
+                  <h2 className="font-serif text-2xl font-bold text-ocean-deep flex items-center gap-2.5">
+                    <span className="w-7 h-7 rounded-full bg-ocean-deep text-white font-sans text-xs font-bold flex items-center justify-center">
+                      1
+                    </span>
+                    Shipping Information
+                  </h2>
+                  {user && !user.isAdmin && user.address && (
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                      Saved Address Loaded
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-ocean-deep mb-1.5">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={shipping.fullName}
+                      onChange={(e) => {
+                        setShipping({ ...shipping, fullName: e.target.value });
+                        if (shippingErrors.fullName) setShippingErrors({ ...shippingErrors, fullName: "" });
+                      }}
+                      placeholder="e.g., Siti Aisyah binti Rahman"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition ${shippingErrors.fullName
+                        ? "border-red-400 bg-red-50/40"
+                        : "border-sand-warm focus:border-ocean-deep"
+                        }`}
+                    />
+                    {shippingErrors.fullName && (
+                      <p className="text-[11px] text-red-600 mt-1">{shippingErrors.fullName}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-ocean-deep mb-1.5">
+                      Phone Number *
+                    </label>
+                    <input
+                      type="tel"
+                      value={shipping.phone}
+                      onChange={(e) => {
+                        setShipping({ ...shipping, phone: e.target.value });
+                        if (shippingErrors.phone) setShippingErrors({ ...shippingErrors, phone: "" });
+                      }}
+                      placeholder="+60 12-345 6789"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition ${shippingErrors.phone
+                        ? "border-red-400 bg-red-50/40"
+                        : "border-sand-warm focus:border-ocean-deep"
+                        }`}
+                    />
+                    {shippingErrors.phone && (
+                      <p className="text-[11px] text-red-600 mt-1">{shippingErrors.phone}</p>
+                    )}
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-ocean-deep mb-1.5">
+                      Delivery Address *
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={shipping.address}
+                      onChange={(e) => {
+                        setShipping({ ...shipping, address: e.target.value });
+                        if (shippingErrors.address) setShippingErrors({ ...shippingErrors, address: "" });
+                      }}
+                      placeholder="House/Unit No., Street, Taman, Postcode & City"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition resize-none ${shippingErrors.address
+                        ? "border-red-400 bg-red-50/40"
+                        : "border-sand-warm focus:border-ocean-deep"
+                        }`}
+                    />
+                    {shippingErrors.address && (
+                      <p className="text-[11px] text-red-600 mt-1">{shippingErrors.address}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-ocean-deep mb-1.5">
+                      State (Malaysia)
+                    </label>
+                    <select
+                      value={shipping.state}
+                      onChange={(e) => setShipping({ ...shipping, state: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-sand-warm text-sm bg-white outline-none focus:border-ocean-deep"
+                    >
+                      {[
+                        "Kedah",
+                        "Kuala Lumpur",
+                        "Selangor",
+                        "Penang",
+                        "Johor",
+                        "Perak",
+                        "Melaka",
+                        "Negeri Sembilan",
+                        "Pahang",
+                        "Terengganu",
+                        "Kelantan",
+                        "Perlis",
+                        "Sabah",
+                        "Sarawak",
+                        "Putrajaya",
+                      ].map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-ocean-deep mb-1.5">
+                      Email for Receipt (Optional)
+                    </label>
+                    <input
+                      type="email"
+                      value={shipping.email}
+                      onChange={(e) => setShipping({ ...shipping, email: e.target.value })}
+                      placeholder="you@email.com"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-sand-warm text-sm outline-none focus:border-ocean-deep"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* STEP 2: REALISTIC 3-TAB PAYMENT METHOD SELECTOR */}
+              <section className="bg-white rounded-3xl border border-sand-warm p-6 sm:p-7 shadow-sm">
+                <h2 className="font-serif text-2xl font-bold text-ocean-deep flex items-center gap-2.5 mb-5">
+                  <span className="w-7 h-7 rounded-full bg-ocean-deep text-white font-sans text-xs font-bold flex items-center justify-center">
+                    2
+                  </span>
+                  Payment Method
+                </h2>
+
+                {/* 3 Payment Tabs */}
+                <div className="grid grid-cols-3 gap-2.5 mb-6">
+                  {[
+                    { id: "card", label: "Credit / Debit Card", icon: "CreditCard" },
+                    { id: "duitnow", label: "E-Wallet / DuitNow QR", icon: "QrCode" },
+                    { id: "fpx", label: "FPX Online Banking", icon: "Landmark" },
+                  ].map((tab) => {
+                    const active = paymentTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          setPaymentTab(tab.id);
+                          setPaymentError("");
+                          setFpxAuthOpen(false);
+                        }}
+                        className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border text-center transition ${active
+                          ? "border-ocean-deep bg-ocean-mist/60 text-ocean-deep shadow-sm"
+                          : "border-sand-warm text-slateink-muted hover:border-ocean-deep/40 hover:text-ocean-deep"
+                          }`}
+                      >
+                        <Icon name={tab.icon} className="w-5 h-5" />
+                        <span className="text-[11px] sm:text-xs font-bold leading-tight">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* TAB 1: CREDIT / DEBIT CARD */}
+                {paymentTab === "card" && (
+                  <form onSubmit={handleCardPay} className="space-y-4">
+                    <div className="flex items-center justify-between text-xs text-slateink-muted bg-sand-cream/70 rounded-xl px-3.5 py-2 border border-sand-warm/70">
+                      <span>Accepted Cards</span>
+                      <div className="flex items-center gap-2">
+                        <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${cardBrand === "VISA" ? "bg-ocean-deep text-white" : "bg-white text-ocean-deep border border-sand-warm"}`}>
+                          VISA
+                        </span>
+                        <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${cardBrand === "Mastercard" ? "bg-ocean-deep text-white" : "bg-white text-ocean-deep border border-sand-warm"}`}>
+                          Mastercard
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1.5">
+                        Cardholder Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={card.holderName}
+                        onChange={(e) => {
+                          setCard({ ...card, holderName: e.target.value });
+                          if (cardErrors.holderName) setCardErrors({ ...cardErrors, holderName: "" });
+                        }}
+                        placeholder="NAME AS ON CARD"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border text-sm uppercase outline-none ${cardErrors.holderName ? "border-red-400 bg-red-50/40" : "border-sand-warm focus:border-ocean-deep"}`}
+                      />
+                      {cardErrors.holderName && <p className="text-[11px] text-red-600 mt-1">{cardErrors.holderName}</p>}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1.5">
+                        Card Number *
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={19}
+                          value={card.number}
+                          onChange={(e) => {
+                            setCard({ ...card, number: formatCardNumber(e.target.value) });
+                            if (cardErrors.number) setCardErrors({ ...cardErrors, number: "" });
+                          }}
+                          placeholder="4532 1234 5678 9012"
+                          className={`w-full px-3.5 py-2.5 pr-20 rounded-xl border font-mono text-sm tracking-wider outline-none ${cardErrors.number ? "border-red-400 bg-red-50/40" : "border-sand-warm focus:border-ocean-deep"}`}
+                        />
+                        {cardBrand && (
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold px-2 py-0.5 rounded bg-ocean-mist text-ocean-deep">
+                            {cardBrand}
+                          </span>
+                        )}
+                      </div>
+                      {cardErrors.number && <p className="text-[11px] text-red-600 mt-1">{cardErrors.number}</p>}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-ocean-deep mb-1.5">
+                          Expiry Date (MM/YY) *
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={5}
+                          value={card.expiry}
+                          onChange={(e) => {
+                            setCard({ ...card, expiry: formatExpiry(e.target.value) });
+                            if (cardErrors.expiry) setCardErrors({ ...cardErrors, expiry: "" });
+                          }}
+                          placeholder="08/28"
+                          className={`w-full px-3.5 py-2.5 rounded-xl border font-mono text-sm outline-none ${cardErrors.expiry ? "border-red-400 bg-red-50/40" : "border-sand-warm focus:border-ocean-deep"}`}
+                        />
+                        {cardErrors.expiry && <p className="text-[11px] text-red-600 mt-1">{cardErrors.expiry}</p>}
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-ocean-deep mb-1.5">
+                          CVV (3 Digits) *
+                        </label>
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          maxLength={3}
+                          value={card.cvv}
+                          onChange={(e) => {
+                            setCard({ ...card, cvv: e.target.value.replace(/\D/g, "").slice(0, 3) });
+                            if (cardErrors.cvv) setCardErrors({ ...cardErrors, cvv: "" });
+                          }}
+                          placeholder="123"
+                          className={`w-full px-3.5 py-2.5 rounded-xl border font-mono text-sm outline-none ${cardErrors.cvv ? "border-red-400 bg-red-50/40" : "border-sand-warm focus:border-ocean-deep"}`}
+                        />
+                        {cardErrors.cvv && <p className="text-[11px] text-red-600 mt-1">{cardErrors.cvv}</p>}
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isProcessing}
+                      className="w-full py-3.5 rounded-xl bg-ocean-deep hover:bg-ocean-lagoon text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60"
+                    >
+                      <Icon name="Lock" className="w-4 h-4" />
+                      Pay Now • {formatRM(cartTotal)}
+                    </button>
+                  </form>
+                )}
+
+                {/* TAB 2: E-WALLET / DUITNOW QR */}
+                {paymentTab === "duitnow" && (
+                  <div className="text-center space-y-4">
+                    <div className="max-w-xs mx-auto rounded-3xl border-2 border-[#ED2C67]/30 bg-white p-5 shadow-sm">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ED2C67] text-white text-[11px] font-bold tracking-wide mb-3">
+                        DuitNow QR
+                      </div>
+                      <p className="text-xs font-bold text-ocean-deep">OCEVIA WELLNESS SDN. BHD.</p>
+                      <p className="text-lg font-extrabold text-ocean-deep mt-0.5 mb-3">
+                        {formatRM(cartTotal)}
+                      </p>
+
+                      {/* Crisp Simulated DuitNow QR Graphic */}
+                      <div className={`relative mx-auto w-44 h-44 rounded-2xl border border-sand-warm p-3 bg-white flex items-center justify-center ${qrSeconds === 0 ? "opacity-30 grayscale" : ""}`}>
+                        <svg viewBox="0 0 120 120" className="w-full h-full text-ocean-deep" fill="currentColor">
+                          {/* Top-Left Finder */}
+                          <rect x="6" y="6" width="30" height="30" rx="4" fill="none" stroke="currentColor" strokeWidth="6" />
+                          <rect x="15" y="15" width="12" height="12" rx="2" />
+                          {/* Top-Right Finder */}
+                          <rect x="84" y="6" width="30" height="30" rx="4" fill="none" stroke="currentColor" strokeWidth="6" />
+                          <rect x="93" y="15" width="12" height="12" rx="2" />
+                          {/* Bottom-Left Finder */}
+                          <rect x="6" y="84" width="30" height="30" rx="4" fill="none" stroke="currentColor" strokeWidth="6" />
+                          <rect x="15" y="93" width="12" height="12" rx="2" />
+                          {/* QR Data Modules */}
+                          <rect x="44" y="8" width="8" height="8" />
+                          <rect x="58" y="8" width="8" height="8" />
+                          <rect x="68" y="16" width="8" height="8" />
+                          <rect x="44" y="24" width="14" height="8" />
+                          <rect x="10" y="44" width="8" height="14" />
+                          <rect x="24" y="48" width="12" height="8" />
+                          <rect x="8" y="64" width="14" height="8" />
+                          <rect x="28" y="66" width="8" height="10" />
+                          <rect x="44" y="44" width="32" height="32" rx="6" fill="#ED2C67" />
+                          <text x="60" y="64" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold" fontFamily="sans-serif">QR</text>
+                          <rect x="84" y="44" width="10" height="10" />
+                          <rect x="100" y="44" width="12" height="8" />
+                          <rect x="84" y="60" width="14" height="8" />
+                          <rect x="104" y="60" width="8" height="16" />
+                          <rect x="44" y="84" width="10" height="10" />
+                          <rect x="60" y="86" width="14" height="8" />
+                          <rect x="44" y="102" width="18" height="8" />
+                          <rect x="70" y="100" width="12" height="12" />
+                          <rect x="88" y="84" width="12" height="12" />
+                          <rect x="104" y="88" width="8" height="10" />
+                          <rect x="92" y="102" width="20" height="10" />
+                        </svg>
+                      </div>
+
+                      {/* Countdown Timer */}
+                      <div className="mt-3 flex items-center justify-center gap-2 text-xs">
+                        {qrSeconds > 0 ? (
+                          <span className="inline-flex items-center gap-1.5 text-slateink-muted">
+                            <Icon name="Clock" className="w-3.5 h-3.5 text-gold-gamat" />
+                            Expires in <strong className="font-mono text-ocean-deep">{formatTimer(qrSeconds)}</strong>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setQrSeconds(300)}
+                            className="text-xs font-bold text-ocean-deep underline"
+                          >
+                            QR Expired — Generate New QR
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slateink-muted mt-1">
+                        Compatible with Touch 'n Go eWallet, MAE, GrabPay & Boost
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isProcessing || qrSeconds === 0}
+                      onClick={handleDuitNowPay}
+                      className="w-full py-3.5 rounded-xl bg-ocean-deep hover:bg-ocean-lagoon text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60"
+                    >
+                      <Icon name="ScanLine" className="w-4 h-4" />
+                      Confirm DuitNow QR Payment • {formatRM(cartTotal)}
+                    </button>
+                  </div>
+                )}
+
+                {/* TAB 3: FPX ONLINE BANKING */}
+                {paymentTab === "fpx" && (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-ocean-deep mb-1.5">
+                        Select Your Malaysian Bank (FPX)
+                      </label>
+                      <select
+                        value={fpxBank}
+                        onChange={(e) => {
+                          setFpxBank(e.target.value);
+                          setFpxAuthOpen(false);
+                        }}
+                        className="w-full px-3.5 py-3 rounded-xl border border-sand-warm text-sm font-medium bg-white outline-none focus:border-ocean-deep"
+                      >
+                        <option value="Maybank2u">Maybank2u</option>
+                        <option value="CIMB Clicks">CIMB Clicks</option>
+                        <option value="Public Bank">Public Bank (PBe)</option>
+                        <option value="RHB Now">RHB Now</option>
+                        <option value="Hong Leong Connect">Hong Leong Connect</option>
+                        <option value="AmOnline">AmOnline</option>
+                        <option value="Bank Islam">Bank Islam</option>
+                      </select>
+                    </div>
+
+                    {!fpxAuthOpen ? (
+                      <button
+                        type="button"
+                        onClick={handleOpenFpxAuth}
+                        className="w-full py-3.5 rounded-xl bg-ocean-deep hover:bg-ocean-lagoon text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2"
+                      >
+                        <Icon name="Landmark" className="w-4 h-4" />
+                        Proceed to {fpxBank} Authorization • {formatRM(cartTotal)}
+                      </button>
+                    ) : (
+                      <form
+                        onSubmit={handleApproveFpx}
+                        className="rounded-2xl border border-ocean-deep/25 bg-ocean-mist/40 p-5 space-y-3.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-gold-gamat">
+                              FPX Online Banking Gateway
+                            </p>
+                            <p className="text-sm font-bold text-ocean-deep">{fpxBank} Secure Authorization</p>
+                          </div>
+                          <span className="text-sm font-extrabold text-ocean-deep">{formatRM(cartTotal)}</span>
+                        </div>
+                        <p className="text-xs text-slateink-muted">
+                          Merchant: <strong>Ocevia Wellness Sdn. Bhd.</strong> • Enter your online banking username to authorize this FPX transfer.
+                        </p>
+                        <div>
+                          <label className="block text-xs font-semibold text-ocean-deep mb-1">
+                            {fpxBank} Username
+                          </label>
+                          <input
+                            type="text"
+                            value={fpxUsername}
+                            onChange={(e) => {
+                              setFpxUsername(e.target.value);
+                              setFpxError("");
+                            }}
+                            placeholder="Enter your banking username"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-sand-warm bg-white text-sm outline-none focus:border-ocean-deep"
+                          />
+                          {fpxError && <p className="text-[11px] text-red-600 mt-1">{fpxError}</p>}
+                        </div>
+                        <div className="flex items-center gap-2.5 pt-1">
+                          <button
+                            type="submit"
+                            disabled={isProcessing}
+                            className="flex-1 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
+                          >
+                            <Icon name="ShieldCheck" className="w-4 h-4" />
+                            Approve &amp; Pay Now
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFpxAuthOpen(false)}
+                            className="px-4 py-3 rounded-xl border border-sand-warm bg-white text-slateink-muted hover:text-ocean-deep text-xs font-semibold"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {/* RIGHT COLUMN: STICKY ORDER SUMMARY */}
+            <aside className="lg:col-span-5 lg:sticky lg:top-28 bg-white rounded-3xl border border-sand-warm p-6 shadow-sm space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-sand-shell">
+                <h2 className="font-serif text-2xl font-bold text-ocean-deep">Order Summary</h2>
+                <span className="text-xs font-semibold text-slateink-muted">
+                  {cartItems.reduce((s, it) => s + it.qty, 0)} item(s)
+                </span>
+              </div>
+
+              <div className="space-y-3 max-h-[320px] overflow-y-auto pr-1 ocevia-scroll">
+                {cartItems.map((item) => (
+                  <div key={item.cartKey} className="flex items-center gap-3">
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="w-14 h-14 rounded-xl object-contain bg-sand-cream p-1 border border-sand-warm/70 shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs sm:text-sm font-semibold text-ocean-deep truncate">
+                        {item.name}
+                      </p>
+                      <p className="text-[11px] text-slateink-muted">
+                        {item.variantLabel ? `${item.variantLabel} • ` : ""}Qty {item.qty}
+                      </p>
+                    </div>
+                    <span className="text-xs sm:text-sm font-bold text-ocean-deep shrink-0">
+                      {formatRM(item.salePrice * item.qty)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2 text-sm pt-4 border-t border-sand-shell">
+                <div className="flex justify-between text-slateink-muted">
+                  <span>Subtotal</span>
+                  <span>{formatRM(cartSubtotal)}</span>
+                </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-medium">
+                    <span>Promo ({appliedPromo})</span>
+                    <span>-{formatRM(discountAmount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-slateink-muted">
+                  <span>Malaysia Shipping (Free RM80+)</span>
+                  <span className={shippingCost === 0 ? "text-emerald-700 font-bold" : ""}>
+                    {shippingCost === 0 ? "FREE" : formatRM(shippingCost)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-lg font-bold text-ocean-deep pt-3 border-t border-sand-warm">
+                  <span>Total (MYR)</span>
+                  <span>{formatRM(cartTotal)}</span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-sand-cream/70 p-3.5 text-[11px] text-slateink-muted flex items-start gap-2.5 border border-sand-warm/60">
+                <Icon name="ShieldCheck" className="w-4 h-4 text-ocean-deep shrink-0 mt-0.5" />
+                <span>
+                  256-bit SSL Encrypted Checkout • JAKIM Halal Certified &amp; USM Lab-Verified Langkawi Gamat Emas.
+                </span>
+              </div>
+            </aside>
+          </div>
+
+          {/* 2-SECOND REALISTIC PAYMENT PROCESSING OVERLAY */}
+          {isProcessing && (
+            <div className="fixed inset-0 z-[100] bg-ocean-deep/65 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white rounded-3xl max-w-sm w-full p-8 text-center shadow-2xl border border-sand-warm">
+                <div className="w-14 h-14 mx-auto rounded-full border-4 border-ocean-mist border-t-ocean-deep animate-spin mb-5" />
+                <h3 className="font-serif text-2xl font-bold text-ocean-deep">
+                  {processingLabel}
+                </h3>
+                <p className="text-xs text-slateink-muted mt-2">
+                  Verifying your payment securely with the Malaysian payment gateway...
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       );
     }
@@ -4032,6 +5049,231 @@
       );
     }
 
+    // ==================== MINIMALIST 3D ROUNDED CATEGORY SHOWCASE (HOMEPAGE) ====================
+    function HomeCategoryCarousel() {
+      const { navigate, openCategory } = useStore();
+      const categories = DATA.categories || [];
+      const [activeIdx, setActiveIdx] = useState(0);
+      const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+      const dragStartX = useRef(null);
+
+      const count = categories.length;
+      const activeCat = categories[activeIdx] || categories[0];
+
+      const stepCategory = (delta) => {
+        if (!count) return;
+        setActiveIdx((prev) => (prev + delta + count) % count);
+        setTilt({ rx: 0, ry: 0 });
+      };
+
+      const handlePointerDown = (e) => {
+        dragStartX.current = e.clientX;
+      };
+
+      const handlePointerUp = (e) => {
+        if (dragStartX.current === null) return;
+        const dx = e.clientX - dragStartX.current;
+        dragStartX.current = null;
+        if (Math.abs(dx) > 45) {
+          stepCategory(dx < 0 ? 1 : -1);
+        }
+      };
+
+      const handleActiveTilt = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        setTilt({ rx: -ny * 8, ry: nx * 12 });
+      };
+
+      if (!activeCat) return null;
+
+      return (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+          {/* Minimalist Editorial Header */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-gamat">
+                Five Wellness Pillars
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-1">
+                Our Product Categories
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("shop", { category: "All" })}
+              className="text-sm font-semibold text-ocean-deep hover:text-ocean-lagoon inline-flex items-center gap-1.5 transition"
+            >
+              Explore All 25 Products <Icon name="ArrowRight" className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Clean White Gallery 3D Rounded Orbit Showcase */}
+          <div
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
+            className="relative bg-white rounded-[2rem] border border-sand-warm/80 overflow-hidden px-4 sm:px-8 pt-8 pb-10 select-none"
+          >
+            {/* Subtle Architectural Floor Orbit Ellipses */}
+            <div className="pointer-events-none absolute inset-x-0 top-[210px] sm:top-[245px] flex items-center justify-center">
+              <div className="w-[82%] max-w-[760px] h-[110px] sm:h-[135px] rounded-[50%] border border-sand-warm/80" />
+            </div>
+            <div className="pointer-events-none absolute inset-x-0 top-[232px] sm:top-[268px] flex items-center justify-center">
+              <div className="w-[54%] max-w-[460px] h-[66px] sm:h-[82px] rounded-[50%] border border-gold-gamat/20" />
+            </div>
+
+            {/* Minimalist Left / Right Orbit Controls */}
+            <button
+              type="button"
+              onClick={() => stepCategory(-1)}
+              aria-label="Previous product category"
+              className="absolute left-3 sm:left-6 top-[165px] sm:top-[195px] z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-ocean-deep text-ocean-deep hover:text-white border border-sand-warm shadow-sm flex items-center justify-center transition"
+            >
+              <Icon name="ChevronLeft" className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => stepCategory(1)}
+              aria-label="Next product category"
+              className="absolute right-3 sm:right-6 top-[165px] sm:top-[195px] z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-ocean-deep text-ocean-deep hover:text-white border border-sand-warm shadow-sm flex items-center justify-center transition"
+            >
+              <Icon name="ChevronRight" className="w-5 h-5" />
+            </button>
+
+            {/* 3D Orbital Stage (5 Category Group Pictures) */}
+            <div
+              className="relative h-[300px] sm:h-[360px] w-full flex items-center justify-center"
+              style={{ perspective: "1450px" }}
+            >
+              {categories.map((cat, idx) => {
+                let diff = idx - activeIdx;
+                if (diff > count / 2) diff -= count;
+                if (diff < -count / 2) diff += count;
+
+                const angleDeg = (diff / count) * 360;
+                const angleRad = (angleDeg * Math.PI) / 180;
+                const isActive = diff === 0;
+
+                const radiusX = 305;
+                const radiusZ = 150;
+                const x = Math.sin(angleRad) * radiusX;
+                const z = Math.cos(angleRad) * radiusZ;
+                const depthFactor = (z + radiusZ) / (2 * radiusZ);
+                const scale = isActive ? 1.06 : 0.58 + depthFactor * 0.24;
+                const yOffset = isActive ? -8 : 22 - depthFactor * 18;
+                const rotateY = -angleDeg * 0.24;
+                const opacity = isActive ? 1 : 0.34 + depthFactor * 0.44;
+                const zIndex = isActive ? 30 : Math.round(10 + depthFactor * 18);
+                const imgSrc = cat.homeShowcaseImage || cat.image;
+
+                const transformStr = `translate3d(${x}px, ${yOffset}px, ${z}px) scale(${scale}) rotateX(${isActive ? tilt.rx : 0
+                  }deg) rotateY(${isActive ? tilt.ry : rotateY}deg)`;
+
+                return (
+                  <div
+                    key={cat.id}
+                    onClick={() => {
+                      if (isActive) openCategory(cat.id);
+                      else {
+                        setActiveIdx(idx);
+                        setTilt({ rx: 0, ry: 0 });
+                      }
+                    }}
+                    onMouseMove={isActive ? handleActiveTilt : undefined}
+                    onMouseLeave={isActive ? () => setTilt({ rx: 0, ry: 0 }) : undefined}
+                    style={{
+                      transform: transformStr,
+                      opacity,
+                      zIndex,
+                      transition: isActive
+                        ? "transform 0.26s ease-out, opacity 0.45s ease"
+                        : "transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease",
+                    }}
+                    className="absolute cursor-pointer will-change-transform flex flex-col items-center"
+                  >
+                    {/* Clean Category Product Group Visual Slot */}
+                    <div className="relative w-[240px] h-[215px] sm:w-[340px] sm:h-[265px] flex items-center justify-center">
+                      <StandaloneProductImage
+                        src={imgSrc}
+                        alt={cat.name}
+                        draggable="false"
+                        className={`ocevia-hd-img max-w-full max-h-full object-contain rounded-2xl transition-all duration-500 ${isActive
+                          ? "drop-shadow-[0_22px_20px_rgba(11,59,60,0.18)]"
+                          : "drop-shadow-[0_10px_12px_rgba(11,59,60,0.10)]"
+                          }`}
+                      />
+                    </div>
+
+                    {/* Soft Studio Floor Shadow */}
+                    <div
+                      className={`mx-auto mt-1 rounded-full blur-md transition-all ${isActive
+                        ? "w-44 h-3 bg-ocean-deep/18"
+                        : "w-24 h-2 bg-ocean-deep/10"
+                        }`}
+                    />
+
+                    {/* Subtle Name Under Neighboring Categories */}
+                    {!isActive && (
+                      <p className="text-center text-[11px] font-medium text-ocean-deep/70 mt-2 max-w-[160px] truncate">
+                        {cat.name}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Minimalist Active Category Info + View More CTA */}
+            <div className="relative z-30 max-w-xl mx-auto text-center mt-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slateink-muted">
+                0{activeIdx + 1} / 0{count}
+              </p>
+              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ocean-deep mt-1">
+                {activeCat.name}
+              </h3>
+              <p className="text-xs sm:text-sm text-slateink-muted mt-2 leading-relaxed max-w-md mx-auto">
+                {activeCat.headerDesc}
+              </p>
+
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={() => openCategory(activeCat.id)}
+                  className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-ocean-deep hover:bg-ocean-lagoon text-white text-xs sm:text-sm font-semibold tracking-wide transition active:scale-[0.98]"
+                >
+                  View More <Icon name="ArrowRight" className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Minimalist 5-Category Selector Strip */}
+            <div className="relative z-30 mt-7 pt-5 border-t border-sand-shell flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+              {categories.map((cat, idx) => {
+                const isCurrent = idx === activeIdx;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveIdx(idx);
+                      setTilt({ rx: 0, ry: 0 });
+                    }}
+                    className={`pb-1 text-xs font-semibold tracking-wide border-b-2 transition ${isCurrent
+                      ? "text-ocean-deep border-gold-gamat"
+                      : "text-slateink-muted/75 border-transparent hover:text-ocean-deep"
+                      }`}
+                  >
+                    {cat.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
     // ==================== 1. HOME PAGE VIEW ====================
     function HomePage() {
       const {
@@ -4256,58 +5498,8 @@
             </section>
           )}
 
-          {/* 2. OUR PRODUCT CATEGORIES (5 MAIN PILLARS) */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-gamat">
-                  Five Wellness Pillars
-                </p>
-                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-1">
-                  Our Product Categories
-                </h2>
-              </div>
-              <button
-                onClick={() => navigate("shop", { category: "All" })}
-                className="text-sm font-semibold text-ocean-deep hover:text-ocean-lagoon inline-flex items-center gap-1"
-              >
-                Explore All 25 Products <Icon name="ArrowRight" className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
-              {DATA.categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => openCategory(cat.id)}
-                  className="group text-left bg-white rounded-2xl border border-sand-warm overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
-                >
-                  <div className="aspect-[4/3] bg-sand-shell overflow-hidden relative">
-                    <img
-                      src={cat.image}
-                      alt={cat.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-ocean-deep">
-                      {cat.badge}
-                    </span>
-                  </div>
-                  <div className="p-4 flex flex-col flex-1">
-                    <h3 className="font-serif text-xl font-bold text-ocean-deep group-hover:text-ocean-lagoon transition">
-                      {cat.name}
-                    </h3>
-                    <p className="text-xs text-slateink-muted mt-1.5 leading-relaxed flex-1">
-                      {cat.shortDesc}
-                    </p>
-                    <span className="mt-3 text-xs font-bold text-ocean-deep inline-flex items-center gap-1 group-hover:gap-2 transition-all">
-                      Browse Category <Icon name="ArrowRight" className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
+          {/* 2. OUR PRODUCT CATEGORIES (MINIMALIST 3D ROUNDED SHOWCASE — 5 PILLARS) */}
+          <HomeCategoryCarousel />
 
           {/* 3. CINEMATIC VIDEO SHOWCASE (oceviavideo2.mp4) */}
           <OceviaVideoShowcase />
@@ -5076,91 +6268,6 @@
                   </div>
                 </div>
               )}
-            </div>
-          </section>
-
-          {/* ACT 2: THE SCIENCE OF LANGKAWI SEA CUCUMBER FOR THIS CATEGORY */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16">
-            <div className="bg-white rounded-3xl p-7 sm:p-11 border border-sand-warm shadow-sm space-y-10">
-              <div className="grid lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-7 space-y-4">
-                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-gold-gamat">
-                    Marine Wellness Science • Stichopus hermanni
-                  </p>
-                  <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep leading-tight">
-                    {exp.scienceTitle}
-                  </h2>
-                  <p className="text-base text-slateink-muted leading-relaxed">
-                    {exp.scienceBody}
-                  </p>
-                  <div className="pt-1">
-                    <button
-                      onClick={() => openCoa(spotlightProduct ? spotlightProduct.batchId : "OCV-2026-B041")}
-                      className="inline-flex items-center gap-2 text-sm font-bold text-ocean-deep hover:text-ocean-lagoon underline"
-                    >
-                      <Icon name="FileCheck2" className="w-4 h-4 text-gold-gamat" />
-                      Inspect USM Lab Certificate of Analysis for {category.name} →
-                    </button>
-                  </div>
-                </div>
-
-                <div className="lg:col-span-5">
-                  <div className="rounded-2xl overflow-hidden aspect-[4/3] border border-sand-warm shadow-sm">
-                    <img
-                      src={category.image}
-                      alt={category.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 3 Bio-Active Contribution Cards */}
-              <div className="grid md:grid-cols-3 gap-5 pt-2">
-                {exp.bioActives.map((item) => (
-                  <div
-                    key={item.title}
-                    className="p-6 rounded-2xl bg-sand-cream border border-sand-warm space-y-2.5"
-                  >
-                    <div className="w-11 h-11 rounded-xl bg-ocean-deep text-gold-light flex items-center justify-center shadow-sm">
-                      <Icon name={item.icon} className="w-5 h-5" />
-                    </div>
-                    <h3 className="font-serif text-2xl font-bold text-ocean-deep">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm text-slateink-muted leading-relaxed">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* 3-Step Recommended Daily Ritual */}
-              <div className="bg-ocean-mist/60 rounded-2xl p-6 sm:p-8 border border-ocean-lagoon/20">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-ocean-lagoon">
-                      Recommended Daily Ritual
-                    </p>
-                    <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ocean-deep">
-                      How Our 5 {category.name} Products Work Together
-                    </h3>
-                  </div>
-                </div>
-                <div className="grid md:grid-cols-3 gap-5">
-                  {exp.dailyRitual.map((r) => (
-                    <div key={r.step} className="bg-white rounded-2xl p-5 border border-sand-warm">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-gold-gamat">
-                        {r.step}
-                      </span>
-                      <h4 className="font-serif text-xl font-bold text-ocean-deep mt-1">
-                        {r.title}
-                      </h4>
-                      <p className="text-xs sm:text-sm text-slateink-muted mt-1.5 leading-relaxed">
-                        {r.desc}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
             </div>
           </section>
 
@@ -6372,7 +7479,7 @@
           setAuthModalMode(null);
           if (pendingCheckout) {
             setPendingCheckout(false);
-            setIsCheckoutOpen(true);
+            navigate("checkout");
             showToast(`Account created! Proceeding to checkout, ${res.account.name}.`);
           } else {
             showToast(`Account created! Welcome, ${res.account.name}`);
@@ -6390,7 +7497,7 @@
         setAuthModalMode(null);
         if (pendingCheckout) {
           setPendingCheckout(false);
-          setIsCheckoutOpen(true);
+          navigate("checkout");
           showToast(`Welcome back, ${res.account.name}! Proceeding to checkout.`);
         } else {
           showToast(`Welcome back, ${res.account.name}`);
@@ -7869,7 +8976,15 @@
 
           {/* ==================== TAB 2: ANALYTICS & EXECUTIVE REPORTING ==================== */}
           {activeTab === "analytics" && (
-            <div className="space-y-6 animate-fade-in">
+            <div id="admin-report-printable" className="space-y-6 animate-fade-in">
+              <div className="hidden print:block pb-4 border-b border-sand-warm">
+                <h1 className="font-serif text-2xl font-bold text-ocean-deep">
+                  OCEVIA Wellness Sdn. Bhd. — Category Performance &amp; Inventory Report
+                </h1>
+                <p className="text-xs text-slateink-muted">
+                  Generated {new Date().toLocaleString("en-MY")} • Total Revenue: {formatRM(totalRevenue)} • Inventory Valuation: {formatRM(totalInventoryValue)} ({totalStockUnits} units)
+                </p>
+              </div>
               <div className="grid lg:grid-cols-12 gap-6">
                 {/* Category Inventory Valuation & Sales Breakdown */}
                 <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-sand-warm space-y-5">
@@ -7884,7 +8999,7 @@
                     </div>
                     <button
                       onClick={() => window.print()}
-                      className="px-3.5 py-1.5 rounded-lg border border-sand-warm text-xs font-semibold text-ocean-deep hover:bg-sand-cream"
+                      className="no-print px-3.5 py-1.5 rounded-lg border border-sand-warm text-xs font-semibold text-ocean-deep hover:bg-sand-cream"
                     >
                       Print Report
                     </button>
@@ -9026,6 +10141,7 @@
             {page === "product" && <ProductDetailPage />}
             {page === "wishlist" && <WishlistPage />}
             {page === "tracking" && <OrderTrackingPage />}
+            {page === "checkout" && <CheckoutPage />}
             {page === "about" && <AboutPage />}
             {page === "quality" && <QualityPage />}
             {page === "contact" && <ContactPage />}

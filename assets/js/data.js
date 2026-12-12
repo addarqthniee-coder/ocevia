@@ -22,6 +22,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Functional Gamat-infused snacks, drinks, and desserts including Gamat Fish Ball, Crunch Biscuits, Creamy Gelato, Cocoa Bites, and Sea Cucumber Konjac Jelly.",
       headerDesc: "Wholesome functional snacks, coastal desserts, and marine-infused treats crafted with lab-verified Gamat Emas for everyday vitality.",
       image: "assets/images/cat-food.jpg",
+      homeShowcaseImage: "assets/images/cat-food.jpg",
       badge: "5 Functional Treats",
       experience: {
         eyebrow: "Functional Marine Nutrition • Zero Fishy Taste",
@@ -60,6 +61,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Daily marine sun protection and hydration featuring UV Shield Sunscreen, Body Lotion, Foaming Cleanser, Radiance Sheet Mask, and Lip Balm.",
       headerDesc: "Pure liquid extracts and marine formulations derived from Gamat Emas for skin health, barrier renewal, and gentle daily protection.",
       image: "assets/images/cat-skincare.jpg",
+      homeShowcaseImage: "assets/images/cat-skincare.jpg",
       badge: "5 Marine Formulas",
       experience: {
         eyebrow: "Marine Bio-Collagen Dermal Care",
@@ -98,6 +100,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Gentle daily hygiene essentials including Herbal Toothpaste, Scalp Care Shampoo, Handmade Soap Bar, Shower Gel, and Smooth Hair Conditioner.",
       headerDesc: "Botanical, sulfate-gentle bath and daily hygiene essentials enriched with Stichopus hermanni extract for the whole family.",
       image: "assets/images/cat-personal.jpg",
+      homeShowcaseImage: "assets/images/cat-personal.jpg",
       badge: "5 Daily Essentials",
       experience: {
         eyebrow: "Microbiome-Gentle Coastal Hygiene",
@@ -136,6 +139,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Concentrated wellness nutrition featuring Beauty Jelly, Pure Extract Capsules, Premix Herbal Coffee, Oral Care Gel, and Marine Collagen Drink.",
       headerDesc: "Concentrated JAKIM Halal marine nutrition and bio-active Gamat Emas tonics formulated for internal recovery and sustained vitality.",
       image: "assets/images/cat-supplements.jpg",
+      homeShowcaseImage: "assets/images/cat-supplements.jpg",
       badge: "5 Clinical Tonics",
       experience: {
         eyebrow: "Internal Vitality, Recovery & Collagen Nutrition",
@@ -174,6 +178,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Fast-acting soothing relief including Eczema Relief Cream, Warming Massage Oil, Pure Gamat Healing Oil, Herbal Cough Syrup, and Cooling Soothing Gel.",
       headerDesc: "Fast-acting Langkawi marine apothecary remedies for skin calm, minor wounds, joint comfort, and post-procedure soothing care.",
       image: "assets/images/cat-topical.jpg",
+      homeShowcaseImage: "assets/images/cat-topical.jpg",
       badge: "5 Soothing Remedies",
       experience: {
         eyebrow: "Langkawi Heritage Recovery Apothecary",

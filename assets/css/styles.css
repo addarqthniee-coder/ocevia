@@ -241,23 +241,40 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   animation-play-state: paused;
 }
 
-/* Print COA cleanly */
+/* Print COA & Admin Analytics Report cleanly */
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   body * {
     visibility: hidden;
   }
 
   #coa-printable,
-  #coa-printable * {
+  #coa-printable *,
+  #admin-report-printable,
+  #admin-report-printable *,
+  #receipt-printable,
+  #receipt-printable * {
     visibility: visible;
   }
 
-  #coa-printable {
+  #coa-printable,
+  #admin-report-printable,
+  #receipt-printable {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
+    padding: 16px;
+    background: #ffffff !important;
     box-shadow: none !important;
+  }
+
+  .no-print {
+    display: none !important;
   }
 }
 
@@ -302,9 +319,14 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   pointer-events: auto;
 }
 
-/* ==================== MODERN OCEAN WAVE HOVER REVEAL (BOTTOM TO TOP) ==================== */
+/* ==================== MODERN OCEAN WAVE HOVER REVEAL (SLOW LUMINOUS BOTTOM-TO-TOP) ==================== */
 .ocevia-wave-stage .ocevia-wave-primary {
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.9s ease;
+}
+
+.ocevia-wave-stage.is-hovered .ocevia-wave-primary,
+.ocevia-wave-stage:hover .ocevia-wave-primary {
+  transform: scale(0.985);
 }
 
 .ocevia-wave-stage .ocevia-wave-layer {
@@ -313,38 +335,71 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   overflow: hidden;
   pointer-events: none;
   clip-path: inset(100% 0 0 0);
-  transition: clip-path 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: clip-path 1.15s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: clip-path;
 }
 
-.ocevia-wave-stage.is-hovered .ocevia-wave-layer {
+.ocevia-wave-stage.is-hovered .ocevia-wave-layer,
+.ocevia-wave-stage:hover .ocevia-wave-layer {
   clip-path: inset(0% 0 0 0);
 }
 
 .ocevia-wave-stage .ocevia-wave-layer img {
-  transform: scale(1.08);
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(1.07);
+  transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
-.ocevia-wave-stage.is-hovered .ocevia-wave-layer img {
-  transform: scale(1.02);
+.ocevia-wave-stage.is-hovered .ocevia-wave-layer img,
+.ocevia-wave-stage:hover .ocevia-wave-layer img {
+  transform: scale(1.015);
+}
+
+.ocevia-wave-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  background: linear-gradient(
+    to top,
+    rgba(20, 184, 166, 0.24) 0%,
+    rgba(197, 160, 89, 0.22) 32%,
+    rgba(255, 255, 255, 0.16) 62%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateY(100%);
+  transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+  will-change: transform, opacity;
+}
+
+.ocevia-wave-stage.is-hovered .ocevia-wave-glow,
+.ocevia-wave-stage:hover .ocevia-wave-glow {
+  transform: translateY(-12%);
+  opacity: 1;
 }
 
 .ocevia-wave-crest {
   position: absolute;
-  left: -12%;
-  width: 124%;
-  height: 46px;
-  bottom: -46px;
+  left: -14%;
+  width: 128%;
+  height: 58px;
+  bottom: -58px;
   pointer-events: none;
   opacity: 0;
-  transition: bottom 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
-  will-change: bottom, opacity;
+  filter: drop-shadow(0 -8px 16px rgba(45, 212, 191, 0.85))
+          drop-shadow(0 0 22px rgba(212, 175, 55, 0.72));
+  transition: bottom 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.4s ease,
+              transform 1.15s ease-out;
+  transform: translateX(0);
+  will-change: bottom, opacity, transform;
   z-index: 6;
 }
 
-.ocevia-wave-stage.is-hovered .ocevia-wave-crest {
+.ocevia-wave-stage.is-hovered .ocevia-wave-crest,
+.ocevia-wave-stage:hover .ocevia-wave-crest {
   bottom: 100%;
-  opacity: 0.95;
+  opacity: 1;
+  transform: translateX(4%);
 }
