@@ -319,9 +319,9 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   pointer-events: auto;
 }
 
-/* ==================== MODERN OCEAN WAVE HOVER REVEAL (SLOW LUMINOUS BOTTOM-TO-TOP) ==================== */
+/* ==================== MODERN OCEAN WAVE HOVER REVEAL (BOTTOM-TO-TOP WAVE THAT CLEARS COMPLETELY) ==================== */
 .ocevia-wave-stage .ocevia-wave-primary {
-  transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.9s ease;
+  transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.85s ease;
 }
 
 .ocevia-wave-stage.is-hovered .ocevia-wave-primary,
@@ -335,7 +335,7 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   overflow: hidden;
   pointer-events: none;
   clip-path: inset(100% 0 0 0);
-  transition: clip-path 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: clip-path 1.05s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: clip-path;
 }
 
@@ -345,14 +345,50 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
 }
 
 .ocevia-wave-stage .ocevia-wave-layer img {
-  transform: scale(1.07);
-  transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(1.06);
+  transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
 .ocevia-wave-stage.is-hovered .ocevia-wave-layer img,
 .ocevia-wave-stage:hover .ocevia-wave-layer img {
-  transform: scale(1.015);
+  transform: scale(1.01);
+}
+
+@keyframes oceviaWaveGlowSweep {
+  0% {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  25% {
+    opacity: 0.7;
+  }
+  75% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-115%);
+  }
+}
+
+@keyframes oceviaWaveCrestSweep {
+  0% {
+    bottom: -62px;
+    opacity: 0;
+    transform: translateX(0);
+  }
+  18% {
+    opacity: 0.95;
+  }
+  82% {
+    opacity: 0.85;
+  }
+  100% {
+    bottom: 112%;
+    opacity: 0;
+    transform: translateX(4%);
+  }
 }
 
 .ocevia-wave-glow {
@@ -361,45 +397,120 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   pointer-events: none;
   z-index: 5;
   opacity: 0;
-  background: linear-gradient(
-    to top,
-    rgba(20, 184, 166, 0.24) 0%,
-    rgba(197, 160, 89, 0.22) 32%,
-    rgba(255, 255, 255, 0.16) 62%,
+  background: radial-gradient(
+    ellipse 115% 36% at 50% 50%,
+    rgba(45, 212, 191, 0.28) 0%,
+    rgba(223, 190, 113, 0.22) 45%,
     rgba(255, 255, 255, 0) 100%
   );
-  transform: translateY(100%);
-  transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
   will-change: transform, opacity;
 }
 
 .ocevia-wave-stage.is-hovered .ocevia-wave-glow,
 .ocevia-wave-stage:hover .ocevia-wave-glow {
-  transform: translateY(-12%);
-  opacity: 1;
+  animation: oceviaWaveGlowSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .ocevia-wave-crest {
   position: absolute;
   left: -14%;
   width: 128%;
-  height: 58px;
-  bottom: -58px;
+  height: 56px;
+  bottom: -62px;
   pointer-events: none;
   opacity: 0;
-  filter: drop-shadow(0 -8px 16px rgba(45, 212, 191, 0.85))
-          drop-shadow(0 0 22px rgba(212, 175, 55, 0.72));
-  transition: bottom 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-              opacity 0.4s ease,
-              transform 1.15s ease-out;
-  transform: translateX(0);
+  filter: drop-shadow(0 -8px 16px rgba(45, 212, 191, 0.8))
+          drop-shadow(0 0 20px rgba(212, 175, 55, 0.65));
   will-change: bottom, opacity, transform;
   z-index: 6;
 }
 
 .ocevia-wave-stage.is-hovered .ocevia-wave-crest,
 .ocevia-wave-stage:hover .ocevia-wave-crest {
-  bottom: 100%;
-  opacity: 1;
-  transform: translateX(4%);
+  animation: oceviaWaveCrestSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ==================== NORDHAVN-INSPIRED TACTILE SPINNING HALF-TABLE HERO ==================== */
+.ocevia-linen-hero {
+  background-color: #101415;
+  background-image:
+    radial-gradient(ellipse 68% 85% at 24% 48%, rgba(58, 69, 74, 0.34) 0%, rgba(16, 20, 21, 0.08) 54%, rgba(8, 10, 11, 0.88) 100%),
+    linear-gradient(128deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.32) 28%, rgba(255, 255, 255, 0.045) 52%, rgba(0, 0, 0, 0.44) 76%, rgba(255, 255, 255, 0.025) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.014) 0px,
+      rgba(255, 255, 255, 0.014) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.012) 0px,
+      rgba(255, 255, 255, 0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+.ocevia-walnut-table {
+  border-radius: 9999px;
+  background-color: #4a3121;
+  background-image:
+    radial-gradient(circle at 38% 34%, rgba(255, 232, 200, 0.14) 0%, rgba(120, 74, 44, 0.08) 38%, rgba(24, 14, 8, 0.56) 100%),
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      rgba(36, 20, 11, 0.16) 0px,
+      rgba(36, 20, 11, 0.16) 2px,
+      rgba(124, 82, 52, 0.07) 2px,
+      rgba(124, 82, 52, 0.07) 9px
+    ),
+    conic-gradient(
+      from 15deg at 50% 50%,
+      #593b27 0deg,
+      #3f2819 48deg,
+      #63432d 105deg,
+      #462c1c 168deg,
+      #5b3d28 228deg,
+      #3a2315 292deg,
+      #593b27 360deg
+    );
+  box-shadow:
+    inset 0 0 0 2px rgba(212, 174, 130, 0.24),
+    inset 0 0 0 11px rgba(42, 24, 14, 0.52),
+    inset 0 0 65px rgba(14, 8, 4, 0.65),
+    -26px 18px 75px rgba(0, 0, 0, 0.82),
+    0 24px 90px rgba(0, 0, 0, 0.72);
+}
+
+.ocevia-table-brass-ring {
+  border-radius: 9999px;
+  border: 3px solid rgba(216, 186, 136, 0.72);
+  background: radial-gradient(circle, rgba(22, 14, 9, 0.7) 40%, rgba(64, 42, 27, 0.45) 100%);
+  box-shadow:
+    0 0 0 1px rgba(15, 9, 5, 0.8),
+    0 6px 18px rgba(0, 0, 0, 0.65),
+    inset 0 2px 5px rgba(255, 232, 188, 0.35);
+}
+
+.ocevia-ceramic-dish-light {
+  background: radial-gradient(circle at 35% 30%, #fcfaf6 0%, #ede6da 68%, #d7ccbc 100%);
+  box-shadow:
+    0 18px 34px rgba(8, 5, 2, 0.58),
+    0 4px 10px rgba(8, 5, 2, 0.42),
+    inset 0 2px 6px rgba(255, 255, 255, 0.88),
+    inset 0 -3px 8px rgba(130, 114, 94, 0.28);
+}
+
+.ocevia-ceramic-dish-dark {
+  background: radial-gradient(circle at 35% 30%, #3a4044 0%, #24292c 64%, #15181a 100%);
+  box-shadow:
+    0 18px 34px rgba(8, 5, 2, 0.66),
+    0 4px 10px rgba(8, 5, 2, 0.48),
+    inset 0 1px 4px rgba(255, 255, 255, 0.14),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.6);
+}
+
+.ocevia-inspector-backdrop {
+  background:
+    radial-gradient(circle at 35% 40%, rgba(30, 56, 57, 0.45) 0%, rgba(13, 17, 18, 0.96) 62%, #090c0d 100%);
 }
