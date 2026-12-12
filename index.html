@@ -54,7 +54,7 @@
   </script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="assets/css/styles.css?v=202605" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=202608" />
 
   <!-- React 18, ReactDOM 18, Lucide Icons, Three.js, GSAP + ScrollTrigger, Babel Standalone (jsDelivr CDN) -->
   <script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
@@ -660,6 +660,29 @@
         () => recentIds.map((id) => products.find((p) => p.id === id)).filter(Boolean),
         [recentIds, products]
       );
+
+      // Auto-hydrate products from real XAMPP folder (assets/data/catalog.json) when available
+      useEffect(() => {
+        fetch("api/admin_sync.php")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((res) => {
+            if (res && res.ok && Array.isArray(res.products) && res.products.length > 0) {
+              setProducts(withDefaultStock(res.products));
+            }
+          })
+          .catch(() => {});
+      }, []);
+
+      const syncCatalogToFolder = (nextList) => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(nextList));
+        } catch (e) {}
+        fetch("api/admin_sync.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "save_catalog", products: nextList }),
+        }).catch(() => {});
+      };
 
       // Persist changes to localStorage
       useEffect(() => {
@@ -1403,6 +1426,8 @@
         updateProduct,
         deleteProduct,
         resetCatalog,
+        setProducts,
+        syncCatalogToFolder,
         searchHistory,
         recordSearch,
         clearSearchHistory,
@@ -1821,9 +1846,9 @@
       );
     }
 
-    // ==================== REUSABLE PRODUCT CARD (HOMEPAGE: OLIPOP HOVER + SLIDE-UP CTA + QUICK VIEW) ====================
+    // ==================== MINIMALIST PRODUCT CARD (SHOP & HOMEPAGE — OCEAN WAVE HOVER, PRICE TOP, BUY NOW + TROLLEY) ====================
     function ProductCard({ product }) {
-      const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted, setQuickViewProduct } =
+      const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted } =
         useStore();
       const [isHovered, setIsHovered] = useState(false);
       const savings = getSavingsPercent(product.regularPrice, product.salePrice);
@@ -1833,180 +1858,7 @@
       const hasHoverImg = Boolean(hoverImg);
       const isOut = !product.inStock || product.stockQty <= 0;
 
-      const handlePrimaryAction = (e) => {
-        e.stopPropagation();
-        if (isOut) return;
-        if (product.hasOptions) {
-          setActiveProduct(product);
-        } else {
-          addToCart(product, 1);
-          setIsCartOpen(true);
-        }
-      };
-
-      return (
-        <div
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-          className={`olipop-card ${hasHoverImg ? "has-hover-img" : "no-hover-img"} group bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:-translate-y-1.5 hover:shadow-2xl hover:border-ocean-deep/30 transition-all duration-300`}
-        >
-          {/* Dual-Image Stage with Full-Box Hover Crossfade */}
-          <div
-            onClick={() => setActiveProduct(product)}
-            className="relative aspect-square overflow-hidden cursor-pointer bg-white flex items-center justify-center"
-          >
-            {/* Primary Image (Clean White Blend — Zero JPEG Edge Box) */}
-            <img
-              src={product.image}
-              alt={product.name}
-              loading="lazy"
-              style={{
-                opacity: hasHoverImg && isHovered ? 0 : 1,
-                transform: !hasHoverImg && isHovered ? "scale(1.04)" : "scale(1)",
-                transition: "opacity 0.35s ease, transform 0.35s ease",
-                filter: product.id === "prod-fnb-5" ? "brightness(1.05) contrast(1.06)" : undefined,
-              }}
-              className="ocevia-hd-img w-full h-full object-contain p-5 mix-blend-multiply"
-            />
-
-            {/* Secondary Hover Image (Full-Box Bleed + Rich Zoom) */}
-            {hasHoverImg && (
-              <img
-                src={hoverImg}
-                alt={`${product.name} alternate view`}
-                loading="lazy"
-                style={{
-                  opacity: isHovered ? 1 : 0,
-                  transform: isHovered ? "scale(1.04)" : "scale(1)",
-                  transition: "opacity 0.35s ease, transform 0.4s ease",
-                }}
-                className="ocevia-hd-img absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
-              />
-            )}
-
-            {/* Subtle Bottom Vignette on Hover for Crisp Pill Contrast */}
-            <div
-              style={{
-                opacity: isHovered ? 1 : 0,
-                transition: "opacity 0.3s ease",
-              }}
-              className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 to-transparent pointer-events-none"
-            />
-
-            {/* Top-Left Badges */}
-            <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
-              {savings > 0 && (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-ocean-deep text-gold-light tracking-wider uppercase shadow-sm">
-                  SAVE {savings}%
-                </span>
-              )}
-              {isOut && (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-700 text-white uppercase shadow-sm">
-                  OUT OF STOCK
-                </span>
-              )}
-            </div>
-
-            {/* Wishlist Heart Button */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleWishlist(product);
-              }}
-              aria-label="Save to Wishlist"
-              className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center border transition ${saved
-                ? "bg-ocean-deep text-gold-light border-ocean-deep shadow"
-                : "bg-white/90 backdrop-blur text-ocean-deep border-sand-warm hover:border-ocean-deep"
-                }`}
-            >
-              <Icon name="Heart" className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
-            </button>
-
-            {/* Desktop Slide-Up Quick View Button on Hover (Clean & Minimal) */}
-            <div
-              style={{
-                opacity: isHovered ? 1 : 0,
-                transform: isHovered ? "translateY(0px)" : "translateY(10px)",
-                pointerEvents: isHovered ? "auto" : "none",
-                transition: "opacity 0.3s ease, transform 0.3s ease",
-              }}
-              className="absolute inset-x-3 bottom-3 z-10 flex"
-            >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setQuickViewProduct(product);
-                }}
-                className="flex-1 py-2 rounded-lg bg-white/95 backdrop-blur border border-sand-warm text-ocean-deep hover:bg-ocean-deep hover:text-white text-[11px] font-semibold text-center shadow-md transition"
-              >
-                Quick View
-              </button>
-            </div>
-          </div>
-
-          {/* Info */}
-          <div className="p-4 flex flex-col flex-1">
-            <p className="text-[11px] uppercase tracking-wider text-ocean-lagoon font-semibold mb-1">
-              {product.category}
-            </p>
-            <h3
-              onClick={() => setActiveProduct(product)}
-              className="font-serif text-lg font-semibold text-ocean-deep leading-snug cursor-pointer hover:text-ocean-lagoon transition line-clamp-2"
-            >
-              {product.name}
-            </h3>
-
-            {/* Scrollable Description Box (Allows Reading Longer Descriptions Cleanly) */}
-            <div className="h-[54px] overflow-y-auto ocevia-scroll pr-1 text-xs text-slateink-muted mt-1.5 leading-relaxed">
-              {product.shortDesc}
-            </div>
-
-            {/* Rating & Volume */}
-            <div className="flex items-center justify-between text-xs text-slateink-muted mt-3 pt-2.5 border-t border-sand-shell">
-              <span className="inline-flex items-center gap-1 text-gold-gamat font-semibold">
-                <Icon name="Star" className="w-3.5 h-3.5 fill-current" />
-                {product.rating.toFixed(1)}
-                <span className="text-slateink-muted font-normal">({product.reviewCount})</span>
-              </span>
-              <span className="truncate max-w-[115px]">{product.volume}</span>
-            </div>
-
-            {/* Stock Availability Indicator */}
-            <div className="mt-2.5">
-              <StockBadge product={product} compact />
-            </div>
-
-            {/* Pricing Row */}
-            <div className="mt-2.5 flex items-baseline gap-2">
-              <span className="text-lg font-bold text-ocean-deep leading-tight">
-                {formatRM(product.salePrice)}
-              </span>
-              {product.regularPrice > product.salePrice && (
-                <span className="text-xs text-slateink-muted line-through">
-                  {formatRM(product.regularPrice)}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    // ==================== OLIPOP-STYLE SHOP PRODUCT CARD (SHOP PAGE ONLY) ====================
-    function ShopProductCard({ product }) {
-      const { addToCart, setIsCartOpen, setActiveProduct, toggleWishlist, isWishlisted, setQuickViewProduct } =
-        useStore();
-      const [isHovered, setIsHovered] = useState(false);
-      const savings = getSavingsPercent(product.regularPrice, product.salePrice);
-      const saved = isWishlisted(product.id);
-      const seedProd = DATA.initialProducts.find((item) => item.id === product.id);
-      const hoverImg = product.hoverImage || (seedProd && seedProd.hoverImage) || "";
-      const hasHoverImg = Boolean(hoverImg);
-      const isOut = !product.inStock || product.stockQty <= 0;
-
-      const handleQuickAdd = (e) => {
+      const handleAddAction = (e) => {
         e.stopPropagation();
         if (isOut) return;
         addToCart(product, 1);
@@ -2017,52 +1869,56 @@
         <div
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
-          className={`olipop-card ${hasHoverImg ? "has-hover-img" : "no-hover-img"} group bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:-translate-y-1.5 hover:shadow-2xl hover:border-ocean-deep/30 transition-all duration-300`}
+          className="group bg-white rounded-2xl border border-sand-warm/90 overflow-hidden flex flex-col hover:-translate-y-1 hover:shadow-xl hover:border-ocean-deep/25 transition-all duration-300"
         >
-          {/* Dual-Image Stage (Aligned 1:1 Box for Primary & Hover) */}
+          {/* Minimalist Dual-Image Stage with Modern Bottom-to-Top Ocean Wave Reveal */}
           <div
             onClick={() => setActiveProduct(product)}
-            className="relative aspect-square overflow-hidden cursor-pointer bg-white flex items-center justify-center"
+            className={`ocevia-wave-stage ${isHovered && hasHoverImg ? "is-hovered" : ""} relative aspect-square overflow-hidden cursor-pointer bg-white flex items-center justify-center`}
           >
-            {/* Primary Image (Clean White Blend — Zero JPEG Edge Box) */}
+            {/* Primary Image */}
             <img
               src={product.image}
               alt={product.name}
               loading="lazy"
               style={{
-                opacity: hasHoverImg && isHovered ? 0 : 1,
-                transform: !hasHoverImg && isHovered ? "scale(1.04)" : "scale(1)",
-                transition: "opacity 0.35s ease, transform 0.35s ease",
                 filter: product.id === "prod-fnb-5" ? "brightness(1.05) contrast(1.06)" : undefined,
+                transform: !hasHoverImg && isHovered ? "scale(1.04)" : "scale(1)",
               }}
-              className="ocevia-hd-img w-full h-full object-contain p-5 mix-blend-multiply"
+              className="ocevia-wave-primary ocevia-hd-img w-full h-full object-contain p-5 mix-blend-multiply"
             />
 
-            {/* Secondary Hover Image (Full-Box Bleed + Rich Zoom) */}
+            {/* Secondary Hover Image Revealed by Rising Ocean Wave (Bottom -> Top) */}
             {hasHoverImg && (
-              <img
-                src={hoverImg}
-                alt={`${product.name} alternate view`}
-                loading="lazy"
-                style={{
-                  opacity: isHovered ? 1 : 0,
-                  transform: isHovered ? "scale(1.04)" : "scale(1)",
-                  transition: "opacity 0.35s ease, transform 0.4s ease",
-                }}
-                className="ocevia-hd-img absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
-              />
+              <>
+                <div className="ocevia-wave-layer">
+                  <img
+                    src={hoverImg}
+                    alt={`${product.name} alternate view`}
+                    loading="lazy"
+                    className="ocevia-hd-img w-full h-full object-cover object-center"
+                  />
+                </div>
+                {/* Translucent Modern Ocean Wave Crest Sweeping Bottom to Top */}
+                <svg
+                  className="ocevia-wave-crest"
+                  viewBox="0 0 1440 120"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="rgba(13, 59, 62, 0.28)"
+                    d="M0,64 C240,128 480,0 720,64 C960,128 1200,0 1440,64 L1440,120 L0,120 Z"
+                  />
+                  <path
+                    fill="rgba(255, 255, 255, 0.55)"
+                    d="M0,84 C320,24 640,120 960,54 C1200,12 1340,70 1440,56 L1440,120 L0,120 Z"
+                  />
+                </svg>
+              </>
             )}
 
-            {/* Subtle Bottom Vignette on Hover for Crisp Pill Contrast */}
-            <div
-              style={{
-                opacity: isHovered ? 1 : 0,
-                transition: "opacity 0.3s ease",
-              }}
-              className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 to-transparent pointer-events-none"
-            />
-
-            {/* Top-Left Badges */}
+            {/* Top-Left Minimal Save / Out-of-Stock Badge */}
             <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
               {savings > 0 && (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-ocean-deep text-gold-light tracking-wider uppercase shadow-sm">
@@ -2091,102 +1947,87 @@
             >
               <Icon name="Heart" className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
             </button>
-
-            {/* Desktop Slide-Up Hover Action Bar: Black Pill "Add to Cart" + "Quick View" */}
-            <div
-              style={{
-                opacity: isHovered ? 1 : 0,
-                transform: isHovered ? "translateY(0px)" : "translateY(14px)",
-                pointerEvents: isHovered ? "auto" : "none",
-                transition: "opacity 0.3s ease, transform 0.3s ease",
-              }}
-              className="hidden md:flex items-center justify-center gap-1.5 absolute inset-x-3 bottom-3 z-10"
-            >
-              <button
-                type="button"
-                disabled={isOut}
-                onClick={handleQuickAdd}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-semibold tracking-wide whitespace-nowrap shadow-lg ${!isOut
-                  ? "bg-[#111111] hover:bg-black text-white active:scale-95"
-                  : "bg-neutral-400 text-white cursor-not-allowed"
-                  }`}
-              >
-                <Icon name="ShoppingBag" className="w-3.5 h-3.5 shrink-0" />
-                {!isOut ? "Add to Cart" : "Out of Stock"}
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setQuickViewProduct(product);
-                }}
-                title="Quick View"
-                className="px-3 py-2 rounded-full bg-white/95 hover:bg-white text-ocean-deep border border-sand-warm text-[11px] font-semibold whitespace-nowrap shadow-lg transition"
-              >
-                Quick View
-              </button>
-            </div>
           </div>
 
-          {/* Product Details */}
+          {/* Minimalist Info Stack: Price + Low-Stock Top -> Title -> Scrollable Desc -> Rating -> Category -> Buy Now + Trolley */}
           <div className="p-4 flex flex-col flex-1">
-            <p className="text-[11px] uppercase tracking-wider text-ocean-lagoon font-semibold mb-1">
-              {product.category}
-            </p>
+            {/* Top Row: Price (Left) & Only X Left Badge (Right) */}
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-base sm:text-lg font-bold text-ocean-deep leading-tight">
+                  {formatRM(product.salePrice)}
+                </span>
+                {product.regularPrice > product.salePrice && (
+                  <span className="text-[11px] text-slateink-muted line-through">
+                    {formatRM(product.regularPrice)}
+                  </span>
+                )}
+              </div>
+              <StockBadge product={product} compact />
+            </div>
+
             <h3
               onClick={() => setActiveProduct(product)}
-              className="font-serif text-lg font-semibold text-ocean-deep leading-snug cursor-pointer hover:text-ocean-lagoon transition line-clamp-2"
+              className="font-serif text-[17px] font-semibold text-ocean-deep leading-snug cursor-pointer hover:text-ocean-lagoon transition line-clamp-2"
             >
               {product.name}
             </h3>
-            {/* Scrollable Description Box (Allows Reading Longer Descriptions Cleanly) */}
-            <div className="h-[54px] overflow-y-auto ocevia-scroll pr-1 text-xs text-slateink-muted mt-1.5 leading-relaxed">
+
+            {/* Scrollable Description Box */}
+            <div className="h-[48px] overflow-y-auto ocevia-scroll pr-1 text-xs text-slateink-muted mt-1.5 leading-relaxed">
               {product.shortDesc}
             </div>
 
             {/* Rating & Volume */}
-            <div className="flex items-center justify-between text-xs text-slateink-muted mt-3 pt-2.5 border-t border-sand-shell">
+            <div className="flex items-center justify-between text-[11px] text-slateink-muted mt-2.5 pt-2.5 border-t border-sand-shell">
               <span className="inline-flex items-center gap-1 text-gold-gamat font-semibold">
                 <Icon name="Star" className="w-3.5 h-3.5 fill-current" />
                 {product.rating.toFixed(1)}
                 <span className="text-slateink-muted font-normal">({product.reviewCount})</span>
               </span>
-              <span className="truncate max-w-[120px]">{product.volume}</span>
+              <span className="truncate max-w-[115px]">{product.volume}</span>
             </div>
 
-            {/* Stock Availability Indicator */}
-            <div className="mt-2.5">
-              <StockBadge product={product} compact />
-            </div>
+            {/* Category Label Moved to Bottom (Above Buy Now & Trolley) */}
+            <p className="text-[10px] uppercase tracking-[0.16em] text-ocean-lagoon font-semibold mt-2.5">
+              {product.category}
+            </p>
 
-            {/* Pricing Row */}
-            <div className="mt-2.5 flex items-baseline gap-2">
-              <span className="text-lg font-bold text-ocean-deep leading-tight">
-                {formatRM(product.salePrice)}
-              </span>
-              {product.regularPrice > product.salePrice && (
-                <span className="text-xs text-slateink-muted line-through">
-                  {formatRM(product.regularPrice)}
-                </span>
-              )}
+            {/* Bottom Action Bar: Buy Now (Left) + Trolley Icon (Right) */}
+            <div className="mt-2.5 flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isOut}
+                onClick={handleAddAction}
+                className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold tracking-wide transition ${!isOut
+                  ? "bg-ocean-deep hover:bg-ocean-lagoon text-white active:scale-[0.98]"
+                  : "bg-sand-warm text-slateink-muted cursor-not-allowed"
+                  }`}
+              >
+                {isOut ? "Out of Stock" : "Buy Now"}
+              </button>
+              <button
+                type="button"
+                disabled={isOut}
+                onClick={handleAddAction}
+                aria-label={`Add ${product.name} to cart`}
+                title="Add to Cart"
+                className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition ${!isOut
+                  ? "bg-sand-cream hover:bg-ocean-deep text-ocean-deep hover:text-white border-sand-warm hover:border-ocean-deep active:scale-95"
+                  : "bg-sand-shell text-slateink-muted border-sand-warm cursor-not-allowed"
+                  }`}
+              >
+                <Icon name="ShoppingCart" className="w-4 h-4" />
+              </button>
             </div>
-
-            {/* Mobile / Touch Persistent Black Pill "Add to Cart" Button */}
-            <button
-              type="button"
-              disabled={!product.inStock || product.stockQty <= 0}
-              onClick={handleQuickAdd}
-              className={`md:hidden mt-3 w-full py-2.5 px-5 rounded-full text-xs font-semibold tracking-wide inline-flex items-center justify-center gap-2 transition ${product.inStock && product.stockQty > 0
-                ? "bg-[#111111] hover:bg-black text-white active:scale-95"
-                : "bg-neutral-300 text-neutral-600 cursor-not-allowed"
-                }`}
-            >
-              <Icon name="ShoppingBag" className="w-3.5 h-3.5" />
-              {product.inStock && product.stockQty > 0 ? "Add to Cart" : "Out of Stock"}
-            </button>
           </div>
         </div>
       );
+    }
+
+    // Shop Page uses the exact same minimalist Wave + Buy Now + Trolley ProductCard
+    function ShopProductCard({ product }) {
+      return <ProductCard product={product} />;
     }
 
     // ==================== SEARCH MODAL (WITH FREQUENCY TRACKING & RECOMMENDER) ====================
@@ -7194,9 +7035,29 @@
       );
     }
 
-    // Compress uploaded admin image to crisp HD DataURL (keeps localStorage fast)
+    // Upload admin image directly into real XAMPP folder (assets/images/uploads/) with DataURL fallback for static hosting
     function compressImageFile(file, callback) {
       if (!file) return;
+      const formData = new FormData();
+      formData.append("action", "upload_images");
+      formData.append("files[]", file);
+
+      fetch("api/admin_sync.php?action=upload_images", {
+        method: "POST",
+        body: formData,
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && data.ok && Array.isArray(data.files) && data.files[0] && data.files[0].path) {
+            callback(data.files[0].path);
+            return;
+          }
+          fallbackCompress(file, callback);
+        })
+        .catch(() => fallbackCompress(file, callback));
+    }
+
+    function fallbackCompress(file, callback) {
       const reader = new FileReader();
       reader.onload = (ev) => {
         const img = new Image();
@@ -7222,6 +7083,8 @@
         user,
         setAuthModalMode,
         products,
+        setProducts,
+        syncCatalogToFolder,
         orders,
         updateOrderStatus,
         createSampleOrder,
@@ -7231,6 +7094,8 @@
         updateProduct,
         deleteProduct,
         resetCatalog,
+        setProducts,
+        syncCatalogToFolder,
         navigate,
         showToast,
       } = useStore();
@@ -7240,6 +7105,80 @@
       const [searchTerm, setSearchTerm] = useState("");
       const [editingProduct, setEditingProduct] = useState(null);
       const [editDraft, setEditDraft] = useState(null);
+      const [bulkTarget, setBulkTarget] = useState("image"); // 'image' | 'hoverImage'
+      const [bulkUploading, setBulkUploading] = useState(false);
+
+      // Sync products to real XAMPP folder (assets/data/catalog.json) whenever Admin updates inventory
+      useEffect(() => {
+        if (user && user.isAdmin && products.length > 0) {
+          syncCatalogToFolder(products);
+        }
+      }, [products, user]);
+
+      // Bulk Multi-File Upload to assets/images/uploads/ + Auto-Match to Products by Filename
+      const handleBulkUpload = async (fileList) => {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+        setBulkUploading(true);
+        try {
+          const fd = new FormData();
+          fd.append("action", "upload_images");
+          files.forEach((f) => fd.append("files[]", f));
+
+          let uploaded = [];
+          try {
+            const res = await fetch("api/admin_sync.php?action=upload_images", {
+              method: "POST",
+              body: fd,
+            });
+            const data = res.ok ? await res.json() : null;
+            if (data && data.ok && Array.isArray(data.files)) {
+              uploaded = data.files;
+            }
+          } catch (e) {}
+
+          if (uploaded.length === 0) {
+            uploaded = await Promise.all(
+              files.map(
+                (f) =>
+                  new Promise((resolve) =>
+                    fallbackCompress(f, (dataUrl) => resolve({ originalName: f.name, path: dataUrl }))
+                  )
+              )
+            );
+          }
+
+          let matchedCount = 0;
+          setProducts((prev) => {
+            const next = prev.map((prod) => {
+              const tokens = prod.name
+                .toLowerCase()
+                .replace(/^ocevia\s+gamat\s+/i, "")
+                .replace(/[^a-z0-9\s]/g, "")
+                .split(/\s+/)
+                .filter((w) => w.length >= 4);
+
+              const hit = uploaded.find((u) => {
+                const fname = u.originalName.toLowerCase().replace(/[^a-z0-9]/g, "");
+                return tokens.some((tk) => fname.includes(tk));
+              });
+              if (!hit) return prod;
+              matchedCount += 1;
+              return bulkTarget === "hoverImage"
+                ? { ...prod, hoverImage: hit.path }
+                : { ...prod, image: hit.path };
+            });
+            syncCatalogToFolder(next);
+            return next;
+          });
+
+          showToast(
+            `Saved ${uploaded.length} image(s) to folder & auto-synced ${matchedCount} product(s)!`
+          );
+        } finally {
+          setBulkUploading(false);
+        }
+      };
 
       const [newProd, setNewProd] = useState({
         name: "",
@@ -7509,6 +7448,48 @@
           {/* ==================== TAB 1: INVENTORY & MULTI-VARIANT MANAGER ==================== */}
           {activeTab === "inventory" && (
             <div className="space-y-8">
+              {/* Bulk Multi-Image Upload & Real Folder Sync Card */}
+              <div className="bg-white rounded-2xl p-5 sm:p-6 border border-sand-warm shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-gold-gamat">
+                    Real Folder Storage &amp; Bulk Sync
+                  </p>
+                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-ocean-deep mt-0.5">
+                    Bulk Upload Product Photos to Folder
+                  </h2>
+                  <p className="text-xs text-slateink-muted mt-1 max-w-2xl">
+                    Select multiple images at once — files save directly into{" "}
+                    <code className="font-semibold text-ocean-deep">assets/images/uploads/</code>, auto-match products by filename (e.g. <em>gelato</em>, <em>sunscreen</em>, <em>fishball</em>), and sync to{" "}
+                    <code className="font-semibold text-ocean-deep">assets/data/catalog.json</code>.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <select
+                    value={bulkTarget}
+                    onChange={(e) => setBulkTarget(e.target.value)}
+                    className="px-3 py-2.5 rounded-xl border border-sand-warm bg-sand-cream/60 text-xs font-bold text-ocean-deep outline-none"
+                  >
+                    <option value="image">Apply as Primary Photo</option>
+                    <option value="hoverImage">Apply as Wave Hover Photo</option>
+                  </select>
+                  <label className="cursor-pointer px-5 py-2.5 rounded-xl bg-ocean-deep hover:bg-ocean-lagoon text-white text-xs font-bold transition inline-flex items-center gap-2 shadow-sm">
+                    <Icon name="Upload" className="w-4 h-4 text-gold-light" />
+                    {bulkUploading ? "Uploading & Syncing..." : "Select Multiple Images"}
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={bulkUploading}
+                      onChange={(e) => {
+                        handleBulkUpload(e.target.files);
+                        e.target.value = "";
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
               {/* Add New Product Form with Image Upload & Multi-Variant Builder */}
               <form onSubmit={handleCreate} className="bg-white rounded-2xl p-6 border border-sand-warm space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">

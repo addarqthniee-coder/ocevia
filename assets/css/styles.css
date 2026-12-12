@@ -74,18 +74,35 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
 
 /* Animations */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideInRight {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .animate-fade-in {
@@ -106,9 +123,11 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.72);
   }
+
   30% {
     opacity: 0.75;
   }
+
   100% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(1.22);
@@ -120,9 +139,11 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
     opacity: 0;
     transform: translateX(-120%) skewX(-18deg);
   }
+
   25% {
     opacity: 0.9;
   }
+
   100% {
     opacity: 0;
     transform: translateX(220%) skewX(-18deg);
@@ -197,6 +218,7 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   100% {
     transform: translate3d(-50%, 0, 0);
   }
@@ -224,9 +246,12 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   body * {
     visibility: hidden;
   }
-  #coa-printable, #coa-printable * {
+
+  #coa-printable,
+  #coa-printable * {
     visibility: visible;
   }
+
   #coa-printable {
     position: absolute;
     left: 0;
@@ -275,4 +300,51 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   opacity: 1;
   transform: translate(-50%, 0);
   pointer-events: auto;
+}
+
+/* ==================== MODERN OCEAN WAVE HOVER REVEAL (BOTTOM TO TOP) ==================== */
+.ocevia-wave-stage .ocevia-wave-primary {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+.ocevia-wave-stage .ocevia-wave-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: clip-path;
+}
+
+.ocevia-wave-stage.is-hovered .ocevia-wave-layer {
+  clip-path: inset(0% 0 0 0);
+}
+
+.ocevia-wave-stage .ocevia-wave-layer img {
+  transform: scale(1.08);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ocevia-wave-stage.is-hovered .ocevia-wave-layer img {
+  transform: scale(1.02);
+}
+
+.ocevia-wave-crest {
+  position: absolute;
+  left: -12%;
+  width: 124%;
+  height: 46px;
+  bottom: -46px;
+  pointer-events: none;
+  opacity: 0;
+  transition: bottom 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  will-change: bottom, opacity;
+  z-index: 6;
+}
+
+.ocevia-wave-stage.is-hovered .ocevia-wave-crest {
+  bottom: 100%;
+  opacity: 0.95;
 }
