@@ -1114,13 +1114,18 @@
         setOrders((prev) => [orderRecord, ...prev]);
         setActiveTrackingOrderId(orderId);
 
-        // Save customer's shipping address & contact details from purchase so 2nd+ purchases auto-fill (editable)
+        // Save customer's exact shipping address, phone & state from purchase so 2nd+ purchases auto-fill accurately
         if (user && !user.isAdmin && customerEmail) {
+          const chosenState = (orderDetails.state || user.state || "Kedah").trim();
+          let cleanStreet = (orderDetails.streetAddress || orderDetails.address || user.address || "").trim();
+          // Strip trailing ", State" so street address never duplicates state on repeat purchases
+          const stateSuffix = new RegExp(",\\s*" + chosenState.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$", "i");
+          cleanStreet = cleanStreet.replace(stateSuffix, "").trim();
           const savedProfilePatch = {
             name: orderDetails.fullName ? orderDetails.fullName.trim() : user.name,
             phone: orderDetails.phone ? orderDetails.phone.trim() : user.phone,
-            address: orderDetails.address ? orderDetails.address.trim() : user.address,
-            state: orderDetails.state || user.state || "Kedah",
+            address: cleanStreet,
+            state: chosenState,
           };
           setUser((prev) => (prev && !prev.isAdmin ? { ...prev, ...savedProfilePatch } : prev));
           setAccounts((prev) =>
@@ -2851,15 +2856,16 @@
         showToast,
       } = useStore();
 
-      // Shipping Form State (auto-populated from customer profile on repeat orders)
-      const [shipping, setShipping] = useState({
-        fullName: "",
-        phone: "",
-        email: "",
-        address: "",
-        state: "Kedah",
-      });
+      // Shipping Form State (auto-populated from customer's saved profile & state on repeat orders)
+      const [shipping, setShipping] = useState(() => ({
+        fullName: (user && !user.isAdmin && user.name) || "",
+        phone: (user && !user.isAdmin && user.phone) || "",
+        email: (user && !user.isAdmin && user.email) || "",
+        address: (user && !user.isAdmin && user.address) || "",
+        state: (user && !user.isAdmin && user.state) || "Kedah",
+      }));
       const [shippingErrors, setShippingErrors] = useState({});
+      const shippingHydratedForEmail = useRef(user && !user.isAdmin ? user.email : "");
 
       // Payment Method Tabs: "stripe" | "card" | "duitnow" | "fpx"
       const [paymentTab, setPaymentTab] = useState("stripe");
@@ -3146,7 +3152,18 @@
             new Promise((resolve) => setTimeout(resolve, 650)),
           ]);
 
-          const data = await res.json();
+          const rawText = await res.text();
+          let data = null;
+          try {
+            data = JSON.parse(rawText);
+          } catch (parseErr) {
+            const isStaticHost = /github\.io$/i.test(window.location.hostname) || window.location.protocol === "file:";
+            throw new Error(
+              isStaticHost
+                ? "Stripe Checkout requires a PHP server (run on http://localhost/ocevia/ via XAMPP). On GitHub Pages static preview, please use the FPX Online Banking, Credit/Debit Card, or DuitNow QR tabs."
+                : "Stripe PHP endpoint returned an unexpected response. Make sure XAMPP Apache is running and .env contains your Stripe key."
+            );
+          }
           if (!res.ok || !data.ok || !data.url) {
             throw new Error(data.error || "Unable to create Stripe Checkout Session.");
           }
@@ -3162,16 +3179,20 @@
         }
       };
 
-      // Pre-fill customer's saved shipping info (never Admin's details)
+      // Pre-fill customer's saved shipping info & exact saved state (never Admin's details)
       useEffect(() => {
         if (user && !user.isAdmin) {
-          setShipping((prev) => ({
-            fullName: prev.fullName || user.name || "",
-            phone: prev.phone || user.phone || "",
-            email: prev.email || user.email || "",
-            address: prev.address || user.address || "",
-            state: prev.state || user.state || "Kedah",
-          }));
+          const userKey = `${user.email || ""}|${user.address || ""}|${user.state || ""}|${user.phone || ""}`;
+          if (shippingHydratedForEmail.current !== userKey) {
+            shippingHydratedForEmail.current = userKey;
+            setShipping({
+              fullName: user.name || "",
+              phone: user.phone || "",
+              email: user.email || "",
+              address: user.address || "",
+              state: user.state || "Kedah",
+            });
+          }
           setCard((prev) => ({
             ...prev,
             holderName: prev.holderName || user.name || "",
