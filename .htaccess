@@ -1,0 +1,4 @@
+# Prevent direct HTTP access to .env secrets on Apache/XAMPP
+<FilesMatch "^\.env">
+  Require all denied
+</FilesMatch>

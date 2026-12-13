@@ -1,0 +1,3 @@
+# Protect local secrets (never commit Stripe Secret Key to GitHub)
+.env
+.env.local

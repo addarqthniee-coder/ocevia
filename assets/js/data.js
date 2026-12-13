@@ -395,6 +395,8 @@ window.OCEVIA_DATA = {
       batchId: "OCV-2026-B043",
       image: "assets/images/FB.Gamatgelatochocolate.jpeg",
       hoverImage: "assets/images/FB.AGamatgelatochocolate.jpg",
+      frontLabelImage: "assets/images/FB.Gamatgelatochocolate.jpeg",
+      backLabelImage: "assets/images/gelatoback.jpeg",
       shortDesc: "Indulge guilt-free in Malaysia's first artisanal sea cucumber-infused gelato — velvety Italian-style texture with zero fishy taste.",
       fullDesc: "Indulge guilt-free in Malaysia's first artisanal sea cucumber-infused gelato. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Creamy Gelato pairs velvety, slow-churned Italian-style gelato with purified Langkawi Sea Cucumber extract—delivering rich dessert satisfaction alongside natural marine collagen. Forget any ocean or fishy aftertaste: our purified gamat extract is completely neutral in flavour, leaving only pure, creamy indulgence in three classic favourites.",
       variants: [
@@ -656,6 +658,8 @@ window.OCEVIA_DATA = {
       batchId: "OCV-2026-B042",
       image: "assets/images/BS.GamatCleanser.png",
       hoverImage: "assets/images/BS.AGamatCleanser.jpg",
+      frontLabelImage: "assets/images/BS.GamatCleanser.png",
+      backLabelImage: "assets/images/cleanserback.jpeg",
       shortDesc: "Rich, airy foam with USM lab-verified Gamat Emas and mild coconut-derived cleansers that lifts oil without stripping moisture.",
       fullDesc: "Refresh and restore your skin every day with the OCEVIA Gamat Gentle Foaming Cleanser. Formulated with USM lab-verified Golden Sea Cucumber (Stichopus hermanni) extract and ultra-mild plant-derived cleansers, this rich, airy foam lifts away excess oil, dirt, and daily pollutants without stripping your skin's natural moisture barrier.",
       variants: [
@@ -808,6 +812,8 @@ window.OCEVIA_DATA = {
       batchId: "OCV-2026-B043",
       image: "assets/images/PC.GamatShampoo.png",
       hoverImage: "assets/images/PC.AGamatShampoo.jpg",
+      frontLabelImage: "assets/images/PC.GamatShampoo.png",
+      backLabelImage: "assets/images/shampooback.jpeg",
       shortDesc: "SLS-free Gamat, tea tree oil & Pro-Vitamin B5 shampoo—ideal for Malaysia's humid weather and daily hijab wearers.",
       fullDesc: "Refresh your scalp and strengthen every strand with the restorative power of the ocean. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Scalp Care Shampoo pairs nutrient-rich Sea Cucumber (Gamat) extract with tea tree oil and Pro-Vitamin B5—gently clearing away excess oil, sweat, and buildup while calming dry or itchy scalps. Ideal for Malaysia's humid weather and daily hijab wearers.",
       variants: [
@@ -995,6 +1001,8 @@ window.OCEVIA_DATA = {
       batchId: "OCV-2026-B041",
       image: "assets/images/HS.GamatCapsules.png",
       hoverImage: "assets/images/HS.AGamatCapsules.jpg",
+      frontLabelImage: "assets/images/capsulesfront.jpeg",
+      backLabelImage: "assets/images/capsulesback.jpeg",
       shortDesc: "Odorless plant-based capsules with standardized Langkawi Gamat Emas extract for joint comfort, tissue wellness, and recovery.",
       fullDesc: "Pure traditional marine wellness, concentrated into a convenient daily capsule. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Pure Extract Capsules deliver clean, standardized Sea Cucumber (Stichopus horrens / Gamat Emas) extract in plant-based vegetable capsules—giving you all the restorative goodness of gamat without the taste or smell of liquid tonics.",
       variants: [
@@ -1256,6 +1264,8 @@ window.OCEVIA_DATA = {
       batchId: "OCV-2026-B041",
       image: "assets/images/TF.GHC.jpg",
       hoverImage: "assets/images/TF.Acoughsyrup.jpeg",
+      frontLabelImage: "assets/images/syrupfront.jpeg",
+      backLabelImage: "assets/images/syrupback.jpeg",
       shortDesc: "Non-drowsy, alcohol-free Malaysian honey, ginger, licorice & Langkawi Gamat syrup to calm scratchy throats and dry or phlegmy coughs.",
       fullDesc: "Calm scratchy throats and stubborn coughs naturally—without feeling drowsy. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Herbal Cough Syrup pairs deodorized Sea Cucumber (Gamat) extract with pure Malaysian honey, warming ginger root, licorice, and cooling peppermint—coating irritated throats while helping ease both dry and phlegmy coughs.",
       variants: [
