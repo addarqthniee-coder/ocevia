@@ -268,9 +268,19 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
     left: 0;
     top: 0;
     width: 100%;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
     padding: 16px;
     background: #ffffff !important;
     box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  #receipt-printable .ocevia-scroll,
+  #admin-report-printable .ocevia-scroll {
+    max-height: none !important;
+    overflow: visible !important;
   }
 
   .no-print {
