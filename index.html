@@ -3117,6 +3117,28 @@
         setIsProcessing(true);
         setProcessingLabel(`Connecting securely to FPX (${selectedStripeBank.name})...`);
 
+        const isStaticHost =
+          /github\.io$/i.test(window.location.hostname) || window.location.protocol === "file:";
+
+        // On GitHub Pages static hosting (no PHP backend), seamlessly launch the full-screen Bank-Themed FPX Approval Portal
+        if (isStaticHost) {
+          setTimeout(() => {
+            setIsProcessing(false);
+            const bankMap = {
+              maybank2u: "Maybank2u",
+              cimb: "CIMB Clicks",
+              bank_islam: "Bank Islam",
+              public_bank: "Public Bank",
+              rhb: "RHB Now",
+            };
+            setFpxBank(bankMap[selectedStripeBank.code] || "Maybank2u");
+            setFpxRefNo("FPX" + new Date().getFullYear() + Math.floor(10000000 + Math.random() * 89999999));
+            setFpxStep("review");
+            setFpxAuthOpen(true);
+          }, 700);
+          return;
+        }
+
         try {
           sessionStorage.setItem(
             "ocevia_stripe_pending",
@@ -3157,11 +3179,8 @@
           try {
             data = JSON.parse(rawText);
           } catch (parseErr) {
-            const isStaticHost = /github\.io$/i.test(window.location.hostname) || window.location.protocol === "file:";
             throw new Error(
-              isStaticHost
-                ? "Stripe Checkout requires a PHP server (run on http://localhost/ocevia/ via XAMPP). On GitHub Pages static preview, please use the FPX Online Banking, Credit/Debit Card, or DuitNow QR tabs."
-                : "Stripe PHP endpoint returned an unexpected response. Make sure XAMPP Apache is running and .env contains your Stripe key."
+              "Stripe PHP endpoint returned an unexpected response. Make sure XAMPP Apache is running and .env contains your Stripe key."
             );
           }
           if (!res.ok || !data.ok || !data.url) {
