@@ -90,7 +90,7 @@
   </script>
 
   <script type="text/babel" data-presets="react">
-    const { useState, useEffect, useMemo, useContext, createContext, useRef } = React;
+    const { useState, useEffect, useMemo, useCallback, useContext, createContext, useRef } = React;
     const DATA = window.OCEVIA_DATA;
 
     // ==================== HELPER UTILITIES ====================
@@ -763,28 +763,117 @@
         [recentIds, products]
       );
 
-      // Auto-hydrate products from real XAMPP folder (assets/data/catalog.json) when available
+      const [syncStatus, setSyncStatus] = useState({
+        state: "idle", // 'idle' | 'saving' | 'saved' | 'error'
+        target: "",
+        time: "",
+        message: "",
+      });
+      const githubSyncTimerRef = useRef(null);
+
+      // Auto-hydrate products from XAMPP folder (api/admin_sync.php) OR static GitHub Pages (assets/data/catalog.json)
       useEffect(() => {
-        fetch("api/admin_sync.php")
-          .then((r) => (r.ok ? r.json() : null))
-          .then((res) => {
-            if (res && res.ok && Array.isArray(res.products) && res.products.length > 0) {
-              setProducts(withDefaultStock(res.products));
+        let cancelled = false;
+        const hydrate = async () => {
+          try {
+            const r = await fetch("api/admin_sync.php");
+            if (r.ok) {
+              const res = await r.json();
+              if (!cancelled && res && res.ok && Array.isArray(res.products) && res.products.length > 0) {
+                setProducts(withDefaultStock(res.products));
+                return;
+              }
             }
-          })
-          .catch(() => {});
+          } catch (e) {}
+          try {
+            const r2 = await fetch(`assets/data/catalog.json?t=${Date.now()}`);
+            if (r2.ok) {
+              const list = await r2.json();
+              if (!cancelled && Array.isArray(list) && list.length > 0) {
+                setProducts(withDefaultStock(list));
+              }
+            }
+          } catch (e) {}
+        };
+        hydrate();
+        return () => {
+          cancelled = true;
+        };
       }, []);
 
-      const syncCatalogToFolder = (nextList) => {
+      const syncCatalogToFolder = useCallback((nextList, immediate = false) => {
         try {
           localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(nextList));
         } catch (e) {}
+
+        const nowLabel = new Date().toLocaleTimeString("en-MY", { hour: "2-digit", minute: "2-digit" });
+
+        // 1. Local XAMPP Folder Sync (assets/data/catalog.json)
         fetch("api/admin_sync.php", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "save_catalog", products: nextList }),
-        }).catch(() => {});
-      };
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((res) => {
+            if (res && res.ok) {
+              setSyncStatus((prev) =>
+                prev.target === "GitHub Live" && prev.state === "saved"
+                  ? prev
+                  : { state: "saved", target: "XAMPP Folder", time: nowLabel, message: "Saved to assets/data/catalog.json" }
+              );
+            }
+          })
+          .catch(() => {});
+
+        // 2. GitHub Live Auto-Save (Commits assets/data/catalog.json directly to GitHub repo if PAT is connected)
+        const ghCfg = getGithubSyncConfig();
+        if (ghCfg && ghCfg.token) {
+          if (githubSyncTimerRef.current) clearTimeout(githubSyncTimerRef.current);
+          setSyncStatus({ state: "saving", target: "GitHub Live", time: "", message: "Auto-saving to GitHub..." });
+          const runGhPush = async () => {
+            try {
+              const jsonText = JSON.stringify(nextList, null, 2);
+              const res = await githubPutTextFile(
+                "assets/data/catalog.json",
+                jsonText,
+                `Admin update: sync ${nextList.length} products in catalog.json`
+              );
+              const doneTime = new Date().toLocaleTimeString("en-MY", { hour: "2-digit", minute: "2-digit" });
+              if (res && res.ok) {
+                setSyncStatus({
+                  state: "saved",
+                  target: "GitHub Live",
+                  time: doneTime,
+                  message: `Committed to ${ghCfg.owner}/${ghCfg.repo} (${ghCfg.branch})`,
+                });
+              } else {
+                setSyncStatus({
+                  state: "error",
+                  target: "GitHub Live",
+                  time: doneTime,
+                  message: (res && res.error) || "GitHub sync failed",
+                });
+              }
+            } catch (err) {
+              setSyncStatus({
+                state: "error",
+                target: "GitHub Live",
+                time: nowLabel,
+                message: err.message || "GitHub sync error",
+              });
+            }
+          };
+          if (immediate) runGhPush();
+          else githubSyncTimerRef.current = setTimeout(runGhPush, 900);
+        } else {
+          setSyncStatus((prev) =>
+            prev.target === "XAMPP Folder" && prev.state === "saved"
+              ? prev
+              : { state: "saved", target: "Browser Storage", time: nowLabel, message: "Saved locally (connect GitHub for cloud sync)" }
+          );
+        }
+      }, []);
 
       // Persist changes to localStorage
       useEffect(() => {
@@ -1485,6 +1574,123 @@
         setActiveCoaBatch(batchId);
       };
 
+      // ==================== WHOLESALE & CUSTOMER INQUIRIES STORAGE (localStorage + XAMPP JSON) ====================
+      const [inquiries, setInquiries] = useState(() => {
+        try {
+          const raw = localStorage.getItem("ocevia_inquiries_v1");
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      });
+
+      const syncInquiriesToFolder = useCallback((nextList) => {
+        try {
+          localStorage.setItem("ocevia_inquiries_v1", JSON.stringify(nextList));
+        } catch (e) {}
+        fetch("api/inquiries.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "save_inquiries", inquiries: nextList }),
+        }).catch(() => {});
+      }, []);
+
+      useEffect(() => {
+        let cancelled = false;
+        fetch("api/inquiries.php")
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (cancelled || !data || !data.ok || !Array.isArray(data.inquiries)) return;
+            if (data.inquiries.length > 0) {
+              setInquiries((prev) => {
+                const seen = new Set();
+                const merged = [...data.inquiries, ...prev].filter((item) => {
+                  if (!item || !item.id || seen.has(item.id)) return false;
+                  seen.add(item.id);
+                  return true;
+                });
+                try {
+                  localStorage.setItem("ocevia_inquiries_v1", JSON.stringify(merged));
+                } catch (e) {}
+                return merged;
+              });
+            }
+          })
+          .catch(() => {});
+        return () => {
+          cancelled = true;
+        };
+      }, []);
+
+      const submitInquiry = (formData) => {
+        const nowStr = new Date().toLocaleString("en-MY", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        const newInquiry = {
+          id: `INQ-2026-${String(Math.floor(1000 + Math.random() * 9000))}`,
+          name: (formData.name || "").trim(),
+          company: (formData.company || "").trim(),
+          type: formData.type || "Customer Product Support",
+          email: (formData.email || "").trim(),
+          phone: (formData.phone || "").trim(),
+          message: (formData.message || "").trim(),
+          status: "New",
+          createdAt: nowStr,
+        };
+        setInquiries((prev) => {
+          const next = [newInquiry, ...prev];
+          syncInquiriesToFolder(next);
+          return next;
+        });
+        pushNotification({
+          title: `New Inquiry: ${newInquiry.type}`,
+          message: `${newInquiry.name} (${newInquiry.email}) submitted inquiry ${newInquiry.id}.`,
+          type: "info",
+          role: "admin",
+        });
+        return newInquiry;
+      };
+
+      const updateInquiryStatus = (id, status) => {
+        setInquiries((prev) => {
+          const next = prev.map((inq) =>
+            inq.id === id
+              ? {
+                  ...inq,
+                  status,
+                  repliedAt:
+                    status === "Replied"
+                      ? new Date().toLocaleString("en-MY", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : null,
+                }
+              : inq
+          );
+          syncInquiriesToFolder(next);
+          return next;
+        });
+        showToast(status === "Replied" ? "Inquiry marked as Replied" : "Inquiry reopened as New");
+      };
+
+      const deleteInquiry = (id) => {
+        setInquiries((prev) => {
+          const next = prev.filter((inq) => inq.id !== id);
+          syncInquiriesToFolder(next);
+          return next;
+        });
+        showToast("Inquiry deleted");
+      };
+
       const value = {
         page,
         navigate,
@@ -1516,6 +1722,10 @@
         orders,
         updateOrderStatus,
         createSampleOrder,
+        inquiries,
+        submitInquiry,
+        updateInquiryStatus,
+        deleteInquiry,
         notifications: visibleNotifications,
         unreadNotificationCount,
         markNotificationRead,
@@ -1553,6 +1763,7 @@
         resetCatalog,
         setProducts,
         syncCatalogToFolder,
+        syncStatus,
         searchHistory,
         recordSearch,
         clearSearchHistory,
@@ -2588,55 +2799,27 @@
       );
     }
 
-    // ==================== SHARED OFFICIAL PRINTABLE ORDER RECEIPT (INDIVIDUAL PRODUCT & FULL ORDER RECEIPTS) ====================
+    // ==================== SHARED OFFICIAL PRINTABLE ORDER RECEIPT (FULL SINGLE-PURCHASE RECEIPT) ====================
     function OrderReceiptCard({
       order,
       fallbackName = "Customer",
-      title = "Official Product Receipt",
+      title = "Official Order Receipt",
       subtitle,
-      initialItemIndex = 0,
       footerActions,
     }) {
-      const items = (order && order.items) || [];
-      const resolveDefaultIdx = (idx) => {
-        if (idx === "all") return null;
-        if (typeof idx === "number" && idx >= 0 && idx < items.length) return idx;
-        return items.length > 0 ? 0 : null;
-      };
-      const [selectedItemIdx, setSelectedItemIdx] = useState(() => resolveDefaultIdx(initialItemIndex));
-
-      useEffect(() => {
-        setSelectedItemIdx(resolveDefaultIdx(initialItemIndex));
-      }, [order && order.id, initialItemIndex, items.length]);
-
       if (!order) return null;
-      const isSingleItemView =
-        items.length > 1 && selectedItemIdx !== null && selectedItemIdx >= 0 && selectedItemIdx < items.length;
-      const visibleItems = isSingleItemView ? [items[selectedItemIdx]] : items;
-      const totalQty = visibleItems.reduce((s, it) => s + (Number(it.qty) || 1), 0);
+      const items = (order && order.items) || [];
+      const totalQty = items.reduce((s, it) => s + (Number(it.qty) || 1), 0);
       const cleanPaymentStatus = String(order.paymentStatus || "Paid").replace(/\s*\(Simulated\)/gi, "").trim() || "Paid";
 
       const fullSubtotal =
         order.subtotal != null
           ? Number(order.subtotal)
           : items.reduce((s, it) => s + (Number(it.salePrice) || 0) * (Number(it.qty) || 1), 0);
-      const itemSubtotal = visibleItems.reduce(
-        (s, it) => s + (Number(it.salePrice) || 0) * (Number(it.qty) || 1),
-        0
-      );
       const discountVal = Number(order.discount) || 0;
       const shippingVal = Number(order.shipping) || 0;
-      const proportionalDiscount =
-        isSingleItemView && fullSubtotal > 0
-          ? Number(((itemSubtotal / fullSubtotal) * discountVal).toFixed(2))
-          : discountVal;
-      const displayedTotal = isSingleItemView
-        ? Math.max(0, Number((itemSubtotal - proportionalDiscount).toFixed(2)))
-        : Number(order.total) || 0;
-
-      const receiptCode = isSingleItemView
-        ? `${order.id}-ITEM${selectedItemIdx + 1}`
-        : order.id;
+      const displayedTotal = Number(order.total) || 0;
+      const receiptTitle = title === "Official Product Receipt" ? "Official Order Receipt" : title;
 
       return (
         <div
@@ -2649,10 +2832,9 @@
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-[11px] font-bold uppercase tracking-wider mb-2.5">
                 <Icon name="CheckCircle2" className="w-3.5 h-3.5" />
                 {cleanPaymentStatus}
-                {isSingleItemView && ` • Item ${selectedItemIdx + 1} of ${items.length}`}
               </div>
               <h2 className="font-serif text-3xl font-bold">
-                {isSingleItemView ? "Official Product Receipt" : title}
+                {receiptTitle}
               </h2>
               <p className="text-xs text-white/75 mt-1">
                 {subtitle || "Ocevia Wellness Sdn. Bhd. • 07000 Langkawi, Kedah, Malaysia"}
@@ -2660,49 +2842,15 @@
             </div>
             <div className="sm:text-right bg-white/10 rounded-2xl px-4 py-3 border border-white/15">
               <p className="text-[10px] uppercase tracking-widest text-gold-light font-semibold">
-                {isSingleItemView ? "Product Receipt ID" : "Order / Receipt ID"}
+                Order / Receipt ID
               </p>
-              <p className="font-mono text-lg font-bold text-white mt-0.5">{receiptCode}</p>
+              <p className="font-mono text-lg font-bold text-white mt-0.5">{order.id}</p>
               <p className="text-[11px] text-white/70 mt-0.5">{order.updatedAt || order.date}</p>
             </div>
           </div>
 
           {/* Receipt Body */}
           <div className="p-6 sm:p-8 space-y-5 max-h-[75vh] overflow-y-auto ocevia-scroll">
-            {/* Per-Product Receipt Switcher (Hidden when Printing) */}
-            {items.length > 1 && (
-              <div className="no-print bg-sand-cream/80 rounded-2xl p-3 border border-sand-warm/80 space-y-2">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-ocean-deep">
-                  Select Product Receipt to Print (1 Product at a Time):
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {items.map((it, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setSelectedItemIdx(idx)}
-                      className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition max-w-[220px] truncate ${selectedItemIdx === idx
-                        ? "bg-ocean-deep text-white border-ocean-deep"
-                        : "bg-white text-ocean-deep border-sand-warm hover:border-ocean-deep"
-                        }`}
-                    >
-                      #{idx + 1} {it.name}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setSelectedItemIdx(null)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition ${selectedItemIdx === null
-                      ? "bg-ocean-deep text-white border-ocean-deep"
-                      : "bg-white text-slateink-muted border-sand-warm hover:border-ocean-deep hover:text-ocean-deep"
-                      }`}
-                  >
-                    All Items Combined ({items.length})
-                  </button>
-                </div>
-              </div>
-            )}
-
             {/* Synced Shipping & Payment Metadata */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-sand-cream/70 rounded-2xl p-4 border border-sand-warm/80 text-xs">
               <div>
@@ -2748,83 +2896,61 @@
               </div>
             </div>
 
-            {/* Itemized List */}
+            {/* Itemized List (All Products in This Purchase) */}
             <div>
               <h3 className="text-xs font-bold uppercase tracking-widest text-slateink-muted mb-3">
-                {isSingleItemView
-                  ? `Product Receipt Detail (Qty ${totalQty})`
-                  : `Purchased Items (${totalQty})`}
+                Purchased Items ({totalQty})
               </h3>
               <div className="divide-y divide-sand-shell border border-sand-warm/80 rounded-2xl overflow-hidden">
-                {visibleItems.map((item, i) => {
-                  const actualIdx = isSingleItemView ? selectedItemIdx : i;
-                  return (
-                    <div key={actualIdx} className="flex items-center justify-between gap-3 p-3.5 bg-white">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="w-12 h-12 rounded-xl object-contain bg-sand-cream p-1 border border-sand-warm/60 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-ocean-deep truncate">{item.name}</p>
-                          <p className="text-[11px] text-slateink-muted">
-                            {item.variantLabel ? `${item.variantLabel} • ` : ""}Qty {item.qty} × {formatRM(item.salePrice)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        <span className="text-sm font-bold text-ocean-deep">
-                          {formatRM(item.salePrice * item.qty)}
-                        </span>
-                        {!isSingleItemView && items.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedItemIdx(actualIdx)}
-                            className="no-print px-2.5 py-1 rounded-lg border border-ocean-deep/40 text-[10px] font-semibold text-ocean-deep hover:bg-ocean-deep hover:text-white transition"
-                            title="Print individual receipt for this product only"
-                          >
-                            Item Receipt
-                          </button>
-                        )}
+                {items.map((item, i) => (
+                  <div key={i} className="flex items-center justify-between gap-3 p-3.5 bg-white">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="w-12 h-12 rounded-xl object-contain bg-sand-cream p-1 border border-sand-warm/60 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ocean-deep truncate">{item.name}</p>
+                        <p className="text-[11px] text-slateink-muted">
+                          {item.variantLabel ? `${item.variantLabel} • ` : ""}Qty {item.qty} × {formatRM(item.salePrice)}
+                        </p>
                       </div>
                     </div>
-                  );
-                })}
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className="text-sm font-bold text-ocean-deep">
+                        {formatRM(item.salePrice * item.qty)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
             {/* Totals */}
             <div className="bg-sand-cream/60 rounded-2xl p-4 border border-sand-warm/80 space-y-2 text-sm">
               <div className="flex justify-between text-slateink-muted">
-                <span>{isSingleItemView ? "Product Subtotal" : "Subtotal"}</span>
-                <span>{formatRM(isSingleItemView ? itemSubtotal : fullSubtotal)}</span>
+                <span>Subtotal</span>
+                <span>{formatRM(fullSubtotal)}</span>
               </div>
-              {proportionalDiscount > 0 && (
+              {discountVal > 0 && (
                 <div className="flex justify-between text-emerald-700 font-medium">
-                  <span>{isSingleItemView ? "Applied Discount Share" : "Voucher Discount"}</span>
-                  <span>-{formatRM(proportionalDiscount)}</span>
+                  <span>Voucher Discount</span>
+                  <span>-{formatRM(discountVal)}</span>
                 </div>
               )}
-              {!isSingleItemView && (
-                <div className="flex justify-between text-slateink-muted">
-                  <span>Malaysia Shipping</span>
-                  <span>{shippingVal === 0 ? "FREE" : formatRM(shippingVal)}</span>
-                </div>
-              )}
+              <div className="flex justify-between text-slateink-muted">
+                <span>Malaysia Shipping</span>
+                <span>{shippingVal === 0 ? "FREE" : formatRM(shippingVal)}</span>
+              </div>
               <div className="flex justify-between text-base font-bold text-ocean-deep pt-2.5 border-t border-sand-warm">
-                <span>{isSingleItemView ? "Product Total Paid (MYR)" : "Total Paid (MYR)"}</span>
+                <span>Total Paid (MYR)</span>
                 <span>{formatRM(displayedTotal)}</span>
               </div>
-              {isSingleItemView && (
-                <p className="text-[11px] text-slateink-muted pt-1">
-                  Parent Order Reference: <span className="font-mono font-semibold text-ocean-deep">{order.id}</span>
-                </p>
-              )}
             </div>
 
             <p className="text-[11px] text-slateink-muted text-center">
-              Ocevia Wellness Sdn. Bhd. • 07000 Langkawi, Kedah • Official {isSingleItemView ? "Product" : "Order"} Receipt
+              Ocevia Wellness Sdn. Bhd. • 07000 Langkawi, Kedah • Official Order Receipt
             </p>
 
             {/* Footer Action Buttons (Hidden when Printing) */}
@@ -5828,14 +5954,60 @@
       const categories = DATA.categories || [];
       const [activeIdx, setActiveIdx] = useState(0);
       const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+      const [exitingCard, setExitingCard] = useState(null);
+      const [enteringInfo, setEnteringInfo] = useState(null);
+      const exitTimerRef = useRef(null);
       const dragStartX = useRef(null);
 
       const count = categories.length;
       const activeCat = categories[activeIdx] || categories[0];
 
+      useEffect(() => {
+        return () => {
+          if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+        };
+      }, []);
+
       const stepCategory = (delta) => {
-        if (!count) return;
-        setActiveIdx((prev) => (prev + delta + count) % count);
+        if (!count || delta === 0) return;
+        const stepDir = delta > 0 ? 1 : -1;
+        const outgoingIdx = (activeIdx - stepDir + count) % count;
+        const nextActiveIdx = (activeIdx + stepDir + count) % count;
+        const incomingIdx = (nextActiveIdx + stepDir + count) % count;
+
+        if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+
+        setExitingCard({
+          cat: categories[outgoingIdx],
+          side: stepDir > 0 ? "left" : "right",
+          key: `${categories[outgoingIdx].id}-${Date.now()}`,
+        });
+        setEnteringInfo({
+          id: categories[incomingIdx].id,
+          side: stepDir > 0 ? "right" : "left",
+        });
+        setActiveIdx(nextActiveIdx);
+        setTilt({ rx: 0, ry: 0 });
+
+        exitTimerRef.current = setTimeout(() => {
+          setExitingCard(null);
+          setEnteringInfo(null);
+        }, 440);
+      };
+
+      const jumpToCategory = (targetIdx) => {
+        if (targetIdx === activeIdx || !count) return;
+        let diff = targetIdx - activeIdx;
+        if (diff > count / 2) diff -= count;
+        if (diff < -count / 2) diff += count;
+        if (Math.abs(diff) === 1) {
+          stepCategory(diff);
+          return;
+        }
+        if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+        setExitingCard(null);
+        setEnteringInfo(null);
+        setActiveIdx(targetIdx);
         setTilt({ rx: 0, ry: 0 });
       };
 
@@ -5915,44 +6087,69 @@
               <Icon name="ChevronRight" className="w-5 h-5" />
             </button>
 
-            {/* 3D Orbital Stage (5 Category Group Pictures) */}
+            {/* 3D Orbital Stage — Strictly 3 Visible Cards (-1, 0, +1) with Smooth Outward Fade */}
             <div
               className="relative h-[300px] sm:h-[360px] w-full flex items-center justify-center"
               style={{ perspective: "1450px" }}
             >
+              {/* Outgoing side card fades & scales smoothly outward (opacity: 0) instead of crossing behind center */}
+              {exitingCard && exitingCard.cat && (
+                <div
+                  key={exitingCard.key}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute will-change-transform flex flex-col items-center ${exitingCard.side === "left" ? "ocevia-cat-exit-left" : "ocevia-cat-exit-right"
+                    }`}
+                  style={{ zIndex: 15 }}
+                >
+                  <div className="relative w-[240px] h-[215px] sm:w-[340px] sm:h-[265px] flex items-center justify-center">
+                    <StandaloneProductImage
+                      src={exitingCard.cat.homeShowcaseImage || exitingCard.cat.image}
+                      alt={exitingCard.cat.name}
+                      draggable="false"
+                      className="ocevia-hd-img max-w-full max-h-full object-contain rounded-2xl drop-shadow-[0_10px_12px_rgba(11,59,60,0.10)]"
+                    />
+                  </div>
+                  <div className="mx-auto mt-1 rounded-full blur-md w-24 h-2 bg-ocean-deep/10" />
+                  <p className="text-center text-[11px] font-medium text-ocean-deep/70 mt-2 max-w-[160px] truncate">
+                    {exitingCard.cat.name}
+                  </p>
+                </div>
+              )}
+
               {categories.map((cat, idx) => {
                 let diff = idx - activeIdx;
                 if (diff > count / 2) diff -= count;
                 if (diff < -count / 2) diff += count;
 
-                const angleDeg = (diff / count) * 360;
-                const angleRad = (angleDeg * Math.PI) / 180;
-                const isActive = diff === 0;
+                // Mount ONLY the 3 active cards: left (-1), center (0), right (+1)
+                if (Math.abs(diff) > 1) return null;
 
-                const radiusX = 305;
-                const radiusZ = 150;
-                const x = Math.sin(angleRad) * radiusX;
-                const z = Math.cos(angleRad) * radiusZ;
-                const depthFactor = (z + radiusZ) / (2 * radiusZ);
-                const scale = isActive ? 1.06 : 0.58 + depthFactor * 0.24;
-                const yOffset = isActive ? -8 : 22 - depthFactor * 18;
-                const rotateY = -angleDeg * 0.24;
-                const opacity = isActive ? 1 : 0.34 + depthFactor * 0.44;
-                const zIndex = isActive ? 30 : Math.round(10 + depthFactor * 18);
+                const isActive = diff === 0;
+                const x = isActive ? 0 : diff * 290;
+                const z = isActive ? 150 : 46;
+                const scale = isActive ? 1.06 : 0.737;
+                const yOffset = isActive ? -8 : 10.2;
+                const rotateY = isActive ? tilt.ry : -diff * 17.28;
+                const opacity = isActive ? 1 : 0.628;
+                const zIndex = isActive ? 30 : 22;
                 const imgSrc = cat.homeShowcaseImage || cat.image;
 
+                const isEntering = enteringInfo && enteringInfo.id === cat.id;
+                const enterClass = isEntering
+                  ? enteringInfo.side === "left"
+                    ? "ocevia-cat-enter-left"
+                    : "ocevia-cat-enter-right"
+                  : "";
+
                 const transformStr = `translate3d(${x}px, ${yOffset}px, ${z}px) scale(${scale}) rotateX(${isActive ? tilt.rx : 0
-                  }deg) rotateY(${isActive ? tilt.ry : rotateY}deg)`;
+                  }deg) rotateY(${rotateY}deg)`;
 
                 return (
                   <div
                     key={cat.id}
                     onClick={() => {
                       if (isActive) openCategory(cat.id);
-                      else {
-                        setActiveIdx(idx);
-                        setTilt({ rx: 0, ry: 0 });
-                      }
+                      else stepCategory(diff);
                     }}
                     onMouseMove={isActive ? handleActiveTilt : undefined}
                     onMouseLeave={isActive ? () => setTilt({ rx: 0, ry: 0 }) : undefined}
@@ -5961,10 +6158,10 @@
                       opacity,
                       zIndex,
                       transition: isActive
-                        ? "transform 0.26s ease-out, opacity 0.45s ease"
-                        : "transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease",
+                        ? "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease"
+                        : "transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease",
                     }}
-                    className="absolute cursor-pointer will-change-transform flex flex-col items-center"
+                    className={`absolute cursor-pointer will-change-transform flex flex-col items-center ${enterClass}`}
                   >
                     {/* Clean Category Product Group Visual Slot */}
                     <div className="relative w-[240px] h-[215px] sm:w-[340px] sm:h-[265px] flex items-center justify-center">
@@ -6029,10 +6226,7 @@
                   <button
                     key={cat.id}
                     type="button"
-                    onClick={() => {
-                      setActiveIdx(idx);
-                      setTilt({ rx: 0, ry: 0 });
-                    }}
+                    onClick={() => jumpToCategory(idx)}
                     className={`pb-1 text-xs font-semibold tracking-wide border-b-2 transition ${isCurrent
                       ? "text-ocean-deep border-gold-gamat"
                       : "text-slateink-muted/75 border-transparent hover:text-ocean-deep"
@@ -7189,10 +7383,7 @@
           {/* 2. OUR PRODUCT CATEGORIES (MINIMALIST 3D ROUNDED SHOWCASE — 5 PILLARS) */}
           <HomeCategoryCarousel />
 
-          {/* 3. CINEMATIC VIDEO SHOWCASE (oceviavideo2.mp4) */}
-          <OceviaVideoShowcase />
-
-          {/* 4. FEATURED PRODUCTS */}
+          {/* 3. FEATURED PRODUCTS */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div>
@@ -7217,7 +7408,7 @@
             </div>
           </section>
 
-          {/* 5. TOP SELLER PRODUCTS */}
+          {/* 4. TOP SELLER PRODUCTS */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div>
@@ -7241,6 +7432,9 @@
               ))}
             </div>
           </section>
+
+          {/* 5. CINEMATIC VIDEO SHOWCASE (oceviavideo2.mp4) */}
+          <OceviaVideoShowcase />
 
           {/* 7. TRUST, MEASURED (METRICS BAR) */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
@@ -8498,8 +8692,8 @@
 
     // ==================== 5. B2B WHOLESALE & CONTACT PAGE ====================
     function ContactPage() {
-      const { showToast } = useStore();
-      const [submitted, setSubmitted] = useState(false);
+      const { showToast, submitInquiry } = useStore();
+      const [submittedInquiry, setSubmittedInquiry] = useState(null);
       const [form, setForm] = useState({
         name: "",
         company: "",
@@ -8511,8 +8705,9 @@
 
       const handleSubmit = (e) => {
         e.preventDefault();
-        setSubmitted(true);
-        showToast("Inquiry received! Our Langkawi team will reply within 1 business day.");
+        const saved = submitInquiry(form);
+        setSubmittedInquiry(saved);
+        showToast(`Inquiry ${saved.id} saved! Our Langkawi team will reply within 1 business day.`);
       };
 
       return (
@@ -8561,21 +8756,24 @@
 
             {/* Inquiry Form */}
             <div className="lg:col-span-3 bg-white rounded-3xl p-8 border border-sand-warm">
-              {submitted ? (
+              {submittedInquiry ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-4">
                   <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
                     <Icon name="CheckCircle2" className="w-8 h-8" />
                   </div>
+                  <span className="px-3 py-1 rounded-full bg-sand-cream border border-sand-warm text-[11px] font-mono font-bold text-ocean-deep">
+                    Reference: {submittedInquiry.id}
+                  </span>
                   <h2 className="font-serif text-3xl font-bold text-ocean-deep">
                     Thank You for Reaching Out
                   </h2>
                   <p className="text-sm text-slateink-muted max-w-md">
-                    We have received your message for <strong>{form.type}</strong>. Our Langkawi
-                    partnership desk will respond to <strong>{form.email}</strong> shortly.
+                    We have saved your inquiry for <strong>{submittedInquiry.type}</strong>. Our Langkawi
+                    partnership desk will respond to <strong>{submittedInquiry.email}</strong> shortly.
                   </p>
                   <button
                     onClick={() => {
-                      setSubmitted(false);
+                      setSubmittedInquiry(null);
                       setForm({ name: "", company: "", type: "Pharmacy / Clinic", email: "", phone: "", message: "" });
                     }}
                     className="px-6 py-2.5 rounded-full bg-ocean-deep text-white text-xs font-semibold"
@@ -9873,26 +10071,157 @@
       );
     }
 
-    // Upload admin image directly into real XAMPP folder (assets/images/uploads/) with DataURL fallback for static hosting
-    function compressImageFile(file, callback) {
-      if (!file) return;
-      const formData = new FormData();
-      formData.append("action", "upload_images");
-      formData.append("files[]", file);
+    // ==================== GITHUB LIVE AUTO-SAVE & IMAGE UPLOAD ENGINE ====================
+    const GITHUB_SYNC_KEY = "ocevia_github_sync_v1";
+    const DEFAULT_GITHUB_SYNC = {
+      owner: "addarqthniee-coder",
+      repo: "ocevia",
+      branch: "main",
+      token: "",
+    };
 
-      fetch("api/admin_sync.php?action=upload_images", {
-        method: "POST",
-        body: formData,
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data && data.ok && Array.isArray(data.files) && data.files[0] && data.files[0].path) {
-            callback(data.files[0].path);
-            return;
-          }
-          fallbackCompress(file, callback);
-        })
-        .catch(() => fallbackCompress(file, callback));
+    function getGithubSyncConfig() {
+      try {
+        const raw = localStorage.getItem(GITHUB_SYNC_KEY);
+        if (!raw) return { ...DEFAULT_GITHUB_SYNC };
+        const parsed = JSON.parse(raw);
+        return {
+          owner: (parsed.owner || DEFAULT_GITHUB_SYNC.owner).trim(),
+          repo: (parsed.repo || DEFAULT_GITHUB_SYNC.repo).trim(),
+          branch: (parsed.branch || DEFAULT_GITHUB_SYNC.branch).trim(),
+          token: (parsed.token || "").trim(),
+        };
+      } catch (e) {
+        return { ...DEFAULT_GITHUB_SYNC };
+      }
+    }
+
+    function saveGithubSyncConfig(cfg) {
+      try {
+        localStorage.setItem(GITHUB_SYNC_KEY, JSON.stringify(cfg));
+      } catch (e) {}
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    async function githubPutBase64File(repoPath, base64Content, commitMessage) {
+      const cfg = getGithubSyncConfig();
+      if (!cfg.token || !cfg.owner || !cfg.repo) {
+        return { ok: false, error: "GitHub token not configured" };
+      }
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${repoPath}`;
+      const headers = {
+        Authorization: `Bearer ${cfg.token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+      };
+
+      // Fetch existing SHA if file already exists
+      let existingSha = null;
+      try {
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
+        if (getRes.ok) {
+          const info = await getRes.json();
+          if (info && info.sha) existingSha = info.sha;
+        }
+      } catch (e) {}
+
+      const body = {
+        message: commitMessage,
+        content: base64Content,
+        branch: cfg.branch,
+      };
+      if (existingSha) body.sha = existingSha;
+
+      const putRes = await fetch(apiUrl, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify(body),
+      });
+      const data = await putRes.json().catch(() => ({}));
+      if (!putRes.ok) {
+        return { ok: false, error: data.message || `GitHub API error (${putRes.status})` };
+      }
+      const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch}/${repoPath}`;
+      return { ok: true, path: repoPath, rawUrl, sha: data.content && data.content.sha };
+    }
+
+    async function githubPutTextFile(repoPath, textContent, commitMessage) {
+      return githubPutBase64File(repoPath, utf8ToBase64(textContent), commitMessage);
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || "");
+          const idx = res.indexOf(",");
+          resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadImageToGithub(file) {
+      const cfg = getGithubSyncConfig();
+      if (!cfg.token) return null;
+      const extMatch = (file.name || "").match(/\.([a-zA-Z0-9]+)$/);
+      const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
+      const safeBase = (file.name || "product")
+        .replace(/\.[^.]+$/, "")
+        .replace(/[^a-zA-Z0-9._-]/g, "_")
+        .slice(0, 48);
+      const uniqueName = `${safeBase}_${Date.now().toString(36)}.${ext}`;
+      const repoPath = `assets/images/uploads/${uniqueName}`;
+      const b64 = await fileToBase64(file);
+      const res = await githubPutBase64File(repoPath, b64, `Admin upload product photo: ${uniqueName}`);
+      if (res && res.ok) {
+        return { originalName: file.name, path: res.rawUrl, repoPath: res.path };
+      }
+      return null;
+    }
+
+    // Upload admin image directly into XAMPP folder (assets/images/uploads/) OR GitHub repo (when connected) with DataURL fallback
+    async function compressImageFile(file, callback) {
+      if (!file) return;
+      // 1. Try local XAMPP folder upload first
+      try {
+        const formData = new FormData();
+        formData.append("action", "upload_images");
+        formData.append("files[]", file);
+        const res = await fetch("api/admin_sync.php?action=upload_images", {
+          method: "POST",
+          body: formData,
+        });
+        const data = res.ok ? await res.json() : null;
+        if (data && data.ok && Array.isArray(data.files) && data.files[0] && data.files[0].path) {
+          // Also mirror to GitHub if token is connected so GitHub Pages gets the image too
+          uploadImageToGithub(file).catch(() => {});
+          callback(data.files[0].path);
+          return;
+        }
+      } catch (e) {}
+
+      // 2. Try GitHub Live Repo Upload (works directly from GitHub Pages link!)
+      try {
+        const ghUploaded = await uploadImageToGithub(file);
+        if (ghUploaded && ghUploaded.path) {
+          callback(ghUploaded.path);
+          return;
+        }
+      } catch (e) {}
+
+      // 3. Compressed DataURL fallback (saved in localStorage)
+      fallbackCompress(file, callback);
     }
 
     function fallbackCompress(file, callback) {
@@ -9923,10 +10252,14 @@
         products,
         setProducts,
         syncCatalogToFolder,
+        syncStatus,
         orders,
         updateOrderStatus,
         createSampleOrder,
         openOrderTracking,
+        inquiries,
+        updateInquiryStatus,
+        deleteInquiry,
         searchHistory,
         addProduct,
         updateProduct,
@@ -9936,13 +10269,68 @@
         showToast,
       } = useStore();
 
-      const [activeTab, setActiveTab] = useState("inventory"); // 'inventory' | 'orders' | 'analytics'
+      const [activeTab, setActiveTab] = useState("inventory"); // 'inventory' | 'orders' | 'inquiries' | 'analytics'
+      const [inquiryFilter, setInquiryFilter] = useState("All"); // 'All' | 'New' | 'Replied'
+      const newInquiryCount = inquiries.filter((inq) => inq.status !== "Replied").length;
       const [filterCat, setFilterCat] = useState("All");
       const [searchTerm, setSearchTerm] = useState("");
       const [editingProduct, setEditingProduct] = useState(null);
       const [editDraft, setEditDraft] = useState(null);
       const [bulkTarget, setBulkTarget] = useState("image"); // 'image' | 'hoverImage'
       const [bulkUploading, setBulkUploading] = useState(false);
+      const [ghConfig, setGhConfig] = useState(() => getGithubSyncConfig());
+      const [showGhPanel, setShowGhPanel] = useState(false);
+      const [ghTesting, setGhTesting] = useState(false);
+
+      const handleSaveGithubConfig = async (e) => {
+        e.preventDefault();
+        const cleaned = {
+          owner: (ghConfig.owner || "").trim(),
+          repo: (ghConfig.repo || "").trim(),
+          branch: (ghConfig.branch || "main").trim(),
+          token: (ghConfig.token || "").trim(),
+        };
+        saveGithubSyncConfig(cleaned);
+        setGhConfig(cleaned);
+        if (!cleaned.token) {
+          showToast("GitHub Live Auto-Save disconnected (local storage still active).");
+          return;
+        }
+        setGhTesting(true);
+        try {
+          const testRes = await fetch(
+            `https://api.github.com/repos/${encodeURIComponent(cleaned.owner)}/${encodeURIComponent(cleaned.repo)}`,
+            {
+              headers: {
+                Authorization: `Bearer ${cleaned.token}`,
+                Accept: "application/vnd.github+json",
+              },
+            }
+          );
+          if (testRes.ok) {
+            showToast(`Connected to ${cleaned.owner}/${cleaned.repo}! Auto-syncing catalog now...`);
+            syncCatalogToFolder(products, true);
+            setShowGhPanel(false);
+          } else {
+            showToast("Token saved, but GitHub returned an auth error. Check repo permissions (Contents: Read & Write).");
+          }
+        } catch (err) {
+          showToast("Could not reach GitHub API. Check internet connection.");
+        } finally {
+          setGhTesting(false);
+        }
+      };
+
+      const handleDownloadCatalogJson = () => {
+        const blob = new Blob([JSON.stringify(products, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "catalog.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Downloaded catalog.json (place in assets/data/catalog.json)");
+      };
 
       // Sync products to real XAMPP folder (assets/data/catalog.json) whenever Admin updates inventory
       useEffect(() => {
@@ -9972,6 +10360,17 @@
               uploaded = data.files;
             }
           } catch (e) {}
+
+          if (uploaded.length === 0 && getGithubSyncConfig().token) {
+            const ghResults = [];
+            for (const f of files) {
+              try {
+                const one = await uploadImageToGithub(f);
+                if (one) ghResults.push(one);
+              } catch (e) {}
+            }
+            uploaded = ghResults;
+          }
 
           if (uploaded.length === 0) {
             uploaded = await Promise.all(
@@ -10206,12 +10605,14 @@
                   ? "Inventory, Stock & Variants Manager"
                   : activeTab === "orders"
                     ? "Order Fulfillment & Dispatch"
-                    : "Analytics & Performance Reporting"}
+                    : activeTab === "inquiries"
+                      ? "Customer & B2B Inquiries"
+                      : "Analytics & Performance Reporting"}
               </h1>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex bg-white/10 p-1 rounded-xl border border-white/15">
+              <div className="inline-flex flex-wrap bg-white/10 p-1 rounded-xl border border-white/15">
                 <button
                   onClick={() => setActiveTab("inventory")}
                   className={`px-4 py-2 rounded-lg text-xs font-bold transition ${activeTab === "inventory"
@@ -10229,6 +10630,20 @@
                     }`}
                 >
                   Orders ({orders.length})
+                </button>
+                <button
+                  onClick={() => setActiveTab("inquiries")}
+                  className={`px-4 py-2 rounded-lg text-xs font-bold transition inline-flex items-center gap-1.5 ${activeTab === "inquiries"
+                    ? "bg-white text-ocean-deep shadow"
+                    : "text-sand-cream hover:text-white"
+                    }`}
+                >
+                  Inquiries ({inquiries.length})
+                  {newInquiryCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-gold-gamat text-ocean-deep text-[10px] font-extrabold leading-none">
+                      {newInquiryCount}
+                    </span>
+                  )}
                 </button>
                 <button
                   onClick={() => setActiveTab("analytics")}
@@ -10287,6 +10702,155 @@
           {/* ==================== TAB 1: INVENTORY & MULTI-VARIANT MANAGER ==================== */}
           {activeTab === "inventory" && (
             <div className="space-y-8">
+              {/* Auto-Save & GitHub Live Cloud Sync Status Bar (Works on Localhost XAMPP + GitHub Pages) */}
+              <div className="bg-ocean-deep text-white rounded-2xl p-5 border border-ocean-lagoon/40 shadow-sm space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-gold-light text-[10px] font-bold uppercase tracking-wider">
+                        <Icon name="RefreshCw" className={`w-3 h-3 ${syncStatus.state === "saving" ? "animate-spin" : ""}`} />
+                        Auto-Save Engine
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${ghConfig.token
+                          ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/30"
+                          : "bg-amber-500/20 text-amber-200 border border-amber-400/30"
+                          }`}
+                      >
+                        {ghConfig.token
+                          ? `GitHub Live Auto-Save Connected (${ghConfig.owner}/${ghConfig.repo})`
+                          : "Local Auto-Save Active (Connect GitHub for Live Cloud Save)"}
+                      </span>
+                      {syncStatus.state === "saved" && syncStatus.time && (
+                        <span className="text-[11px] text-emerald-200/90">
+                          • Saved to {syncStatus.target} at {syncStatus.time}
+                        </span>
+                      )}
+                      {syncStatus.state === "error" && (
+                        <span className="text-[11px] text-red-300">
+                          • {syncStatus.message}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-sand-cream/80">
+                      Every product edit, price/stock change, or uploaded photo automatically saves to your browser &amp; XAMPP folder — and when GitHub is connected, commits directly to <code className="text-gold-light font-mono">assets/data/catalog.json</code> &amp; <code className="text-gold-light font-mono">assets/images/uploads/</code> so changes go live on your GitHub link too.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {ghConfig.token && (
+                      <button
+                        type="button"
+                        onClick={() => syncCatalogToFolder(products, true)}
+                        className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-ocean-deep text-xs font-bold transition inline-flex items-center gap-1.5"
+                      >
+                        <Icon name="Upload" className="w-3.5 h-3.5" /> Sync Now to GitHub
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleDownloadCatalogJson}
+                      className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition inline-flex items-center gap-1.5"
+                    >
+                      <Icon name="Download" className="w-3.5 h-3.5" /> Export catalog.json
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowGhPanel((v) => !v)}
+                      className="px-4 py-2 rounded-xl bg-gold-gamat hover:bg-gold-light text-ocean-deep text-xs font-bold transition"
+                    >
+                      {showGhPanel ? "Hide GitHub Settings" : ghConfig.token ? "GitHub Settings" : "Connect GitHub Auto-Save"}
+                    </button>
+                  </div>
+                </div>
+
+                {showGhPanel && (
+                  <form
+                    onSubmit={handleSaveGithubConfig}
+                    className="pt-4 border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"
+                  >
+                    <div>
+                      <label className="block text-[10px] uppercase tracking-wider text-gold-light font-bold mb-1">
+                        GitHub Owner
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={ghConfig.owner}
+                        onChange={(e) => setGhConfig({ ...ghConfig, owner: e.target.value })}
+                        placeholder="addarqthniee-coder"
+                        className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/40 outline-none focus:border-gold-light"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] uppercase tracking-wider text-gold-light font-bold mb-1">
+                        Repository Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={ghConfig.repo}
+                        onChange={(e) => setGhConfig({ ...ghConfig, repo: e.target.value })}
+                        placeholder="ocevia"
+                        className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/40 outline-none focus:border-gold-light"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] uppercase tracking-wider text-gold-light font-bold mb-1">
+                        Branch
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={ghConfig.branch}
+                        onChange={(e) => setGhConfig({ ...ghConfig, branch: e.target.value })}
+                        placeholder="main"
+                        className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/40 outline-none focus:border-gold-light"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] uppercase tracking-wider text-gold-light font-bold mb-1">
+                        Personal Access Token (Saved Locally Only)
+                      </label>
+                      <input
+                        type="password"
+                        value={ghConfig.token}
+                        onChange={(e) => setGhConfig({ ...ghConfig, token: e.target.value })}
+                        placeholder="github_pat_... or ghp_..."
+                        className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/40 outline-none focus:border-gold-light"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <p className="text-[11px] text-sand-cream/75">
+                        Create a Fine-Grained Token on GitHub (Settings → Developer settings → Personal access tokens) with <strong>Contents: Read &amp; Write</strong> on <strong>{ghConfig.repo || "ocevia"}</strong>. Stored only in your browser — never pushed to GitHub.
+                      </p>
+                      <div className="flex items-center gap-2">
+                        {ghConfig.token && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const cleared = { ...ghConfig, token: "" };
+                              setGhConfig(cleared);
+                              saveGithubSyncConfig(cleared);
+                              showToast("GitHub token cleared from this browser.");
+                            }}
+                            className="px-3.5 py-2 rounded-lg border border-red-300/40 text-red-200 hover:bg-red-500/20 text-xs font-semibold"
+                          >
+                            Disconnect
+                          </button>
+                        )}
+                        <button
+                          type="submit"
+                          disabled={ghTesting}
+                          className="px-5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-ocean-deep text-xs font-bold transition"
+                        >
+                          {ghTesting ? "Connecting..." : "Save & Connect GitHub"}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                )}
+              </div>
+
               {/* Bulk Multi-Image Upload & Real Folder Sync Card */}
               <div className="bg-white rounded-2xl p-5 sm:p-6 border border-sand-warm shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
@@ -11002,6 +11566,152 @@
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== TAB 4: CUSTOMER & B2B INQUIRIES ==================== */}
+          {activeTab === "inquiries" && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="bg-white rounded-2xl p-6 border border-sand-warm shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-serif text-2xl font-bold text-ocean-deep">
+                    Wholesale &amp; Customer Inquiries
+                  </h2>
+                  <p className="text-xs text-slateink-muted mt-0.5">
+                    Every submission from the Contact &amp; B2B Inquiry form is saved to localStorage and synced to <code className="font-mono text-ocean-deep">assets/data/inquiries.json</code> on XAMPP.
+                  </p>
+                </div>
+                <div className="inline-flex bg-sand-cream p-1 rounded-xl border border-sand-warm self-start sm:self-auto">
+                  {["All", "New", "Replied"].map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setInquiryFilter(st)}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${inquiryFilter === st
+                        ? "bg-ocean-deep text-white shadow-sm"
+                        : "text-slateink-muted hover:text-ocean-deep"
+                        }`}
+                    >
+                      {st}
+                      {st === "All"
+                        ? ` (${inquiries.length})`
+                        : st === "New"
+                          ? ` (${newInquiryCount})`
+                          : ` (${inquiries.length - newInquiryCount})`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {inquiries.filter((inq) => inquiryFilter === "All" || inq.status === inquiryFilter).length === 0 ? (
+                <div className="bg-white rounded-2xl p-12 border border-sand-warm text-center space-y-2">
+                  <div className="w-12 h-12 rounded-full bg-sand-cream text-ocean-deep mx-auto flex items-center justify-center border border-sand-warm">
+                    <Icon name="Mail" className="w-5 h-5" />
+                  </div>
+                  <p className="font-serif text-xl font-bold text-ocean-deep">No Inquiries Found</p>
+                  <p className="text-xs text-slateink-muted max-w-md mx-auto">
+                    {inquiryFilter === "All"
+                      ? "Customer and wholesale inquiries submitted via the Contact page will appear here automatically."
+                      : `There are currently no inquiries with status "${inquiryFilter}".`}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4">
+                  {inquiries
+                    .filter((inq) => inquiryFilter === "All" || inq.status === inquiryFilter)
+                    .map((inq) => {
+                      const isReplied = inq.status === "Replied";
+                      return (
+                        <div
+                          key={inq.id}
+                          className="bg-white rounded-2xl p-6 border border-sand-warm shadow-sm space-y-4"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono text-xs font-bold text-ocean-deep bg-sand-cream px-2.5 py-0.5 rounded-md border border-sand-warm">
+                                  {inq.id}
+                                </span>
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isReplied
+                                    ? "bg-emerald-100 text-emerald-800"
+                                    : "bg-amber-100 text-amber-800"
+                                    }`}
+                                >
+                                  {isReplied ? "Replied" : "New"}
+                                </span>
+                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-ocean-deep/10 text-ocean-deep">
+                                  {inq.type}
+                                </span>
+                                <span className="text-[11px] text-slateink-muted">
+                                  {inq.createdAt}
+                                </span>
+                              </div>
+                              <h3 className="font-serif text-xl font-bold text-ocean-deep pt-1">
+                                {inq.name}
+                                {inq.company && (
+                                  <span className="font-sans text-xs font-semibold text-slateink-muted ml-2">
+                                    • {inq.company}
+                                  </span>
+                                )}
+                              </h3>
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slateink-muted">
+                                <span className="inline-flex items-center gap-1">
+                                  <Icon name="Mail" className="w-3.5 h-3.5 text-gold-gamat" />
+                                  {inq.email}
+                                </span>
+                                <span className="inline-flex items-center gap-1">
+                                  <Icon name="Phone" className="w-3.5 h-3.5 text-gold-gamat" />
+                                  {inq.phone}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              <a
+                                href={`mailto:${encodeURIComponent(inq.email)}?subject=${encodeURIComponent(`Re: OCEVIA Inquiry (${inq.id}) - ${inq.type}`)}`}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sand-warm text-ocean-deep hover:bg-sand-cream text-xs font-semibold transition"
+                              >
+                                <Icon name="Mail" className="w-3.5 h-3.5" /> Reply Email
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateInquiryStatus(inq.id, isReplied ? "New" : "Replied")
+                                }
+                                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition ${isReplied
+                                  ? "border border-sand-warm text-slateink-muted hover:text-ocean-deep"
+                                  : "bg-ocean-deep text-white hover:bg-ocean-lagoon"
+                                  }`}
+                              >
+                                <Icon name="CheckCircle2" className="w-3.5 h-3.5" />
+                                {isReplied ? "Mark as New" : "Mark as Replied"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteInquiry(inq.id)}
+                                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition"
+                                title="Delete inquiry"
+                              >
+                                <Icon name="Trash2" className="w-3.5 h-3.5" /> Delete
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="bg-sand-cream/60 rounded-xl p-4 border border-sand-warm/80 text-sm text-slateink whitespace-pre-wrap leading-relaxed">
+                            {inq.message}
+                          </div>
+
+                          {inq.repliedAt && (
+                            <p className="text-[11px] text-emerald-700 font-medium">
+                              Marked as replied on {inq.repliedAt}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
                 </div>
               )}
             </div>

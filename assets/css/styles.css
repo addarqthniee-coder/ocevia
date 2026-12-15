@@ -514,3 +514,64 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   background:
     radial-gradient(circle at 35% 40%, rgba(30, 56, 57, 0.45) 0%, rgba(13, 17, 18, 0.96) 62%, #090c0d 100%);
 }
+
+/* 3-Card Category Arc Carousel — Smooth Outward Exit & Inward Enter (Zero Background Peeking) */
+@keyframes oceviaCatExitLeft {
+  0% {
+    transform: translate3d(-290px, 10.2px, 46px) scale(0.737) rotateY(17.28deg);
+    opacity: 0.628;
+  }
+  100% {
+    transform: translate3d(-410px, 24px, -20px) scale(0.54) rotateY(28deg);
+    opacity: 0;
+  }
+}
+
+@keyframes oceviaCatExitRight {
+  0% {
+    transform: translate3d(290px, 10.2px, 46px) scale(0.737) rotateY(-17.28deg);
+    opacity: 0.628;
+  }
+  100% {
+    transform: translate3d(410px, 24px, -20px) scale(0.54) rotateY(-28deg);
+    opacity: 0;
+  }
+}
+
+@keyframes oceviaCatEnterLeft {
+  0% {
+    transform: translate3d(-410px, 24px, -20px) scale(0.54) rotateY(28deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(-290px, 10.2px, 46px) scale(0.737) rotateY(17.28deg);
+    opacity: 0.628;
+  }
+}
+
+@keyframes oceviaCatEnterRight {
+  0% {
+    transform: translate3d(410px, 24px, -20px) scale(0.54) rotateY(-28deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(290px, 10.2px, 46px) scale(0.737) rotateY(-17.28deg);
+    opacity: 0.628;
+  }
+}
+
+.ocevia-cat-exit-left {
+  animation: oceviaCatExitLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ocevia-cat-exit-right {
+  animation: oceviaCatExitRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ocevia-cat-enter-left {
+  animation: oceviaCatEnterLeft 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ocevia-cat-enter-right {
+  animation: oceviaCatEnterRight 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
