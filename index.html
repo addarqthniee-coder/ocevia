@@ -687,7 +687,10 @@
       }, [searchHistory]);
 
       const recommendedProducts = useMemo(() => {
-        if (!topSearchEntry) return [];
+        if (!topSearchEntry) {
+          const defaultPicks = products.filter((p) => p.category === "Food & Beverages").slice(0, 5);
+          return defaultPicks.length >= 5 ? defaultPicks : products.slice(0, 5);
+        }
         const q = topSearchEntry.term;
         const directMatches = products.filter(
           (p) =>
@@ -8153,28 +8156,29 @@
           {/* 1. NORDHAVN-INSPIRED SPINNING HALF-TABLE EDITORIAL HERO */}
           <OceviaSpinningTableHero />
 
-          {/* 2. OUR PRODUCT CATEGORIES (MINIMALIST 3D ROUNDED SHOWCASE — 5 PILLARS) */}
-          <HomeCategoryCarousel />
-
-          {/* PERSONALIZED SEARCH-FREQUENCY RECOMMENDATIONS (Appears after customer searches) */}
-          {topSearchEntry && recommendedProducts.length > 0 && (
+          {/* 1B. RECOMMENDED PRODUCTS & RELATED PAIRINGS (Always Visible on Both Localhost & GitHub Pages — Syncs with Search History) */}
+          {recommendedProducts.length > 0 && (
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14">
               <div className="bg-white rounded-2xl p-6 sm:p-8 border border-sand-warm">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold-gamat">
-                      Curated For You • Based on Your Frequent Searches for “{topSearchEntry.term}”
+                      {topSearchEntry
+                        ? `Curated For You • Based on Your Frequent Searches for “${topSearchEntry.term}”`
+                        : "Curated For You • Signature Langkawi Pairings"}
                     </p>
                     <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ocean-deep mt-1">
                       Recommended Products &amp; Related Pairings
                     </h2>
                   </div>
-                  <button
-                    onClick={clearSearchHistory}
-                    className="text-xs font-semibold text-slateink-muted hover:text-ocean-deep underline self-start sm:self-end"
-                  >
-                    Clear Search History
-                  </button>
+                  {topSearchEntry && (
+                    <button
+                      onClick={clearSearchHistory}
+                      className="text-xs font-semibold text-slateink-muted hover:text-ocean-deep underline self-start sm:self-end"
+                    >
+                      Clear Search History
+                    </button>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
                   {recommendedProducts.map((p) => (
@@ -8184,6 +8188,9 @@
               </div>
             </section>
           )}
+
+          {/* 2. OUR PRODUCT CATEGORIES (MINIMALIST 3D ROUNDED SHOWCASE — 5 PILLARS) */}
+          <HomeCategoryCarousel />
 
           {/* 3. FEATURED PRODUCTS */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
