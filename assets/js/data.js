@@ -61,7 +61,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Daily marine sun protection and hydration featuring UV Shield Sunscreen, Body Lotion, Foaming Cleanser, Radiance Sheet Mask, and Lip Balm.",
       headerDesc: "Pure liquid extracts and marine formulations derived from Gamat Emas for skin health, barrier renewal, and gentle daily protection.",
       image: "assets/images/cat-skincare.jpg",
-      homeShowcaseImage: "assets/images/cat-skincare.jpg",
+      homeShowcaseImage: "assets/images/beautyskincare.H.jpeg",
       badge: "5 Marine Formulas",
       experience: {
         eyebrow: "Marine Bio-Collagen Dermal Care",
@@ -100,7 +100,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Gentle daily hygiene essentials including Herbal Toothpaste, Scalp Care Shampoo, Handmade Soap Bar, Shower Gel, and Smooth Hair Conditioner.",
       headerDesc: "Botanical, sulfate-gentle bath and daily hygiene essentials enriched with Stichopus hermanni extract for the whole family.",
       image: "assets/images/cat-personal.jpg",
-      homeShowcaseImage: "assets/images/cat-personal.jpg",
+      homeShowcaseImage: "assets/images/personalcarebath.H.jpeg",
       badge: "5 Daily Essentials",
       experience: {
         eyebrow: "Microbiome-Gentle Coastal Hygiene",
@@ -139,7 +139,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Concentrated wellness nutrition featuring Beauty Jelly, Pure Extract Capsules, Premix Herbal Coffee, Oral Care Gel, and Marine Collagen Drink.",
       headerDesc: "Concentrated JAKIM Halal marine nutrition and bio-active Gamat Emas tonics formulated for internal recovery and sustained vitality.",
       image: "assets/images/cat-supplements.jpg",
-      homeShowcaseImage: "assets/images/cat-supplements.jpg",
+      homeShowcaseImage: "assets/images/healthsupplements.H.jpeg",
       badge: "5 Clinical Tonics",
       experience: {
         eyebrow: "Internal Vitality, Recovery & Collagen Nutrition",
@@ -178,7 +178,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Fast-acting soothing relief including Eczema Relief Cream, Warming Massage Oil, Pure Gamat Healing Oil, Herbal Cough Syrup, and Cooling Soothing Gel.",
       headerDesc: "Fast-acting Langkawi marine apothecary remedies for skin calm, minor wounds, joint comfort, and post-procedure soothing care.",
       image: "assets/images/cat-topical.jpg",
-      homeShowcaseImage: "assets/images/cat-topical.jpg",
+      homeShowcaseImage: "assets/images/topicalfirstaid.H.jpeg",
       badge: "5 Soothing Remedies",
       experience: {
         eyebrow: "Langkawi Heritage Recovery Apothecary",
@@ -593,7 +593,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Lightweight, non-greasy mineral SPF50+ sunscreen with Zinc Oxide, Titanium Dioxide, and USM lab-verified Gamat Emas extract.",
       fullDesc: "Shield your skin from harsh UVA/UVB rays while repairing sun-stressed skin with the OCEVIA Gamat UV Shield Sunscreen SPF50+. Formulated with broad-spectrum mineral UV filters (Zinc Oxide & Titanium Dioxide) and USM lab-verified Golden Sea Cucumber (Stichopus hermanni) extract, this lightweight, non-greasy daily sunscreen protects without leaving a heavy white cast.",
       variants: [
-        { label: "30ml", regularPrice: 23.00, salePrice: 19.00, image: "assets/images/variants/BS.Sunscreen30ml.svg" },
+        { label: "30ml", regularPrice: 23.00, salePrice: 19.00, image: "assets/images/BS.GamatSunscreen.png" },
         { label: "50ml", regularPrice: 35.00, salePrice: 29.00, image: "assets/images/BS.GamatSunscreen.png" },
       ],
       highlights: [
@@ -668,7 +668,7 @@ window.OCEVIA_DATA = {
       shortDesc: "Rich, airy foam with USM lab-verified Gamat Emas and mild coconut-derived cleansers that lifts oil without stripping moisture.",
       fullDesc: "Refresh and restore your skin every day with the OCEVIA Gamat Gentle Foaming Cleanser. Formulated with USM lab-verified Golden Sea Cucumber (Stichopus hermanni) extract and ultra-mild plant-derived cleansers, this rich, airy foam lifts away excess oil, dirt, and daily pollutants without stripping your skin's natural moisture barrier.",
       variants: [
-        { label: "50ml", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/variants/BS.Cleanser50ml.svg" },
+        { label: "50ml", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/BS.GamatCleanser.png" },
         { label: "100ml", regularPrice: 29.00, salePrice: 25.00, image: "assets/images/BS.GamatCleanser.png" },
       ],
       highlights: [
