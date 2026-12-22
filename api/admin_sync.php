@@ -1,7 +1,7 @@
 <?php
-// OCEVIA Local XAMPP Admin Sync & Real File Storage API
+// OCEVIA Local XAMPP Admin Sync & Real File Storage API (PHP 5.6 / 7 / 8 compatible)
 // Persists uploaded images into assets/images/uploads/, catalog into assets/data/catalog.json,
-// and orders into assets/data/orders.json so Localhost and GitHub Pages stay 100% synced after commit & push.
+// and orders into assets/data/orders.json so Localhost and GitHub Pages stay 100% synced.
 header('Content-Type: application/json; charset=utf-8');
 
 $baseDir = dirname(__DIR__);
@@ -43,7 +43,7 @@ function extractBase64Image($val, $prefix, $uploadDir) {
     return $val;
 }
 
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
 
 if ($method === 'GET') {
     $products = null;
@@ -60,21 +60,26 @@ if ($method === 'GET') {
             $orders = $decodedOrd;
         }
     }
-    echo json_encode(['ok' => true, 'products' => $products, 'orders' => $orders]);
+    echo json_encode(array('ok' => true, 'products' => $products, 'orders' => $orders));
     exit;
 }
 
 if ($method !== 'POST') {
     http_response_code(405);
-    echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
+    echo json_encode(array('ok' => false, 'error' => 'Method not allowed'));
     exit;
 }
 
-$action = $_POST['action'] ?? $_GET['action'] ?? '';
+$action = '';
+if (isset($_POST['action'])) {
+    $action = $_POST['action'];
+} elseif (isset($_GET['action'])) {
+    $action = $_GET['action'];
+}
 
 // 1. Multipart File Upload (Single or Bulk Multiple Files)
 if ($action === 'upload_images' && !empty($_FILES['files'])) {
-    $savedFiles = [];
+    $savedFiles = array();
     $files = $_FILES['files'];
     $isMulti = is_array($files['name']);
     $count = $isMulti ? count($files['name']) : 1;
@@ -88,7 +93,7 @@ if ($action === 'upload_images' && !empty($_FILES['files'])) {
             continue;
         }
         $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+        if (!in_array($ext, array('jpg', 'jpeg', 'png', 'webp'), true)) {
             continue;
         }
         $baseName = preg_replace('/[^a-zA-Z0-9._-]/', '_', pathinfo($origName, PATHINFO_FILENAME));
@@ -96,14 +101,14 @@ if ($action === 'upload_images' && !empty($_FILES['files'])) {
         $destPath = $uploadDir . DIRECTORY_SEPARATOR . $safeFileName;
 
         if (move_uploaded_file($tmpName, $destPath)) {
-            $savedFiles[] = [
+            $savedFiles[] = array(
                 'originalName' => $origName,
                 'path' => 'assets/images/uploads/' . $safeFileName,
-            ];
+            );
         }
     }
 
-    echo json_encode(['ok' => true, 'files' => $savedFiles]);
+    echo json_encode(array('ok' => true, 'files' => $savedFiles));
     exit;
 }
 
@@ -113,19 +118,26 @@ $payload = json_decode($inputRaw, true);
 
 if (!is_array($payload)) {
     http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'Invalid JSON payload']);
+    echo json_encode(array('ok' => false, 'error' => 'Invalid JSON payload'));
     exit;
 }
 
-$jsonAction = $payload['action'] ?? '';
+$jsonAction = isset($payload['action']) ? $payload['action'] : '';
+$jsonFlags = 0;
+if (defined('JSON_PRETTY_PRINT')) $jsonFlags |= JSON_PRETTY_PRINT;
+if (defined('JSON_UNESCAPED_SLASHES')) $jsonFlags |= JSON_UNESCAPED_SLASHES;
+if (defined('JSON_UNESCAPED_UNICODE')) $jsonFlags |= JSON_UNESCAPED_UNICODE;
+
+$savedCatalogCount = null;
+$extractedCount = 0;
+$cleanedProducts = null;
 
 if (($jsonAction === 'save_catalog' || $jsonAction === 'save_all') && isset($payload['products']) && is_array($payload['products'])) {
-    $cleanedProducts = [];
-    $extractedCount = 0;
+    $cleanedProducts = array();
     foreach ($payload['products'] as $prod) {
         if (!is_array($prod)) continue;
-        $pid = $prod['id'] ?? 'prod';
-        foreach (['image', 'hoverImage', 'frontLabelImage', 'backLabelImage'] as $field) {
+        $pid = isset($prod['id']) ? $prod['id'] : 'prod';
+        foreach (array('image', 'hoverImage', 'frontLabelImage', 'backLabelImage') as $field) {
             if (!empty($prod[$field]) && is_string($prod[$field]) && strpos($prod[$field], 'data:image/') === 0) {
                 $newPath = extractBase64Image($prod[$field], $pid . '_' . $field, $uploadDir);
                 if ($newPath !== $prod[$field]) {
@@ -148,46 +160,43 @@ if (($jsonAction === 'save_catalog' || $jsonAction === 'save_all') && isset($pay
         $cleanedProducts[] = $prod;
     }
 
-    $written = file_put_contents(
-        $catalogFile,
-        json_encode($cleanedProducts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
-    );
+    $written = file_put_contents($catalogFile, json_encode($cleanedProducts, $jsonFlags));
     if ($written === false) {
         http_response_code(500);
-        echo json_encode(['ok' => false, 'error' => 'Unable to write catalog.json']);
+        echo json_encode(array('ok' => false, 'error' => 'Unable to write catalog.json'));
         exit;
     }
+    $savedCatalogCount = count($cleanedProducts);
 
     if ($jsonAction === 'save_catalog') {
-        echo json_encode([
+        echo json_encode(array(
             'ok' => true,
-            'savedCount' => count($cleanedProducts),
+            'savedCount' => $savedCatalogCount,
             'extractedImages' => $extractedCount,
             'products' => $cleanedProducts,
             'file' => 'assets/data/catalog.json',
-        ]);
+        ));
         exit;
     }
 }
 
 if (($jsonAction === 'save_orders' || $jsonAction === 'save_all') && isset($payload['orders']) && is_array($payload['orders'])) {
-    $writtenOrd = file_put_contents(
-        $ordersFile,
-        json_encode($payload['orders'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
-    );
+    $writtenOrd = file_put_contents($ordersFile, json_encode($payload['orders'], $jsonFlags));
     if ($writtenOrd === false) {
         http_response_code(500);
-        echo json_encode(['ok' => false, 'error' => 'Unable to write orders.json']);
+        echo json_encode(array('ok' => false, 'error' => 'Unable to write orders.json'));
         exit;
     }
 
-    echo json_encode([
+    echo json_encode(array(
         'ok' => true,
+        'savedCount' => $savedCatalogCount,
+        'extractedImages' => $extractedCount,
         'savedOrders' => count($payload['orders']),
         'file' => 'assets/data/orders.json',
-    ]);
+    ));
     exit;
 }
 
 http_response_code(400);
-echo json_encode(['ok' => false, 'error' => 'Invalid request']);
+echo json_encode(array('ok' => false, 'error' => 'Invalid request'));
