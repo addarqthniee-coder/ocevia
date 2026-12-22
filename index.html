@@ -289,7 +289,7 @@
         }
         img.onload = () => {
           try {
-            const maxDim = 600;
+            const maxDim = 1100;
             const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
             const w = Math.max(1, Math.round((img.naturalWidth || 400) * scale));
             const h = Math.max(1, Math.round((img.naturalHeight || 400) * scale));
@@ -297,29 +297,39 @@
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
             ctx.drawImage(img, 0, 0, w, h);
 
             const imageData = ctx.getImageData(0, 0, w, h);
             const data = imageData.data;
 
-            // Sample 4 corners to check if already transparent PNG or has opaque backdrop
-            const cornerIdx = [
-              0,
-              (w - 1) * 4,
-              (h - 1) * w * 4,
-              ((h - 1) * w + (w - 1)) * 4,
+            // Sample 8 border points (4 corners + 4 edge midpoints) to accurately detect white / off-white / light-gray studio backdrops
+            const samplePts = [
+              [1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2],
+              [Math.floor(w / 2), 1], [Math.floor(w / 2), h - 2],
+              [1, Math.floor(h / 2)], [w - 2, Math.floor(h / 2)],
             ];
-            let bgR = 0, bgG = 0, bgB = 0, bgA = 0;
-            cornerIdx.forEach((ci) => {
-              bgR += data[ci];
-              bgG += data[ci + 1];
-              bgB += data[ci + 2];
+            let bgR = 0, bgG = 0, bgB = 0, bgA = 0, opaqueSamples = 0;
+            samplePts.forEach(([sx, sy]) => {
+              const ci = (Math.max(0, sy) * w + Math.max(0, sx)) * 4;
               bgA += data[ci + 3];
+              if (data[ci + 3] >= 30) {
+                bgR += data[ci];
+                bgG += data[ci + 1];
+                bgB += data[ci + 2];
+                opaqueSamples++;
+              }
             });
-            bgR /= 4; bgG /= 4; bgB /= 4; bgA /= 4;
+            bgA /= samplePts.length;
+            if (opaqueSamples > 0) {
+              bgR /= opaqueSamples; bgG /= opaqueSamples; bgB /= opaqueSamples;
+            }
+            const bgLuma = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+            const bgChroma = Math.max(bgR, bgG, bgB) - Math.min(bgR, bgG, bgB);
 
-            // Already a clean transparent PNG cutout OR a full-bleed non-white editorial photo — keep original crisp image
-            if (bgA < 30 || bgR < 210 || bgG < 210 || bgB < 210) {
+            // Already a clean transparent PNG cutout OR a dark/vivid non-studio photo -> keep crisp original
+            if (bgA < 30 || bgLuma < 178 || bgChroma > 44) {
               STANDALONE_CUTOUT_CACHE[src] = src;
               if (!cancelled) {
                 setDisplaySrc(src);
@@ -328,7 +338,7 @@
               return;
             }
 
-            // Flood-fill from outer border so internal white labels stay 100% intact
+            // Flood-fill from all 4 outer edges so internal white product labels stay 100% intact
             const visited = new Uint8Array(w * h);
             const stack = [];
             const isBg = (pIdx) => {
@@ -337,8 +347,10 @@
               const r = data[i], g = data[i + 1], b = data[i + 2];
               const dr = r - bgR, dg = g - bgG, db = b - bgB;
               const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-              const isNearWhite = r > 228 && g > 228 && b > 228;
-              return dist < 48 || (bgR > 210 && bgG > 210 && bgB > 210 && isNearWhite);
+              const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+              const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+              const isStudioLight = luma > 214 && chroma < 28;
+              return dist < 54 || isStudioLight;
             };
 
             const seed = (x, y) => {
@@ -360,7 +372,7 @@
 
             while (stack.length > 0) {
               const p = stack.pop();
-              data[p * 4 + 3] = 0; // make background pixel fully transparent
+              data[p * 4 + 3] = 0;
               const x = p % w;
               const y = (p - x) / w;
               if (x > 0) { const np = p - 1; if (!visited[np] && isBg(np)) { visited[np] = 1; stack.push(np); } }
@@ -369,25 +381,63 @@
               if (y < h - 1) { const np = p + w; if (!visited[np] && isBg(np)) { visited[np] = 1; stack.push(np); } }
             }
 
-            // Soft 1px edge feathering on boundary pixels for smooth real-product contour
-            for (let y = 1; y < h - 1; y++) {
-              for (let x = 1; x < w - 1; x++) {
-                const p = y * w + x;
-                if (data[p * 4 + 3] > 0) {
-                  const transparentNeighbors =
-                    (data[(p - 1) * 4 + 3] === 0 ? 1 : 0) +
-                    (data[(p + 1) * 4 + 3] === 0 ? 1 : 0) +
-                    (data[(p - w) * 4 + 3] === 0 ? 1 : 0) +
-                    (data[(p + w) * 4 + 3] === 0 ? 1 : 0);
-                  if (transparentNeighbors >= 2) {
-                    data[p * 4 + 3] = Math.round(data[p * 4 + 3] * 0.5);
+            // 2-pass anti-halo edge feathering to remove any remaining white/gray rim around the product
+            for (let pass = 0; pass < 2; pass++) {
+              for (let y = 1; y < h - 1; y++) {
+                for (let x = 1; x < w - 1; x++) {
+                  const p = y * w + x;
+                  const a = data[p * 4 + 3];
+                  if (a > 0) {
+                    const transparentNeighbors =
+                      (data[(p - 1) * 4 + 3] === 0 ? 1 : 0) +
+                      (data[(p + 1) * 4 + 3] === 0 ? 1 : 0) +
+                      (data[(p - w) * 4 + 3] === 0 ? 1 : 0) +
+                      (data[(p + w) * 4 + 3] === 0 ? 1 : 0);
+                    if (transparentNeighbors >= 1) {
+                      const r = data[p * 4], g = data[p * 4 + 1], b = data[p * 4 + 2];
+                      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+                      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+                      if (luma > 195 && chroma < 32) {
+                        data[p * 4 + 3] = transparentNeighbors >= 2 ? 0 : Math.round(a * 0.28);
+                      } else if (transparentNeighbors >= 2) {
+                        data[p * 4 + 3] = Math.round(a * 0.62);
+                      }
+                    }
                   }
                 }
               }
             }
 
             ctx.putImageData(imageData, 0, 0);
-            const cutoutUrl = canvas.toDataURL("image/png");
+
+            // Auto-crop transparent margins so the isolated HD product fills the stage cleanly
+            let minX = w, minY = h, maxX = 0, maxY = 0;
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                if (data[(y * w + x) * 4 + 3] > 20) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            let cutoutUrl;
+            if (maxX > minX + 16 && maxY > minY + 16) {
+              const pad = 8;
+              const cx = Math.max(0, minX - pad);
+              const cy = Math.max(0, minY - pad);
+              const cw = Math.min(w - cx, maxX - minX + 1 + pad * 2);
+              const ch = Math.min(h - cy, maxY - minY + 1 + pad * 2);
+              const trimCan = document.createElement("canvas");
+              trimCan.width = cw;
+              trimCan.height = ch;
+              const tCtx = trimCan.getContext("2d");
+              tCtx.drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
+              cutoutUrl = trimCan.toDataURL("image/png");
+            } else {
+              cutoutUrl = canvas.toDataURL("image/png");
+            }
             STANDALONE_CUTOUT_CACHE[src] = cutoutUrl;
             if (!cancelled) {
               setDisplaySrc(cutoutUrl);
@@ -638,13 +688,24 @@
             "aisyah.syafiqah@gmail.com",
             "siti.khadijah@gmail.com",
             "irfan.hakim@gmail.com",
+            "admin@ocevia.com",
+          ]);
+          const demoNames = new Set([
+            "nurul aina",
+            "hafiz rosli",
+            "farah nabila",
+            "amirul zaki",
+            "danish hakim",
+            "aisyah syafiqah",
           ]);
           const now = new Date();
           const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
           const cleaned = parsed.filter((o) => {
             if (!o) return false;
             const em = (o.ownerEmail || o.email || "").trim().toLowerCase();
+            const nm = (o.fullName || o.name || "").trim().toLowerCase();
             if (demoEmails.has(em)) return false;
+            if (demoNames.has(nm)) return false;
             if (o.isoDate && o.isoDate > todayIso) return false;
             return true;
           });
@@ -1268,6 +1329,10 @@
             month: "short",
             year: "numeric",
           }),
+          isoDate: (() => {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          })(),
           timestamp: new Date().toISOString(),
           updatedAt: nowStr,
           trackingHistory: [
@@ -1301,7 +1366,16 @@
           })
         );
 
-        setOrders((prev) => [orderRecord, ...prev]);
+        setOrders((prev) => {
+          const next = [orderRecord, ...prev];
+          try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(next)); } catch (e) {}
+          fetch("api/admin_sync.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "save_orders", orders: next }),
+          }).catch(() => {});
+          return next;
+        });
         setActiveTrackingOrderId(orderId);
 
         // Save customer's exact shipping address, phone & state from purchase so 2nd+ purchases auto-fill accurately
@@ -1521,9 +1595,11 @@
           createdAt: new Date().toISOString(),
         };
         setAccounts((prev) => [newAccount, ...prev]);
-        // Strict account isolation: reset previous session's transient tracking/cart/wishlist state for new account
+        // Preserve guest shopping cart items when registering; only clear transient tracking/wishlist from any previous logged-in user
         setActiveTrackingOrderId(null);
-        setCart([]);
+        if (user && user.email) {
+          setCart([]);
+        }
         setWishlistIds([]);
         setRecentIds([]);
         setUser({
@@ -1549,10 +1625,13 @@
         if (found.password !== password) {
           return { ok: false, error: "Incorrect password. Please check your password and try again." };
         }
-        // Strict account isolation: clear previous session's tracking selection when switching accounts
-        if (!user || (user.email || "").trim().toLowerCase() !== cleanEmail) {
-          setActiveTrackingOrderId(null);
+        // Preserve guest shopping cart when signing in; only clear cart if switching directly between two different logged-in accounts
+        const prevLoggedEmail = (user && user.email ? user.email : "").trim().toLowerCase();
+        if (prevLoggedEmail && prevLoggedEmail !== cleanEmail) {
           setCart([]);
+        }
+        if (!prevLoggedEmail || prevLoggedEmail !== cleanEmail) {
+          setActiveTrackingOrderId(null);
           setWishlistIds([]);
           setRecentIds([]);
         }
@@ -8018,24 +8097,24 @@
 
       const modalContent = (
         <div
-          className="fixed inset-0 z-[120] ocevia-inspector-backdrop backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-[120] ocevia-inspector-backdrop backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-hidden"
           onClick={onClose}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-6xl bg-[#131819] text-white rounded-[2rem] border border-white/12 shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 my-auto"
+            className="relative w-full max-w-5xl lg:h-[580px] max-h-[92vh] bg-[#131819] text-white rounded-[1.75rem] border border-white/12 shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12"
           >
             {/* Close 3D / AR Inspector Button */}
             <button
               type="button"
               onClick={onClose}
-              className="absolute top-4 right-4 z-30 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white text-white hover:text-[#111] text-xs font-semibold border border-white/15 transition cursor-pointer"
+              className="absolute top-3.5 right-3.5 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white text-white hover:text-[#111] text-xs font-semibold border border-white/15 transition cursor-pointer"
             >
               <Icon name="X" className="w-3.5 h-3.5" /> Close
             </button>
 
-            {/* LEFT: REAL THREE.JS 3D ROTATABLE MODEL + HD PHOTO ZOOM STAGE */}
-            <div className="lg:col-span-7 relative flex flex-col justify-between p-6 sm:p-8 min-h-[440px] sm:min-h-[560px] bg-[radial-gradient(circle_at_50%_45%,rgba(255,255,255,0.08)_0%,rgba(16,20,21,0.95)_70%)] border-b lg:border-b-0 lg:border-r border-white/10">
+            {/* LEFT: REAL THREE.JS 3D ROTATABLE MODEL + LIVE AR + ZERO-BG HD PHOTO STAGE */}
+            <div className="lg:col-span-7 relative flex flex-col justify-between p-4 sm:p-5 h-full min-h-[380px] bg-[radial-gradient(circle_at_50%_45%,rgba(255,255,255,0.08)_0%,rgba(16,20,21,0.96)_72%)] border-b lg:border-b-0 lg:border-r border-white/10 overflow-hidden">
               {/* Top Studio Info & Mode Switch */}
               <div className="flex flex-wrap items-center justify-between gap-3 pr-28 lg:pr-0">
                 <div>
@@ -8077,7 +8156,7 @@
               {/* Interactive Stage (3D Studio / Web AR Space Overlay / HD Photo) */}
               <div
                 onWheel={handleWheelZoom}
-                className="relative flex-1 min-h-[340px] sm:min-h-[400px] flex items-center justify-center my-3 select-none overflow-hidden rounded-2xl"
+                className="relative flex-1 min-h-[290px] flex items-center justify-center my-2.5 select-none overflow-hidden rounded-2xl"
               >
                 {viewMode === "ar" && (
                   <>
@@ -8171,16 +8250,19 @@
                     />
                   </div>
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center p-4">
+                  <div className="relative w-full h-full flex items-center justify-center p-3">
+                    {/* Subtle Dark Studio Spotlight & Pedestal Contact Shadow (Zero White Box) */}
+                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,rgba(223,190,113,0.12)_0%,rgba(20,89,91,0.10)_38%,transparent_70%)]" />
+                    <div className="pointer-events-none absolute bottom-5 w-44 h-6 rounded-[50%] bg-black/70 blur-xl" />
                     <div
                       style={{ transform: `scale(${zoom})`, transition: "transform 0.2s ease-out" }}
-                      className="w-[260px] h-[300px] sm:w-[310px] sm:h-[340px] flex items-center justify-center"
+                      className="relative z-10 w-[260px] h-[300px] sm:w-[330px] sm:h-[360px] flex items-center justify-center"
                     >
                       <StandaloneProductImage
                         src={displayImg}
                         alt={product.name}
                         draggable="false"
-                        className="ocevia-hd-img max-w-full max-h-full object-contain drop-shadow-[0_26px_26px_rgba(0,0,0,0.65)]"
+                        className="ocevia-hd-img max-w-full max-h-full object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,0.75)]"
                       />
                     </div>
                   </div>
@@ -8250,20 +8332,20 @@
               </div>
             </div>
 
-            {/* RIGHT: PHYSICAL DETAILS, SPECS & ORDER PANEL */}
-            <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between max-h-[82vh] overflow-y-auto ocevia-scroll">
-              <div className="space-y-5">
-                <div className="pr-16 lg:pr-20">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-light">
+            {/* RIGHT: MINIMALIST SINGLE-SCREEN PRODUCT SUMMARY & ACTIONS (NO SCROLL) */}
+            <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between h-full overflow-hidden">
+              <div className="space-y-4">
+                <div className="pr-20">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-light">
                     {product.category}
                   </p>
-                  <h2 className="font-serif text-3xl font-bold text-white leading-tight mt-1">
+                  <h2 className="font-serif text-2xl sm:text-[28px] font-bold text-white leading-tight mt-1">
                     {product.name}
                   </h2>
                   <div className="flex items-baseline gap-2.5 mt-2">
                     <span className="text-2xl font-bold text-white">{formatRM(displayPrice)}</span>
                     {displayReg > displayPrice && (
-                      <span className="text-sm text-white/45 line-through">{formatRM(displayReg)}</span>
+                      <span className="text-xs text-white/45 line-through">{formatRM(displayReg)}</span>
                     )}
                     <span className="text-xs text-gold-light font-semibold ml-auto">
                       ★ {product.rating.toFixed(1)} ({product.reviewCount})
@@ -8271,19 +8353,19 @@
                   </div>
                 </div>
 
-                {/* Variant / Flavour Picker */}
+                {/* Compact Variant / Pack Size Picker */}
                 {variants && (
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-2">
-                      Select Variant / Pack Size
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-white/55 mb-1.5">
+                      Variant / Pack Size
                     </p>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-1.5">
                       {variants.map((v, idx) => (
                         <button
                           key={v.label}
                           type="button"
                           onClick={() => setSelectedVariantIdx(idx)}
-                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${selectedVariantIdx === idx
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${selectedVariantIdx === idx
                             ? "bg-white text-[#111] border-white"
                             : "bg-white/5 text-white/80 border-white/15 hover:border-white/45"
                             }`}
@@ -8295,78 +8377,31 @@
                   </div>
                 )}
 
-                {/* Physical Detail Tabs */}
-                <div className="flex items-center gap-4 border-b border-white/12 text-xs font-semibold">
-                  {[
-                    { id: "specs", label: "Physical Details" },
-                    { id: "ingredients", label: "Ingredients" },
-                    { id: "usage", label: "How to Use" },
-                  ].map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setDetailTab(t.id)}
-                      className={`pb-2.5 border-b-2 transition ${detailTab === t.id
-                        ? "text-white border-gold-light"
-                        : "text-white/50 border-transparent hover:text-white/80"
-                        }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
+                {/* Concise 2-Line Overview */}
+                <p className="text-xs text-white/75 leading-relaxed line-clamp-2">
+                  {product.shortDesc}
+                </p>
+
+                {/* Minimalist Essential Metadata Row */}
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2">
+                    <p className="text-[9px] uppercase tracking-wider text-white/45">Net Volume</p>
+                    <p className="font-semibold text-white truncate mt-0.5">{product.volume || "Retail Pack"}</p>
+                  </div>
+                  <div className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2">
+                    <p className="text-[9px] uppercase tracking-wider text-white/45">Verified Quality</p>
+                    <p className="font-semibold text-gold-light truncate mt-0.5">JAKIM Halal • USM</p>
+                  </div>
                 </div>
-
-                {detailTab === "specs" && (
-                  <div className="space-y-3 text-xs">
-                    <p className="text-white/75 leading-relaxed">{product.shortDesc}</p>
-                    <div className="grid grid-cols-2 gap-2.5 pt-1">
-                      <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                        <p className="text-[10px] uppercase tracking-wider text-white/45">Net Volume / Pack</p>
-                        <p className="font-semibold text-white mt-0.5">{product.volume || "Standard Retail Pack"}</p>
-                      </div>
-                      <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                        <p className="text-[10px] uppercase tracking-wider text-white/45">USM Batch ID</p>
-                        <p className="font-mono font-semibold text-gold-light mt-0.5">{product.batchId || "OCV-2026-B01"}</p>
-                      </div>
-                      <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                        <p className="text-[10px] uppercase tracking-wider text-white/45">Certification</p>
-                        <p className="font-semibold text-white mt-0.5">JAKIM Halal • USM Verified</p>
-                      </div>
-                      <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3">
-                        <p className="text-[10px] uppercase tracking-wider text-white/45">Origin</p>
-                        <p className="font-semibold text-white mt-0.5">Langkawi, Kedah, MY</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openCoa(product.batchId)}
-                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gold-light hover:underline pt-1"
-                    >
-                      <Icon name="FileCheck2" className="w-3.5 h-3.5" /> Inspect USM Lab Certificate of Analysis
-                    </button>
-                  </div>
-                )}
-
-                {detailTab === "ingredients" && (
-                  <div className="text-xs text-white/75 leading-relaxed bg-white/[0.04] border border-white/10 rounded-xl p-3.5">
-                    {product.ingredients || "Purified Langkawi Stichopus hermanni (Gamat Emas) extract and natural botanical actives."}
-                  </div>
-                )}
-
-                {detailTab === "usage" && (
-                  <div className="text-xs text-white/75 leading-relaxed bg-white/[0.04] border border-white/10 rounded-xl p-3.5">
-                    {product.usage || "Use daily as directed on packaging. Store in a cool, dry place away from direct sunlight."}
-                  </div>
-                )}
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-6 mt-6 border-t border-white/10 space-y-2.5">
+              {/* Pinned Bottom Action Buttons (Always Visible — Zero Scroll) */}
+              <div className="pt-4 border-t border-white/10 space-y-2">
                 <button
                   type="button"
                   disabled={isOut}
                   onClick={handleAddSelected}
-                  className={`w-full py-3.5 rounded-full text-sm font-bold tracking-wide transition flex items-center justify-center gap-2 ${!isOut
+                  className={`w-full py-3 rounded-full text-xs sm:text-sm font-bold tracking-wide transition flex items-center justify-center gap-2 cursor-pointer ${!isOut
                     ? "bg-white text-[#111] hover:bg-gold-light"
                     : "bg-white/15 text-white/45 cursor-not-allowed"
                     }`}
@@ -8380,7 +8415,7 @@
                     onClose();
                     setActiveProduct(product);
                   }}
-                  className="w-full py-2.5 rounded-full border border-white/20 text-white/80 hover:text-white hover:border-white/50 text-xs font-semibold transition"
+                  className="w-full py-2 rounded-full border border-white/20 text-white/80 hover:text-white hover:border-white/50 text-xs font-semibold transition cursor-pointer"
                 >
                   Open Full Product Page
                 </button>
@@ -12602,6 +12637,7 @@
       };
 
       const [adminReceiptOrder, setAdminReceiptOrder] = useState(null);
+      const [adminDetailOrder, setAdminDetailOrder] = useState(null);
       const calcDiscountedPrice = (reg, pct) => {
         const r = Math.max(0, parseFloat(reg) || 0);
         const p = Math.max(0, Math.min(95, parseFloat(pct) || 0));
@@ -12906,14 +12942,56 @@
         safeInvPage * INV_PER_PAGE
       );
 
+      const getOrderFraudRisk = (ord) => {
+        const total = Number(ord.total) || 0;
+        const phoneDigits = String(ord.phone || "").replace(/\D/g, "");
+        const isHighRiskTrigger = total >= 250 || (phoneDigits.length > 0 && phoneDigits.length < 8);
+
+        if (ord.fraudReview === "approved") {
+          return {
+            level: "Verified",
+            tone: "bg-emerald-100 text-emerald-800 border-emerald-200",
+            reason: "Manually verified by Admin",
+            requiresReview: false,
+            isHighRisk: false,
+          };
+        }
+        if (ord.fraudReview === "held") {
+          return {
+            level: "Held for Review",
+            tone: "bg-red-100 text-red-700 border-red-200",
+            reason: total >= 250 ? "High-value order (RM250+) on hold" : "Placed on fraud hold",
+            requiresReview: true,
+            isHighRisk: true,
+          };
+        }
+        if (isHighRiskTrigger) {
+          return {
+            level: "High Risk — Inspect",
+            tone: "bg-red-100 text-red-700 border-red-200",
+            reason: total >= 250 ? "High-value order (≥ RM250)" : "Phone number anomaly (< 8 digits)",
+            requiresReview: true,
+            isHighRisk: true,
+          };
+        }
+        return {
+          level: "Low Risk",
+          tone: "bg-emerald-50 text-emerald-700 border-emerald-200",
+          reason: "Normal verified order",
+          requiresReview: false,
+          isHighRisk: false,
+        };
+      };
+
       // Filtered, Newest-First & Paginated Orders (5 per page)
       const filteredAdminOrders = orders
         .filter((ord) => {
+          const risk = getOrderFraudRisk(ord);
           const matchStatus =
             orderStatusFilter === "All"
               ? true
-              : orderStatusFilter === "Fraud Hold"
-                ? ord.fraudReview === "held" || (Number(ord.total) || 0) >= 250
+              : orderStatusFilter === "High Risk / Hold"
+                ? risk.requiresReview || ord.fraudReview === "held"
                 : (ord.status || "Order Placed") === orderStatusFilter;
           const q = orderSearch.trim().toLowerCase();
           const matchQuery =
@@ -12937,33 +13015,6 @@
         (safeAdminOrderPage - 1) * ADMIN_ORDERS_PER_PAGE,
         safeAdminOrderPage * ADMIN_ORDERS_PER_PAGE
       );
-
-      const getOrderFraudRisk = (ord) => {
-        if (ord.fraudReview === "approved") {
-          return { level: "Low Risk (Verified)", tone: "bg-emerald-100 text-emerald-800 border-emerald-200", reason: "Manually verified by Admin" };
-        }
-        if (ord.fraudReview === "held") {
-          return { level: "Held for Review", tone: "bg-red-100 text-red-700 border-red-200", reason: "Placed on manual fraud hold" };
-        }
-        const total = Number(ord.total) || 0;
-        const phoneDigits = String(ord.phone || "").replace(/\D/g, "");
-        const addrLen = String(ord.address || "").trim().length;
-        if (total >= 250 || (phoneDigits.length > 0 && phoneDigits.length < 8)) {
-          return {
-            level: "High Risk — Inspect",
-            tone: "bg-red-100 text-red-700 border-red-200",
-            reason: total >= 250 ? "High-value order (> RM250)" : "Phone format anomaly",
-          };
-        }
-        if (total >= 120 || addrLen < 8) {
-          return {
-            level: "Medium Risk",
-            tone: "bg-amber-100 text-amber-800 border-amber-200",
-            reason: total >= 120 ? "Above-average order value" : "Short delivery address",
-          };
-        }
-        return { level: "Low Risk", tone: "bg-emerald-100 text-emerald-800 border-emerald-200", reason: "Normal verified order" };
-      };
 
       const alertCount = lowStockItems.length + outOfStockItems.length;
       const healthyCount = Math.max(0, products.length - alertCount);
@@ -13971,7 +14022,7 @@
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {["All", ...ORDER_STAGES.map((st) => st.key), "Fraud Hold"].map((st) => (
+                    {["All", ...ORDER_STAGES.map((st) => st.key), "High Risk / Hold"].map((st) => (
                       <button
                         key={st}
                         type="button"
@@ -13992,124 +14043,118 @@
                   {paginatedAdminOrders.length === 0 ? (
                     <div className="bg-white/80 rounded-2xl p-10 border border-sand-warm/70 text-center space-y-1">
                       <p className="font-serif text-xl font-bold text-ocean-deep">No Matching Orders</p>
-                      <p className="text-xs text-slateink-muted">Customer orders appear here automatically after checkout.</p>
+                      <p className="text-xs text-slateink-muted">Real customer orders appear here automatically after checkout.</p>
                     </div>
                   ) : (
-                    <div className="space-y-3.5">
+                    <div className="space-y-2.5">
                       {paginatedAdminOrders.map((ord) => {
                         const fraud = getOrderFraudRisk(ord);
                         const isHeld = ord.fraudReview === "held";
+                        const showFraudActions = fraud.requiresReview;
                         return (
                         <div
                           key={ord.id}
-                          className={`rounded-2xl p-5 border space-y-3 text-xs transition ${isHeld ? "bg-red-50/60 border-red-300" : "bg-white/90 border-sand-warm/70"}`}
+                          className={`rounded-2xl px-5 py-4 border space-y-2.5 text-xs transition ${isHeld ? "bg-red-50/70 border-red-300" : showFraudActions ? "bg-red-50/35 border-red-200" : "bg-white/95 border-sand-warm/70"}`}
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-sand-shell">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-bold text-ocean-deep text-sm">{ord.id}</span>
-                                <span className="px-2.5 py-0.5 rounded-full bg-ocean-mist text-ocean-deep text-[10px] font-bold">
-                                  {ord.status || "Order Placed"}
-                                </span>
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            {/* Minimalist Left: Order ID + Status + (High Risk Badge ONLY when flagged) */}
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <span className="font-bold text-ocean-deep text-sm tracking-tight">{ord.id}</span>
+                              <span className="px-2.5 py-0.5 rounded-full bg-ocean-mist text-ocean-deep text-[10px] font-bold">
+                                {ord.status || "Order Placed"}
+                              </span>
+                              {showFraudActions && (
                                 <span
                                   className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold inline-flex items-center gap-1 ${fraud.tone}`}
+                                  title={fraud.reason}
                                 >
-                                  <Icon name="ShieldCheck" className="w-3 h-3" />
+                                  <Icon name="AlertTriangle" className="w-3 h-3" />
                                   {fraud.level}
                                 </span>
-                                <span className="text-[10px] text-slateink-muted">({fraud.reason})</span>
-                              </div>
-                              <p className="text-slateink-muted mt-1">
-                                <strong className="text-ocean-deep">{ord.fullName || "Customer"}</strong>
-                                {ord.email ? ` • ${ord.email}` : ""} • {ord.date}
-                                {ord.trackingNumber ? ` • ${ord.trackingNumber}` : ""}
-                              </p>
-                            </div>
-                            <div className="text-right">
-                              <p className="font-bold text-ocean-deep text-base">{formatRM(ord.total)}</p>
-                              <p className="text-[10px] text-slateink-muted">{ord.paymentSummary || ord.paymentMethod || "Online"}</p>
-                            </div>
-                          </div>
-
-                          {isHeld && (
-                            <div className="px-3.5 py-2.5 rounded-xl bg-red-100/80 border border-red-200 text-red-800 text-[11px] font-semibold flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-1.5">
-                                <Icon name="AlertTriangle" className="w-4 h-4 shrink-0" />
-                                Fraud Hold Active — Fulfillment stage is locked until Admin verifies and approves this order.
-                              </span>
-                            </div>
-                          )}
-
-                          <div className="flex flex-wrap gap-2">
-                            {(ord.items || []).map((it, i) => (
-                              <div key={i} className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-sand-cream border border-sand-warm/70">
-                                <img src={it.image} alt={it.name} className="w-7 h-7 rounded-md object-contain bg-white p-0.5" />
-                                <span className="font-semibold text-ocean-deep">
-                                  {it.name} <span className="text-slateink-muted">×{it.qty}</span>
+                              )}
+                              {ord.fraudReview === "approved" && (
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold inline-flex items-center gap-1">
+                                  <Icon name="ShieldCheck" className="w-3 h-3" /> Verified
                                 </span>
-                              </div>
-                            ))}
-                          </div>
+                              )}
+                            </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-sand-shell">
-                            <div className="flex items-center gap-2">
-                              <span className="text-[11px] font-semibold text-slateink-muted">Stage:</span>
+                            {/* Minimalist Right: Total + Stage + High-Risk Actions + Details + Receipt */}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-ocean-deep text-sm mr-1">{formatRM(ord.total)}</span>
                               <select
                                 disabled={isHeld}
                                 value={ord.status || "Order Placed"}
                                 onChange={(e) => updateOrderStatus(ord.id, e.target.value)}
-                                className={`px-3 py-1.5 rounded-full border text-xs font-bold outline-none ${isHeld ? "bg-red-100/60 border-red-200 text-red-700 cursor-not-allowed opacity-75" : "border-sand-warm bg-sand-cream/70 text-ocean-deep"}`}
-                                title={isHeld ? "Approve order first to unlock fulfillment stage" : "Update delivery stage"}
+                                className={`px-3 py-1.5 rounded-full border text-[11px] font-bold outline-none ${isHeld ? "bg-red-100/60 border-red-200 text-red-700 cursor-not-allowed opacity-75" : "border-sand-warm bg-sand-cream/70 text-ocean-deep"}`}
+                                title={isHeld ? "Approve High Risk order first to unlock stage" : "Update delivery stage"}
                               >
                                 {ORDER_STAGES.map((st) => (
                                   <option key={st.key} value={st.key}>{st.label}</option>
                                 ))}
                               </select>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              {ord.fraudReview !== "approved" && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setConfirmAction({
-                                      title: "Approve Order for Dispatch",
-                                      message: `Mark order ${ord.id} (${ord.fullName || "Customer"} — ${formatRM(ord.total)}) as Verified Low Risk and unlock fulfillment?`,
-                                      confirmLabel: "Yes, Approve Order",
-                                      tone: "primary",
-                                      onConfirm: () => updateOrderFraudReview(ord.id, "approved"),
-                                    })
-                                  }
-                                  className="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-xs"
-                                >
-                                  ✓ Approve
-                                </button>
+
+                              {/* Fraud Approve / Hold ONLY shown for High Risk (>= RM250 or phone < 8 digits) or Held orders */}
+                              {showFraudActions && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setConfirmAction({
+                                        title: "Approve High-Risk Order",
+                                        message: `Approve order ${ord.id} (${formatRM(ord.total)}) as verified and unlock fulfillment?`,
+                                        confirmLabel: "Yes, Approve",
+                                        tone: "primary",
+                                        onConfirm: () => updateOrderFraudReview(ord.id, "approved"),
+                                      })
+                                    }
+                                    className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-xs"
+                                  >
+                                    ✓ Approve
+                                  </button>
+                                  {!isHeld && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setConfirmAction({
+                                          title: "Hold High-Risk Order",
+                                          message: `Place high-risk order ${ord.id} (${formatRM(ord.total)}) on Fraud Hold? Delivery stage will be locked until approved.`,
+                                          confirmLabel: "Yes, Hold",
+                                          tone: "danger",
+                                          onConfirm: () => updateOrderFraudReview(ord.id, "held"),
+                                        })
+                                      }
+                                      className="px-3 py-1.5 rounded-full bg-red-50 border border-red-300 text-red-700 hover:bg-red-600 hover:text-white text-[11px] font-bold transition"
+                                    >
+                                      Hold
+                                    </button>
+                                  )}
+                                </>
                               )}
-                              {!isHeld && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setConfirmAction({
-                                      title: "Hold Order for Fraud Review",
-                                      message: `Place order ${ord.id} (${ord.fullName || "Customer"} — ${formatRM(ord.total)}) on Fraud Hold? Dispatch stage will be locked until approved.`,
-                                      confirmLabel: "Yes, Hold Order",
-                                      tone: "danger",
-                                      onConfirm: () => updateOrderFraudReview(ord.id, "held"),
-                                    })
-                                  }
-                                  className="px-3.5 py-1.5 rounded-full bg-red-50 border border-red-300 text-red-700 hover:bg-red-600 hover:text-white font-bold transition"
-                                >
-                                  Hold
-                                </button>
-                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => setAdminDetailOrder(ord)}
+                                className="px-3 py-1.5 rounded-full bg-ocean-deep hover:bg-ocean-lagoon text-white text-[11px] font-bold transition inline-flex items-center gap-1"
+                              >
+                                <Icon name="Eye" className="w-3.5 h-3.5" /> Details
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => setAdminReceiptOrder(ord)}
-                                className="px-3.5 py-1.5 rounded-full border border-ocean-deep text-ocean-deep hover:bg-ocean-deep hover:text-white font-bold transition inline-flex items-center gap-1"
+                                className="px-3 py-1.5 rounded-full border border-ocean-deep/40 text-ocean-deep hover:bg-ocean-deep hover:text-white text-[11px] font-bold transition inline-flex items-center gap-1"
                               >
                                 <Icon name="FileText" className="w-3.5 h-3.5" /> Receipt
                               </button>
                             </div>
                           </div>
+
+                          {isHeld && (
+                            <div className="px-3 py-2 rounded-xl bg-red-100/80 border border-red-200 text-red-800 text-[11px] font-semibold flex items-center gap-1.5">
+                              <Icon name="AlertTriangle" className="w-3.5 h-3.5 shrink-0" />
+                              Fraud Hold Active ({fraud.reason}) — Stage locked until Admin approves.
+                            </div>
+                          )}
                         </div>
                         );
                       })}
@@ -14855,6 +14900,137 @@
             </div>
           )}
 
+          {/* ==================== MODAL: ADMIN FULL ORDER PURCHASE DETAILS ==================== */}
+          {adminDetailOrder && (() => {
+            const ord = adminDetailOrder;
+            const risk = getOrderFraudRisk(ord);
+            return (
+              <div
+                onClick={() => setAdminDetailOrder(null)}
+                className="fixed inset-0 z-[105] bg-ocean-deep/65 backdrop-blur-sm flex items-center justify-center p-4"
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-sand-warm overflow-hidden animate-fade-in"
+                >
+                  <div className="px-6 py-4 bg-ocean-deep text-white flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-[0.2em] text-gold-light font-bold">
+                        Purchase Details
+                      </p>
+                      <h3 className="font-serif text-2xl font-bold">{ord.id}</h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAdminDetailOrder(null)}
+                      className="p-1.5 rounded-full hover:bg-white/15 transition"
+                    >
+                      <Icon name="X" className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="p-6 space-y-5 text-xs max-h-[75vh] overflow-y-auto ocevia-scroll">
+                    {/* Customer & Delivery Info */}
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <div className="rounded-2xl bg-sand-cream/80 border border-sand-warm p-3.5 space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slateink-muted">Customer Information</p>
+                        <p className="font-bold text-ocean-deep text-sm">{ord.fullName || ord.name || "Customer"}</p>
+                        <p className="text-slateink-muted">{ord.email || ord.customerEmail || "—"}</p>
+                        <p className="text-slateink-muted">{ord.phone || "—"}</p>
+                      </div>
+                      <div className="rounded-2xl bg-sand-cream/80 border border-sand-warm p-3.5 space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slateink-muted">Delivery &amp; Payment</p>
+                        <p className="font-semibold text-ocean-deep">{ord.address || "—"}{ord.state ? `, ${ord.state}` : ""}</p>
+                        <p className="text-slateink-muted">Date: <strong className="text-ocean-deep">{ord.date || "—"}</strong></p>
+                        <p className="text-slateink-muted">Payment: <strong className="text-ocean-deep">{ord.paymentSummary || ord.paymentMethod || "Online"}</strong></p>
+                        {ord.trackingNumber && (
+                          <p className="text-slateink-muted font-mono text-[11px]">
+                            Tracking: {String(ord.trackingNumber).replace(/^OCV-SIM-/i, "OCV-MY-")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Fraud Screening Summary */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-sand-cream/60 border border-sand-warm">
+                      <span className="font-semibold text-ocean-deep">Risk Assessment</span>
+                      <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${risk.tone}`}>
+                        {risk.level} • {risk.reason}
+                      </span>
+                    </div>
+
+                    {/* Purchased Products */}
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slateink-muted">
+                        Purchased Items ({(ord.items || []).length})
+                      </p>
+                      <div className="space-y-2">
+                        {(ord.items || []).map((it, idx) => (
+                          <div key={idx} className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-sand-cream/60 border border-sand-warm/70">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <img src={it.image} alt={it.name} className="w-10 h-10 rounded-lg object-contain bg-white border border-sand-warm p-1 shrink-0" />
+                              <div className="min-w-0">
+                                <p className="font-bold text-ocean-deep truncate">{it.name}</p>
+                                <p className="text-[11px] text-slateink-muted">
+                                  Qty: {it.qty}{it.variantLabel ? ` • ${it.variantLabel}` : ""} • {formatRM(it.salePrice || it.price || 0)} each
+                                </p>
+                              </div>
+                            </div>
+                            <span className="font-bold text-ocean-deep shrink-0">
+                              {formatRM((it.salePrice || it.price || 0) * (it.qty || 1))}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Totals */}
+                    <div className="pt-3 border-t border-sand-warm space-y-1.5 text-xs">
+                      <div className="flex justify-between text-slateink-muted">
+                        <span>Subtotal</span>
+                        <span>{formatRM(ord.subtotal != null ? ord.subtotal : ord.total)}</span>
+                      </div>
+                      <div className="flex justify-between text-slateink-muted">
+                        <span>Shipping</span>
+                        <span>{ord.shipping ? formatRM(ord.shipping) : "FREE"}</span>
+                      </div>
+                      {ord.discount > 0 && (
+                        <div className="flex justify-between text-emerald-700 font-semibold">
+                          <span>Discount</span>
+                          <span>-{formatRM(ord.discount)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-sm font-bold text-ocean-deep pt-2 border-t border-sand-shell">
+                        <span>Grand Total</span>
+                        <span>{formatRM(ord.total)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="px-6 py-3.5 bg-sand-cream border-t border-sand-warm flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAdminDetailOrder(null);
+                        setAdminReceiptOrder(ord);
+                      }}
+                      className="px-4 py-2 rounded-full border border-ocean-deep text-ocean-deep hover:bg-ocean-deep hover:text-white text-xs font-bold transition inline-flex items-center gap-1.5"
+                    >
+                      <Icon name="FileText" className="w-3.5 h-3.5" /> Official Receipt
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdminDetailOrder(null)}
+                      className="px-5 py-2 rounded-full bg-ocean-deep hover:bg-ocean-lagoon text-white text-xs font-bold transition"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* ==================== MODAL: ADMIN VIEW / PRINT OFFICIAL ORDER RECEIPT ==================== */}
           {adminReceiptOrder && (
             <div
@@ -14890,12 +15066,13 @@
           )}
 
           {/* ==================== MODAL: EDIT PRODUCT PHOTO & FLAVOUR VARIANTS ==================== */}
-          {editingProduct && editDraft && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-ocean-deep/65 backdrop-blur-sm animate-fade-in">
+          {editingProduct && editDraft && (() => {
+            const editModalNode = (
+            <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 sm:p-6 bg-ocean-deep/70 backdrop-blur-sm animate-fade-in">
               <div className="fixed inset-0" onClick={() => setEditingProduct(null)} />
               <form
                 onSubmit={saveVariantEditor}
-                className="relative bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-sand-warm overflow-hidden max-h-[88vh] flex flex-col z-10 animate-slide-up"
+                className="relative bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-sand-warm overflow-hidden max-h-[90vh] flex flex-col z-10"
               >
                 {/* Crisp Non-Clipped Modal Header */}
                 <div className="px-6 py-4 bg-ocean-deep text-white flex items-center justify-between shrink-0">
@@ -14944,50 +15121,50 @@
                     </div>
 
                     <div className="md:col-span-9 space-y-3.5">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
                         <div>
-                          <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1">
-                            Product Name
+                          <label className="flex items-center gap-1 h-4 text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5">
+                            <span>Product Name</span>
                           </label>
                           <input
                             type="text"
                             value={editDraft.name}
                             onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })}
-                            className="w-full px-3.5 py-2 text-sm rounded-xl border border-sand-warm bg-white text-ocean-deep font-medium outline-none focus:border-ocean-deep"
+                            className="w-full h-10 px-3.5 text-sm rounded-xl border border-sand-warm bg-white text-ocean-deep font-medium outline-none focus:border-ocean-deep"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1 inline-flex items-center gap-1">
-                            <Icon name="Lock" className="w-3 h-3 text-slateink-muted" />
-                            Category (Fixed)
+                          <label className="flex items-center gap-1 h-4 text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5">
+                            <Icon name="Lock" className="w-3 h-3 text-slateink-muted shrink-0" />
+                            <span>Category (Fixed)</span>
                           </label>
                           <input
                             type="text"
                             readOnly
                             disabled
                             value={editDraft.category}
-                            className="w-full px-3.5 py-2 text-sm rounded-xl border border-sand-warm/80 bg-sand-shell/70 text-slateink-muted font-semibold cursor-not-allowed outline-none"
+                            className="w-full h-10 px-3.5 text-sm rounded-xl border border-sand-warm/80 bg-sand-shell/70 text-slateink-muted font-semibold cursor-not-allowed outline-none"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1">
-                          Product Description
+                        <label className="flex items-center gap-1 h-4 text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5">
+                          <span>Product Description</span>
                         </label>
                         <textarea
                           rows={2}
                           value={editDraft.shortDesc || ""}
                           onChange={(e) => setEditDraft({ ...editDraft, shortDesc: e.target.value })}
                           placeholder="Enter product description..."
-                          className="w-full px-3.5 py-2 text-xs leading-relaxed rounded-xl border border-sand-warm bg-white text-slateink outline-none focus:border-ocean-deep"
+                          className="w-full px-3.5 py-2.5 text-xs leading-relaxed rounded-xl border border-sand-warm bg-white text-slateink outline-none focus:border-ocean-deep resize-none"
                         />
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
                         <div>
-                          <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1">
-                            Regular Price (RM)
+                          <label className="flex items-center gap-1 h-4 text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5">
+                            <span>Regular Price (RM)</span>
                           </label>
                           <input
                             type="number"
@@ -15002,12 +15179,13 @@
                                 salePrice: calcDiscountedPrice(reg, editDraft.discountPct),
                               });
                             }}
-                            className="w-full px-3.5 py-2 text-xs rounded-xl border border-sand-warm bg-white font-semibold text-ocean-deep outline-none focus:border-ocean-deep"
+                            className="w-full h-10 px-3.5 text-xs rounded-xl border border-sand-warm bg-white font-semibold text-ocean-deep outline-none focus:border-ocean-deep"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1">
-                            Discount (%) → <span className="text-emerald-700">{formatRM(calcDiscountedPrice(editDraft.regularPrice, editDraft.discountPct))}</span>
+                          <label className="flex items-center gap-1 h-4 text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5 whitespace-nowrap">
+                            <span>Discount (%)</span>
+                            <span className="text-emerald-700 ml-auto font-bold">→ {formatRM(calcDiscountedPrice(editDraft.regularPrice, editDraft.discountPct))}</span>
                           </label>
                           <div className="relative">
                             <input
@@ -15025,35 +15203,35 @@
                                 });
                               }}
                               placeholder="e.g. 5"
-                              className="w-full px-3.5 pr-8 py-2 text-xs rounded-xl border border-sand-warm bg-white font-semibold text-ocean-deep outline-none focus:border-ocean-deep"
+                              className="w-full h-10 px-3.5 pr-8 text-xs rounded-xl border border-sand-warm bg-white font-semibold text-ocean-deep outline-none focus:border-ocean-deep"
                             />
                             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slateink-muted">%</span>
                           </div>
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1">
-                            Stock Qty
+                          <label className="flex items-center gap-1 h-4 text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5">
+                            <span>Stock Qty</span>
                           </label>
                           <input
                             type="number"
                             min="0"
                             value={editDraft.stockQty}
                             onChange={(e) => setEditDraft({ ...editDraft, stockQty: e.target.value })}
-                            className="w-full px-3.5 py-2 text-xs rounded-xl border border-sand-warm bg-white font-semibold text-ocean-deep outline-none focus:border-ocean-deep"
+                            className="w-full h-10 px-3.5 text-xs rounded-xl border border-sand-warm bg-white font-semibold text-ocean-deep outline-none focus:border-ocean-deep"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1">
-                          Image File Path
+                        <label className="flex items-center gap-1 h-4 text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5">
+                          <span>Image File Path</span>
                         </label>
                         <input
                           type="text"
                           value={editDraft.image}
                           onChange={(e) => setEditDraft({ ...editDraft, image: e.target.value })}
                           placeholder="assets/images/..."
-                          className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-sand-warm bg-white text-slateink-muted outline-none focus:border-ocean-deep"
+                          className="w-full h-10 px-3.5 text-xs font-mono rounded-xl border border-sand-warm bg-white text-slateink-muted outline-none focus:border-ocean-deep"
                         />
                       </div>
                     </div>
@@ -15214,7 +15392,11 @@
                 </div>
               </form>
             </div>
-          )}
+            );
+            return typeof document !== "undefined" && window.ReactDOM && window.ReactDOM.createPortal
+              ? window.ReactDOM.createPortal(editModalNode, document.body)
+              : editModalNode;
+          })()}
         </div>
       );
     }
