@@ -680,6 +680,40 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
   left: 145%;
 }
 
+/* ==================== EXECUTIVE GLASSMORPHIC ADMIN WORKSPACE ==================== */
+.ocevia-admin-canvas {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(197, 155, 67, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(20, 89, 91, 0.14) 0%, transparent 46%),
+    radial-gradient(circle at 50% 92%, rgba(11, 59, 60, 0.10) 0%, transparent 50%),
+    linear-gradient(145deg, #f3ede4 0%, #eae2d6 52%, #e4dacb 100%);
+}
+
+.ocevia-admin-sidebar-glass {
+  background: linear-gradient(175deg, rgba(11, 55, 56, 0.96) 0%, rgba(7, 36, 37, 0.98) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 54px -16px rgba(6, 28, 29, 0.45);
+}
+
+.ocevia-admin-glass-card {
+  background: rgba(255, 253, 250, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 14px 36px -14px rgba(11, 59, 60, 0.14);
+}
+
+.ocevia-admin-hero-card {
+  background:
+    radial-gradient(circle at 85% 25%, rgba(197, 155, 67, 0.24) 0%, transparent 48%),
+    radial-gradient(circle at 15% 85%, rgba(30, 111, 114, 0.35) 0%, transparent 52%),
+    linear-gradient(135deg, #0d4345 0%, #093234 55%, #062122 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 48px -16px rgba(6, 28, 29, 0.45);
+}
+
 .ocevia-auth-toggle-glow {
   position: relative;
   border-radius: 9999px;
