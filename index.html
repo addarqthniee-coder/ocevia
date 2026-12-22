@@ -814,6 +814,21 @@
                 setProducts(withDefaultStock(res.products));
                 return;
               }
+              // If XAMPP api/admin_sync.php is reachable but catalog.json doesn't exist yet, persist current localStorage catalog to disk!
+              if (!cancelled && res && res.ok && !res.products) {
+                try {
+                  const savedLocal = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+                  const parsedLocal = savedLocal ? JSON.parse(savedLocal) : null;
+                  if (Array.isArray(parsedLocal) && parsedLocal.length > 0) {
+                    fetch("api/admin_sync.php", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "save_catalog", products: parsedLocal }),
+                    }).catch(() => {});
+                  }
+                } catch (e) {}
+                return;
+              }
             }
           } catch (e) {}
           try {
@@ -1570,13 +1585,17 @@
           usage: "Use as directed on packaging. Store in a cool, dry place.",
           storage: "Store below 30°C away from direct sunlight.",
         };
-        setProducts((prev) => [created, ...prev]);
+        setProducts((prev) => {
+          const nextList = [created, ...prev];
+          syncCatalogToFolder(nextList);
+          return nextList;
+        });
         showToast(`Added "${created.name}" (${cleanVariants.length > 0 ? `${cleanVariants.length} variants` : "single SKU"}) to live inventory`);
       };
 
       const updateProduct = (id, updates) => {
-        setProducts((prev) =>
-          prev.map((p) => {
+        setProducts((prev) => {
+          const nextList = prev.map((p) => {
             if (p.id !== id) return p;
             const next = { ...p, ...updates };
             if (typeof updates.stockQty === "number") {
@@ -1588,12 +1607,18 @@
               next.stockQty = 20;
             }
             return next;
-          })
-        );
+          });
+          syncCatalogToFolder(nextList);
+          return nextList;
+        });
       };
 
       const deleteProduct = (id) => {
-        setProducts((prev) => prev.filter((p) => p.id !== id));
+        setProducts((prev) => {
+          const nextList = prev.filter((p) => p.id !== id);
+          syncCatalogToFolder(nextList);
+          return nextList;
+        });
         setCart((prev) => prev.filter((item) => item.id !== id));
         showToast("Product removed from inventory");
       };
@@ -6633,8 +6658,33 @@
     function get3DPackagingSpec(product) {
       const id = (product && product.id) || "";
       const name = ((product && product.name) || "").toLowerCase();
+      const vol = ((product && product.volume) || "").toLowerCase();
+      const combined = `${name} ${vol}`;
 
-      // 1. STAND-UP RESEALABLE POUCH / SACHET PACK (Fish Ball, Cocoa Bites, Biscuits, Konjac Jelly, Beauty Jelly, Sheet Mask, Coffee)
+      // 1. RIGID RETAIL GIFT BOX (Beauty Jelly Box, Marine Collagen 10-Bottle Box, or custom Box products)
+      if (
+        name.includes("beauty jelly") ||
+        name.includes("collagen drink") ||
+        (vol.includes("box") && !name.includes("sheet mask") && !name.includes("gelato"))
+      ) {
+        return {
+          shape: "box",
+          boxW: 1.56,
+          boxH: 2.02,
+          boxD: 0.56,
+          bottleColor: "#0e3d3e",
+          capColor: "#c59b43",
+          sideStyle: "auto_photo",
+          autoColor: true,
+          rough: 0.30,
+          clearcoat: 0.28,
+          frontCrop: { x0: 0.0, x1: 1.0, y0: 0.0, y1: 1.0 },
+          backCrop: { x0: 0.0, x1: 1.0, y0: 0.0, y1: 1.0 },
+          labelBand: { y0: 0.0, y1: 1.0, panelW: 0.48 },
+        };
+      }
+
+      // 2. STAND-UP RESEALABLE POUCH / SACHET PACK (Fish Ball, Cocoa Bites, Biscuits, Konjac Jelly, Sheet Mask, Coffee)
       if (
         name.includes("fish ball") ||
         name.includes("fishball") ||
@@ -6642,91 +6692,99 @@
         name.includes("biscuit") ||
         name.includes("jelly") ||
         name.includes("sheet mask") ||
-        name.includes("coffee")
+        name.includes("coffee") ||
+        vol.includes("pouch") ||
+        vol.includes("sachet")
       ) {
         const isFlatSachet = name.includes("sheet mask");
-        const isTallPack = name.includes("beauty jelly") || name.includes("coffee");
+        const isTallPack = name.includes("coffee");
         return {
           shape: "pouch",
           boxW: isFlatSachet ? 1.56 : 1.52,
           boxH: isFlatSachet ? 2.02 : isTallPack ? 2.08 : 1.98,
-          boxD: isFlatSachet ? 0.14 : 0.36,
+          boxD: isFlatSachet ? 0.14 : 0.38,
           bottleColor: "#0e3d3e",
           capColor: "#c59b43",
           sideStyle: "pouch_gusset",
-          rough: 0.36,
-          clearcoat: 0.22,
+          autoColor: true,
+          rough: 0.34,
+          clearcoat: 0.24,
           frontCrop: { x0: 0.0, x1: 1.0, y0: 0.0, y1: 1.0 },
           backCrop: { x0: 0.0, x1: 1.0, y0: 0.0, y1: 1.0 },
           labelBand: { y0: 0.0, y1: 1.0, panelW: 0.48 },
         };
       }
 
-      // 2. ARTISANAL SOAP BAR / CARTON
+      // 3. ARTISANAL SOAP BAR / CARTON
       if (name.includes("soap")) {
         return {
           shape: "bar",
           boxW: 1.68,
           boxH: 1.18,
-          boxD: 0.52,
+          boxD: 0.54,
           bottleColor: "#e6dbc8",
           capColor: "#c59b43",
           sideStyle: "soap_bar",
-          rough: 0.52,
-          clearcoat: 0.10,
+          autoColor: true,
+          rough: 0.48,
+          clearcoat: 0.12,
           frontCrop: { x0: 0.0, x1: 1.0, y0: 0.0, y1: 1.0 },
           backCrop: { x0: 0.0, x1: 1.0, y0: 0.0, y1: 1.0 },
           labelBand: { y0: 0.0, y1: 1.0, panelW: 0.48 },
         };
       }
 
-      // 3. SQUEEZE TUBE (Sunscreen, Toothpaste, Oral Care Gel, Soothing Gel, Lip Balm)
+      // 4. SQUEEZE TUBE (Sunscreen, Eczema Relief Cream Tube, Toothpaste, Oral Care Gel, Soothing Gel, Lip Balm)
       if (
         name.includes("sunscreen") ||
         name.includes("toothpaste") ||
         name.includes("oral") ||
         name.includes("soothing gel") ||
-        name.includes("lip balm")
+        name.includes("lip balm") ||
+        name.includes("eczema") ||
+        vol.includes("tube")
       ) {
         const isSlim = name.includes("lip balm") || name.includes("oral");
         return {
           shape: "tube",
-          topR: isSlim ? 0.34 : 0.54,
+          topR: isSlim ? 0.34 : 0.56,
           botR: isSlim ? 0.26 : 0.42,
-          height: isSlim ? 1.82 : 1.92,
+          height: isSlim ? 1.84 : 1.94,
           bottleColor: name.includes("lip balm") ? "#d97a72" : "#eaf0ee",
           shoulderColor: "#eaf0ee",
           capColor: "#0e3c3d",
-          sideStyle: "tube_clean",
-          rough: 0.30,
-          clearcoat: 0.35,
-          frontCrop: { x0: 0.08, x1: 0.92, y0: 0.14, y1: 0.84 },
-          backCrop: { x0: 0.08, x1: 0.92, y0: 0.14, y1: 0.84 },
+          sideStyle: "auto_photo",
+          autoColor: true,
+          rough: 0.28,
+          clearcoat: 0.38,
+          frontCrop: { x0: 0.06, x1: 0.94, y0: 0.10, y1: 0.86 },
+          backCrop: { x0: 0.06, x1: 0.94, y0: 0.10, y1: 0.86 },
           labelBand: { y0: 0.04, y1: 0.94, panelW: 0.48 },
         };
       }
 
-      // 4. WIDE COSMETIC CREAM JAR (Eczema Relief Cream)
-      if (name.includes("cream") && !name.includes("gelato")) {
+      // 5. WIDE COSMETIC CREAM JAR
+      if ((name.includes("cream") || vol.includes("jar")) && !name.includes("gelato") && !name.includes("capsule")) {
         return {
           shape: "cream_jar",
           topR: 0.88,
           botR: 0.84,
-          height: 1.02,
+          height: 1.04,
           bottleColor: "#f3efe6",
           shoulderColor: "#f3efe6",
           capColor: "#c59b43",
-          sideStyle: "cream_jar_clean",
-          rough: 0.26,
-          clearcoat: 0.48,
-          frontCrop: { x0: 0.06, x1: 0.94, y0: 0.26, y1: 0.92 },
-          backCrop: { x0: 0.06, x1: 0.94, y0: 0.26, y1: 0.92 },
+          sideStyle: "auto_photo",
+          autoColor: true,
+          rough: 0.24,
+          clearcoat: 0.52,
+          frontCrop: { x0: 0.06, x1: 0.94, y0: 0.24, y1: 0.92 },
+          backCrop: { x0: 0.06, x1: 0.94, y0: 0.24, y1: 0.92 },
           labelBand: { y0: 0.06, y1: 0.94, panelW: 0.48 },
         };
       }
 
-      // 5. TAPERED GELATO PINT TUB
-      if (id === "prod-fnb-1" || name.includes("gelato")) {
+      // 6. TAPERED GELATO PINT TUB
+      if (id === "prod-fnb-1" || name.includes("gelato") || vol.includes("tub")) {
         return {
           shape: "tub",
           topR: 0.94,
@@ -6735,15 +6793,16 @@
           bottleColor: "#331d13",
           capColor: "#b89a5a",
           sideStyle: "gelato_chocolate",
+          autoColor: id !== "prod-fnb-1",
           rough: 0.42,
           clearcoat: 0.18,
-          frontCrop: { x0: 0.18, x1: 0.82, y0: 0.22, y1: 0.94 },
+          frontCrop: { x0: 0.16, x1: 0.84, y0: 0.20, y1: 0.94 },
           backCrop: { x0: 0.14, x1: 0.86, y0: 0.16, y1: 0.92 },
-          labelBand: { y0: 0.0, y1: 1.0, panelW: 0.46 },
+          labelBand: { y0: 0.0, y1: 1.0, panelW: 0.47 },
         };
       }
 
-      // 6. FOAMING PUMP BOTTLE (Gentle Foaming Cleanser)
+      // 7. FOAMING PUMP BOTTLE (Gentle Foaming Cleanser)
       if (id === "prod-skn-3" || name.includes("cleanser")) {
         return {
           shape: "foam_pump",
@@ -6754,6 +6813,7 @@
           shoulderColor: "#124e50",
           capColor: "#c8a557",
           sideStyle: "cleanser_twotone",
+          autoColor: id !== "prod-skn-3",
           rough: 0.30,
           clearcoat: 0.32,
           frontCrop: { x0: 0.06, x1: 0.94, y0: 0.39, y1: 0.97 },
@@ -6762,15 +6822,29 @@
         };
       }
 
-      // 7. FLIP-TOP / PUMP BATH & BODY BOTTLE (Shampoo, Shower Gel, Conditioner, Body Lotion)
-      if (
-        id === "prod-per-2" ||
-        name.includes("shampoo") ||
-        name.includes("shower") ||
-        name.includes("conditioner") ||
-        name.includes("lotion")
-      ) {
-        const isCreamBottle = name.includes("lotion") || name.includes("conditioner");
+      // 8. LOTION / SHOWER PUMP DISPENSER BOTTLE (Shower Gel, Body Lotion, or custom Pump Bottle)
+      if (name.includes("shower") || name.includes("lotion") || vol.includes("pump")) {
+        return {
+          shape: "pump_bottle",
+          topR: 0.66,
+          botR: 0.64,
+          height: 1.84,
+          bottleColor: name.includes("lotion") ? "#ebe5d8" : "#0e4350",
+          shoulderColor: name.includes("lotion") ? "#e5dece" : "#0b3642",
+          capColor: "#c59b43",
+          sideStyle: "auto_photo",
+          autoColor: true,
+          rough: 0.20,
+          clearcoat: 0.72,
+          frontCrop: { x0: 0.08, x1: 0.92, y0: 0.26, y1: 0.92 },
+          backCrop: { x0: 0.08, x1: 0.92, y0: 0.26, y1: 0.92 },
+          labelBand: { y0: 0.04, y1: 0.94, panelW: 0.48 },
+        };
+      }
+
+      // 9. FLIP-TOP BATH & HAIR BOTTLE (Shampoo, Conditioner)
+      if (id === "prod-per-2" || name.includes("shampoo") || name.includes("conditioner")) {
+        const isCreamBottle = name.includes("conditioner");
         return {
           shape: "flip_shampoo",
           topR: 0.66,
@@ -6779,17 +6853,18 @@
           bottleColor: isCreamBottle ? "#ebe5d8" : "#0c3a48",
           shoulderColor: isCreamBottle ? "#e5dece" : "#0b3542",
           capColor: "#114155",
-          sideStyle: isCreamBottle ? "cream_jar_clean" : "shampoo_teal_bottle",
+          sideStyle: isCreamBottle ? "auto_photo" : "shampoo_teal_bottle",
+          autoColor: isCreamBottle || id !== "prod-per-2",
           rough: 0.18,
           clearcoat: 0.78,
           frontCrop: { x0: 0.08, x1: 0.92, y0: 0.30, y1: 0.91 },
           backCrop: { x0: 0.10, x1: 0.90, y0: 0.26, y1: 0.92 },
-          labelBand: { y0: 0.06, y1: 0.93, panelW: 0.44 },
+          labelBand: { y0: 0.06, y1: 0.93, panelW: 0.46 },
         };
       }
 
-      // 8. MEDICINAL SYRUP / HEALING OIL GLASS BOTTLE
-      if (id === "prod-top-4" || name.includes("syrup") || name.includes("oil")) {
+      // 10. MEDICINAL SYRUP / HEALING OIL / SERUM GLASS BOTTLE
+      if (id === "prod-top-4" || name.includes("syrup") || name.includes("oil") || name.includes("serum") || combined.includes("glass bottle")) {
         return {
           shape: "syrup_bottle",
           topR: 0.65,
@@ -6797,18 +6872,19 @@
           height: 1.68,
           bottleColor: "#5f260a",
           shoulderColor: "#552108",
-          capColor: name.includes("oil") ? "#c2a673" : "#f3f3f1",
+          capColor: name.includes("syrup") ? "#f3f3f1" : "#c2a673",
           hasMeasureCup: name.includes("syrup"),
-          sideStyle: "syrup_teal_ivory",
+          sideStyle: id === "prod-top-4" ? "syrup_teal_ivory" : "auto_photo",
+          autoColor: id !== "prod-top-4",
           rough: 0.16,
           clearcoat: 0.85,
-          frontCrop: { x0: 0.06, x1: 0.94, y0: 0.38, y1: 0.90 },
+          frontCrop: { x0: 0.06, x1: 0.94, y0: 0.32, y1: 0.90 },
           backCrop: { x0: 0.08, x1: 0.92, y0: 0.30, y1: 0.90 },
           labelBand: { y0: 0.08, y1: 0.89, panelW: 0.48 },
         };
       }
 
-      // 9. APOTHECARY SUPPLEMENT / COLLAGEN BOTTLE
+      // 11. APOTHECARY SUPPLEMENT JAR / DEFAULT REALISTIC BOTTLE
       return {
         shape: "capsule_jar",
         topR: 0.75,
@@ -6817,12 +6893,13 @@
         bottleColor: "#5c270c",
         shoulderColor: "#532209",
         capColor: "#c2a673",
-        sideStyle: "amber_cream_label",
+        sideStyle: id === "prod-hlt-2" ? "amber_cream_label" : "auto_photo",
+        autoColor: id !== "prod-hlt-2",
         rough: 0.16,
         clearcoat: 0.85,
-        frontCrop: { x0: 0.07, x1: 0.93, y0: 0.36, y1: 0.86 },
+        frontCrop: { x0: 0.07, x1: 0.93, y0: 0.32, y1: 0.88 },
         backCrop: { x0: 0.08, x1: 0.92, y0: 0.26, y1: 0.88 },
-        labelBand: { y0: 0.10, y1: 0.88, panelW: 0.48 },
+        labelBand: { y0: 0.08, y1: 0.90, panelW: 0.48 },
       };
     }
 
@@ -6931,11 +7008,187 @@
       }
     }
 
-    async function build360WrapTexture(frontUrl, backUrl, spec) {
+    function samplePhotoPackagingColors(img, fallbackHex) {
+      const def = { body: fallbackHex || "#0e3d3e", dark: "#092b2c", isLight: false };
+      if (!img) return def;
+      try {
+        const b = detectContentBounds(img);
+        const tCtx = b.canvas.getContext("2d", { willReadFrequently: true });
+        const pts = [
+          [0.14, 0.52],
+          [0.86, 0.52],
+          [0.18, 0.70],
+          [0.82, 0.70],
+          [0.50, 0.84],
+        ];
+        let rSum = 0, gSum = 0, bSum = 0, cnt = 0;
+        for (const [fx, fy] of pts) {
+          const sx = Math.min(b.w - 1, Math.max(0, Math.round(b.minX + b.cw * fx)));
+          const sy = Math.min(b.h - 1, Math.max(0, Math.round(b.minY + b.ch * fy)));
+          const px = tCtx.getImageData(sx, sy, 1, 1).data;
+          if (px[3] > 180) {
+            rSum += px[0];
+            gSum += px[1];
+            bSum += px[2];
+            cnt++;
+          }
+        }
+        if (cnt > 0) {
+          const r = Math.round(rSum / cnt);
+          const g = Math.round(gSum / cnt);
+          const bl = Math.round(bSum / cnt);
+          const lum = 0.299 * r + 0.587 * g + 0.114 * bl;
+          const dr = Math.max(0, Math.round(r * 0.76));
+          const dg = Math.max(0, Math.round(g * 0.76));
+          const db = Math.max(0, Math.round(bl * 0.76));
+          return {
+            body: `rgb(${r}, ${g}, ${bl})`,
+            dark: `rgb(${dr}, ${dg}, ${db})`,
+            isLight: lum > 155,
+          };
+        }
+      } catch (e) {}
+      return def;
+    }
+
+    function drawAuthenticOceviaBackLabel(ctx, x, y, w, h, product, palette) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+
+      const bgIsLight = palette && palette.isLight;
+      const cardBg = bgIsLight ? "rgba(255,253,248,0.92)" : "rgba(8,36,38,0.92)";
+      const textMain = bgIsLight ? "#103537" : "#f6f2e8";
+      const textMuted = bgIsLight ? "#445e5f" : "#cde0df";
+      const accentGold = "#c9a452";
+
+      const padX = Math.round(w * 0.09);
+      const padY = Math.round(h * 0.06);
+      const innerW = w - padX * 2;
+
+      // Subtle framed retail back panel
+      ctx.fillStyle = cardBg;
+      ctx.fillRect(x + padX * 0.45, y + padY * 0.5, w - padX * 0.9, h - padY);
+      ctx.strokeStyle = accentGold;
+      ctx.lineWidth = Math.max(2, Math.round(w * 0.004));
+      ctx.strokeRect(x + padX * 0.45, y + padY * 0.5, w - padX * 0.9, h - padY);
+
+      let curY = y + padY + Math.round(h * 0.05);
+
+      // Brand Header
+      ctx.fillStyle = accentGold;
+      ctx.font = `700 ${Math.round(w * 0.036)}px "Plus Jakarta Sans", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("OCEVIA • LANGKAWI, MALAYSIA", x + w / 2, curY);
+      curY += Math.round(h * 0.055);
+
+      // Product Name
+      ctx.fillStyle = textMain;
+      ctx.font = `700 ${Math.round(w * 0.044)}px Georgia, serif`;
+      const pName = (product && product.name) || "OCEVIA Gamat Emas";
+      ctx.fillText(pName.slice(0, 34), x + w / 2, curY);
+      curY += Math.round(h * 0.038);
+
+      // Volume / Net Weight
+      ctx.fillStyle = textMuted;
+      ctx.font = `600 ${Math.round(w * 0.026)}px "Plus Jakarta Sans", sans-serif`;
+      ctx.fillText(((product && product.volume) || "Official Retail Pack") + "  •  " + ((product && product.batchId) || "OCV-2026"), x + w / 2, curY);
+      curY += Math.round(h * 0.035);
+
+      // Gold Divider
+      ctx.fillStyle = accentGold;
+      ctx.fillRect(x + padX, curY, innerW, 3);
+      curY += Math.round(h * 0.048);
+
+      // Word-wrapped section helper
+      const drawWrappedSection = (heading, bodyText, maxLines) => {
+        ctx.textAlign = "left";
+        ctx.fillStyle = accentGold;
+        ctx.font = `700 ${Math.round(w * 0.025)}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillText(heading, x + padX, curY);
+        curY += Math.round(h * 0.034);
+
+        ctx.fillStyle = textMain;
+        const fontSize = Math.round(w * 0.024);
+        ctx.font = `400 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+        const words = String(bodyText || "").split(/\s+/);
+        let line = "";
+        let linesDrawn = 0;
+        const lineH = Math.round(fontSize * 1.42);
+        for (let i = 0; i < words.length; i++) {
+          const testLine = line ? `${line} ${words[i]}` : words[i];
+          if (ctx.measureText(testLine).width > innerW && line) {
+            ctx.fillText(line, x + padX, curY);
+            curY += lineH;
+            linesDrawn++;
+            line = words[i];
+            if (linesDrawn >= maxLines) break;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line && linesDrawn < maxLines) {
+          ctx.fillText(line, x + padX, curY);
+          curY += lineH;
+        }
+        curY += Math.round(h * 0.026);
+      };
+
+      drawWrappedSection(
+        "KEY INGREDIENTS",
+        (product && product.ingredients) || "Purified Langkawi Stichopus hermanni (Gamat Emas) extract, natural marine collagen, and botanical actives.",
+        4
+      );
+      drawWrappedSection(
+        "DIRECTIONS FOR USE",
+        (product && product.usage) || "Use daily as directed. Store in a cool, dry place below 30°C away from direct sunlight.",
+        3
+      );
+      drawWrappedSection(
+        "QUALITY ASSURANCE",
+        "JAKIM Halal Certified • USM Lab-Verified Bioactive Extract • Crafted by Ocevia Wellness Sdn. Bhd., Langkawi, Kedah.",
+        2
+      );
+
+      // Crisp EAN-13 Retail Barcode at Bottom
+      const bcW = Math.round(innerW * 0.56);
+      const bcH = Math.round(h * 0.11);
+      const bcX = x + Math.round((w - bcW) / 2);
+      const bcY = y + h - padY - bcH - Math.round(h * 0.03);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(bcX - 16, bcY - 10, bcW + 32, bcH + 38);
+      ctx.fillStyle = "#111111";
+      const seedStr = String((product && product.id) || "OCV2026");
+      let bx = bcX;
+      let idx = 0;
+      while (bx < bcX + bcW) {
+        const code = seedStr.charCodeAt(idx % seedStr.length) + idx * 7;
+        const barW = (code % 3) + 2;
+        if (idx % 2 === 0) {
+          ctx.fillRect(bx, bcY, Math.min(barW, bcX + bcW - bx), bcH);
+        }
+        bx += barW + 2;
+        idx++;
+      }
+      ctx.font = `600 ${Math.round(w * 0.022)}px monospace`;
+      ctx.textAlign = "center";
+      ctx.fillText(`9 556820 ${(product && product.sku ? product.sku.replace(/[^0-9]/g, "").padEnd(6, "4").slice(0, 6) : "202618")}`, x + w / 2, bcY + bcH + 20);
+
+      ctx.restore();
+    }
+
+    async function build360WrapTexture(frontUrl, backUrl, spec, product, hasDedicatedBack) {
       const [frontImg, backImg] = await Promise.all([
         loadImageElement(frontUrl),
-        loadImageElement(backUrl || frontUrl),
+        hasDedicatedBack ? loadImageElement(backUrl) : Promise.resolve(null),
       ]);
+
+      // Sample exact real packaging colors from the uploaded photo for seamless 3D wrapping
+      const photoPalette = samplePhotoPackagingColors(frontImg, spec.bottleColor);
+      const effectiveSpec = spec.autoColor
+        ? { ...spec, bottleColor: photoPalette.body, shoulderColor: photoPalette.dark }
+        : spec;
 
       // Ultra-sharp 3K texture (3072 x 1536) for crisp readable packaging text
       const cw = 3072;
@@ -6948,11 +7201,34 @@
       ctx.imageSmoothingQuality = "high";
 
       // 1. Paint exact real packaging colors & side wrap details first
-      paintAuthenticSidePackaging(ctx, cw, ch, spec);
+      if (effectiveSpec.sideStyle === "auto_photo") {
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
+        bgGrad.addColorStop(0, photoPalette.body);
+        bgGrad.addColorStop(0.55, photoPalette.body);
+        bgGrad.addColorStop(1, photoPalette.dark);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, cw, ch);
 
-      const bandY = Math.round(ch * spec.labelBand.y0);
-      const bandH = Math.round(ch * (spec.labelBand.y1 - spec.labelBand.y0));
-      const panelW = Math.round(cw * spec.labelBand.panelW);
+        // Subtle gold retail trim & vertical side studio sheen
+        ctx.fillStyle = "rgba(205, 169, 98, 0.45)";
+        ctx.fillRect(0, Math.round(ch * 0.03), cw, 5);
+        ctx.fillRect(0, Math.round(ch * 0.96), cw, 4);
+        [0.0, 0.5, 1.0].forEach((uPos) => {
+          const sx = Math.round(cw * uPos);
+          const sheen = ctx.createLinearGradient(sx - 90, 0, sx + 90, 0);
+          sheen.addColorStop(0, "rgba(255,255,255,0)");
+          sheen.addColorStop(0.5, "rgba(255,255,255,0.12)");
+          sheen.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = sheen;
+          ctx.fillRect(sx - 90, 0, 180, ch);
+        });
+      } else {
+        paintAuthenticSidePackaging(ctx, cw, ch, effectiveSpec);
+      }
+
+      const bandY = Math.round(ch * effectiveSpec.labelBand.y0);
+      const bandH = Math.round(ch * (effectiveSpec.labelBand.y1 - effectiveSpec.labelBand.y0));
+      const panelW = Math.round(cw * effectiveSpec.labelBand.panelW);
 
       const drawCrispPanel = (img, cropCfg, centerU) => {
         if (!img) return;
@@ -6988,8 +7264,13 @@
       };
 
       // Front panel faces +Z (u = 0.25 at rotY = 0), Back panel faces -Z (u = 0.75 at rotY = 180°)
-      drawCrispPanel(frontImg, spec.frontCrop, 0.25);
-      drawCrispPanel(backImg || frontImg, spec.backCrop, 0.75);
+      drawCrispPanel(frontImg, effectiveSpec.frontCrop, 0.25);
+      if (hasDedicatedBack && backImg) {
+        drawCrispPanel(backImg, effectiveSpec.backCrop, 0.75);
+      } else {
+        const backX = Math.round(cw * 0.75 - panelW / 2);
+        drawAuthenticOceviaBackLabel(ctx, backX, bandY, panelW, bandH, product, photoPalette);
+      }
 
       // Subtle cylindrical lighting gradient so the printed label sits naturally on curved packaging
       const depthGrad = ctx.createLinearGradient(0, 0, 0, ch);
@@ -7005,10 +7286,10 @@
       tex.minFilter = window.THREE.LinearMipmapLinearFilter;
       tex.magFilter = window.THREE.LinearFilter;
       tex.needsUpdate = true;
-      return tex;
+      return { tex, palette: photoPalette };
     }
 
-    async function buildFlatFaceTexture(imgUrl, fallbackBg) {
+    async function buildFlatFaceTexture(imgUrl, fallbackBg, productForBack = null) {
       const img = await loadImageElement(imgUrl);
       const cw = 1024;
       const ch = 1360;
@@ -7019,20 +7300,18 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
 
-      let edgeColor = fallbackBg || "#124244";
-      if (img) {
-        const b = detectContentBounds(img);
-        // Sample clean interior edge pixel for seamless matching side gusset color
-        try {
-          const tmpCtx = b.canvas.getContext("2d", { willReadFrequently: true });
-          const sx = Math.min(b.w - 1, Math.round(b.minX + b.cw * 0.14));
-          const sy = Math.min(b.h - 1, Math.round(b.minY + b.ch * 0.50));
-          const px = tmpCtx.getImageData(sx, sy, 1, 1).data;
-          if (px[3] > 180) {
-            edgeColor = `rgb(${px[0]}, ${px[1]}, ${px[2]})`;
-          }
-        } catch (e) {}
+      const palette = samplePhotoPackagingColors(img, fallbackBg || "#124244");
+      const edgeColor = palette.body || fallbackBg || "#124244";
 
+      if (productForBack) {
+        const grad = ctx.createLinearGradient(0, 0, 0, ch);
+        grad.addColorStop(0, palette.body);
+        grad.addColorStop(1, palette.dark);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, cw, ch);
+        drawAuthenticOceviaBackLabel(ctx, 0, 0, cw, ch, productForBack, palette);
+      } else if (img) {
+        const b = detectContentBounds(img);
         ctx.fillStyle = edgeColor;
         ctx.fillRect(0, 0, cw, ch);
         ctx.drawImage(b.canvas, b.minX, b.minY, b.cw, b.ch, 0, 0, cw, ch);
@@ -7046,7 +7325,7 @@
       tex.minFilter = window.THREE.LinearMipmapLinearFilter;
       tex.magFilter = window.THREE.LinearFilter;
       tex.needsUpdate = true;
-      return { tex, edgeColor };
+      return { tex, edgeColor, palette };
     }
 
     function createRoundedShoulderGeo(THREE, outerR, neckR, height) {
@@ -7182,11 +7461,12 @@
         });
 
         const frontImgUrl = product.frontLabelImage || product.image;
-        const backImgUrl = product.backLabelImage || product.hoverImage || frontImgUrl;
+        const hasDedicatedBack = Boolean(product.backLabelImage && product.backLabelImage !== frontImgUrl);
+        const backImgUrl = hasDedicatedBack ? product.backLabelImage : frontImgUrl;
         const loadedTextures = [];
 
-        if (spec.shape === "pouch" || spec.shape === "bar") {
-          // TRUE 3D GUSSETED STAND-UP POUCH OR ARTISANAL SOAP BAR (NEVER A BOTTLE!)
+        if (spec.shape === "pouch" || spec.shape === "bar" || spec.shape === "box") {
+          // TRUE 3D GUSSETED STAND-UP POUCH, RIGID RETAIL BOX, OR ARTISANAL SOAP BAR
           const sideMat = new THREE.MeshPhysicalMaterial({
             color: new THREE.Color(spec.bottleColor),
             roughness: spec.rough,
@@ -7227,8 +7507,8 @@
           }
 
           Promise.all([
-            buildFlatFaceTexture(frontImgUrl, spec.bottleColor),
-            buildFlatFaceTexture(backImgUrl, spec.bottleColor),
+            buildFlatFaceTexture(frontImgUrl, spec.bottleColor, null),
+            buildFlatFaceTexture(backImgUrl, spec.bottleColor, hasDedicatedBack ? null : product),
           ]).then(([fRes, bRes]) => {
             if (disposed) {
               fRes.tex.dispose();
@@ -7290,6 +7570,25 @@
             const jarTop = new THREE.Mesh(new THREE.CylinderGeometry(spec.topR - 0.02, spec.topR + 0.02, 0.05, 64), capMat);
             jarTop.position.y = topY + 0.34;
             productGroup.add(jarTop);
+          } else if (spec.shape === "pump_bottle") {
+            // Sleek Shower Gel / Body Lotion Pump Dispenser Bottle
+            const shoulderGeo = createRoundedShoulderGeo(THREE, spec.topR, 0.28, 0.28);
+            const shoulder = new THREE.Mesh(shoulderGeo, shoulderMat);
+            shoulder.position.y = topY - 0.01;
+            productGroup.add(shoulder);
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.30, 0.22, 48), capMat);
+            collar.position.y = topY + 0.34;
+            productGroup.add(collar);
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.30, 32), capMat);
+            stem.position.y = topY + 0.56;
+            productGroup.add(stem);
+            const pumpHead = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.14, 36), capMat);
+            pumpHead.position.y = topY + 0.72;
+            productGroup.add(pumpHead);
+            const nozzle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.44), capMat);
+            nozzle.position.set(0, topY + 0.72, 0.24);
+            nozzle.rotation.x = 0.12;
+            productGroup.add(nozzle);
           } else if (spec.shape === "foam_pump") {
             const topLip = new THREE.Mesh(new THREE.CylinderGeometry(spec.topR * 0.96, spec.topR, 0.08, 64), shoulderMat);
             topLip.position.y = topY + 0.04;
@@ -7347,7 +7646,7 @@
             productGroup.add(capBevel);
           }
 
-          build360WrapTexture(frontImgUrl, backImgUrl, spec).then((tex) => {
+          build360WrapTexture(frontImgUrl, backImgUrl, spec, product, hasDedicatedBack).then(({ tex, palette }) => {
             if (disposed) {
               tex.dispose();
               return;
@@ -7357,6 +7656,12 @@
             bodyMat.map = tex;
             bodyMat.color.setHex(0xffffff);
             bodyMat.needsUpdate = true;
+            if (spec.autoColor && palette && palette.body) {
+              shoulderMat.color.set(palette.body);
+              shoulderMat.needsUpdate = true;
+              bottomMat.color.set(palette.dark || palette.body);
+              bottomMat.needsUpdate = true;
+            }
           });
         }
 
@@ -7624,6 +7929,22 @@
       const displayReg = activeVariant ? activeVariant.regularPrice : product.regularPrice;
       const isOut = !product.inStock || product.stockQty <= 0;
 
+      // Always reflect the selected variant photo OR any Admin-uploaded custom photo on the live 3D & AR model
+      const isCustomUploadedImg = Boolean(product.image && (product.image.startsWith("data:") || product.image.includes("uploads/") || product.image.includes("raw.githubusercontent")));
+      const activeFront3DImg = (activeVariant && activeVariant.image)
+        ? activeVariant.image
+        : isCustomUploadedImg
+          ? product.image
+          : (product.frontLabelImage || product.image);
+      const effective3DProduct = {
+        ...product,
+        image: displayImg,
+        frontLabelImage: activeFront3DImg,
+        backLabelImage: (activeVariant && activeVariant.image && activeVariant.image !== product.image) || isCustomUploadedImg
+          ? undefined
+          : product.backLabelImage,
+      };
+
       const handleWheelZoom = (e) => {
         e.preventDefault();
         setZoom((prev) => {
@@ -7796,7 +8117,7 @@
                     style={viewMode === "ar" ? { transform: `translate(${arOffset.x}px, ${arOffset.y}px)`, transition: "transform 0.2s ease" } : undefined}
                   >
                     <Product3DWebGLCanvas
-                      product={product}
+                      product={effective3DProduct}
                       zoom={zoom}
                       autoSpin={autoSpin}
                       resetSignal={resetSignal}
