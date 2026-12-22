@@ -802,41 +802,80 @@
       });
       const githubSyncTimerRef = useRef(null);
 
-      // Auto-hydrate products from XAMPP folder (api/admin_sync.php) OR static GitHub Pages (assets/data/catalog.json)
+      // Auto-hydrate BOTH products (catalog.json) AND orders (orders.json) from XAMPP folder OR GitHub Pages
       useEffect(() => {
         let cancelled = false;
+        const mergeOrdersById = (remoteOrders, localOrders) => {
+          const map = new Map();
+          (Array.isArray(remoteOrders) ? remoteOrders : []).forEach((o) => {
+            if (o && o.id) map.set(o.id, o);
+          });
+          (Array.isArray(localOrders) ? localOrders : []).forEach((o) => {
+            if (o && o.id && !map.has(o.id)) map.set(o.id, o);
+          });
+          return Array.from(map.values());
+        };
+
         const hydrate = async () => {
+          // 1. Try XAMPP Localhost PHP API first
           try {
             const r = await fetch("api/admin_sync.php");
             if (r.ok) {
               const res = await r.json();
-              if (!cancelled && res && res.ok && Array.isArray(res.products) && res.products.length > 0) {
-                setProducts(withDefaultStock(res.products));
-                return;
-              }
-              // If XAMPP api/admin_sync.php is reachable but catalog.json doesn't exist yet, persist current localStorage catalog to disk!
-              if (!cancelled && res && res.ok && !res.products) {
-                try {
-                  const savedLocal = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-                  const parsedLocal = savedLocal ? JSON.parse(savedLocal) : null;
-                  if (Array.isArray(parsedLocal) && parsedLocal.length > 0) {
-                    fetch("api/admin_sync.php", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ action: "save_catalog", products: parsedLocal }),
-                    }).catch(() => {});
-                  }
-                } catch (e) {}
+              if (!cancelled && res && res.ok) {
+                if (Array.isArray(res.products) && res.products.length > 0) {
+                  setProducts(withDefaultStock(res.products));
+                } else {
+                  try {
+                    const savedLocal = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+                    const parsedLocal = savedLocal ? JSON.parse(savedLocal) : null;
+                    if (Array.isArray(parsedLocal) && parsedLocal.length > 0) {
+                      fetch("api/admin_sync.php", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "save_catalog", products: parsedLocal }),
+                      }).catch(() => {});
+                    }
+                  } catch (e) {}
+                }
+
+                if (Array.isArray(res.orders) && res.orders.length > 0) {
+                  setOrders((prev) => mergeOrdersById(res.orders, prev));
+                } else {
+                  try {
+                    const savedOrd = localStorage.getItem(STORAGE_KEYS.ORDERS);
+                    const parsedOrd = savedOrd ? JSON.parse(savedOrd) : null;
+                    if (Array.isArray(parsedOrd) && parsedOrd.length > 0) {
+                      fetch("api/admin_sync.php", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "save_orders", orders: parsedOrd }),
+                      }).catch(() => {});
+                    }
+                  } catch (e) {}
+                }
                 return;
               }
             }
           } catch (e) {}
+
+          // 2. Fallback for GitHub Pages static hosting: hydrate catalog.json AND orders.json directly!
           try {
             const r2 = await fetch(`assets/data/catalog.json?t=${Date.now()}`);
             if (r2.ok) {
               const list = await r2.json();
               if (!cancelled && Array.isArray(list) && list.length > 0) {
                 setProducts(withDefaultStock(list));
+              }
+            }
+          } catch (e) {}
+
+          try {
+            const r3 = await fetch(`assets/data/orders.json?t=${Date.now()}`);
+            if (r3.ok) {
+              const ordList = await r3.json();
+              if (!cancelled && Array.isArray(ordList) && ordList.length > 0) {
+                setOrders((prev) => mergeOrdersById(ordList, prev));
               }
             }
           } catch (e) {}
@@ -949,6 +988,13 @@
 
       useEffect(() => {
         try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders)); } catch (e) { }
+        if (Array.isArray(orders) && orders.length > 0) {
+          fetch("api/admin_sync.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "save_orders", orders }),
+          }).catch(() => {});
+        }
       }, [orders]);
 
       useEffect(() => {
@@ -13235,6 +13281,31 @@
                     >
                       <Icon name="Download" className="w-4 h-4 text-gold-light/80" />
                       <span>Export CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const r = await fetch("api/admin_sync.php", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ action: "save_all", products, orders }),
+                          });
+                          const res = r.ok ? await r.json() : null;
+                          if (res && res.ok) {
+                            showToast(`Synced ${products.length} products & ${orders.length} orders to assets/data/ — ready to commit & push!`);
+                          } else {
+                            showToast("Sync to folder only runs on http://localhost/ocevia/ with XAMPP Apache active.", "error");
+                          }
+                        } catch (e) {
+                          showToast("Sync to folder requires http://localhost/ocevia/ with XAMPP Apache running.", "error");
+                        }
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-2xl text-xs font-semibold text-white/75 hover:bg-white/10 hover:text-white transition"
+                      title="Save all products, uploaded photos, and orders to assets/data/ for GitHub commit & push"
+                    >
+                      <Icon name="RefreshCw" className="w-4 h-4 text-emerald-300" />
+                      <span>Sync to Folder</span>
                     </button>
                   </div>
                 </div>
