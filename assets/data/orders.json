@@ -1,1 +1,108 @@
-[]
+[
+    {
+        "id": "ORD-2026-6854",
+        "trackingNumber": "OCV-MY-83158316",
+        "status": "Order Placed",
+        "paymentStatus": "Paid",
+        "ownerEmail": "addarqthniee@gmail.com",
+        "customerEmail": "addarqthniee@gmail.com",
+        "date": "24 Dec 2026",
+        "isoDate": "2026-12-24",
+        "timestamp": "2026-12-23T16:01:38.490Z",
+        "updatedAt": "24 Dec 2026, 12:01 am",
+        "trackingHistory": [
+            {
+                "status": "Order Placed",
+                "note": "Payment confirmed (Stripe FPX (Maybank2u)) and product stock reserved.",
+                "timestamp": "24 Dec 2026, 12:01 am"
+            }
+        ],
+        "items": [
+            {
+                "id": "prod-fnb-1",
+                "name": "Ocevia Gamat Creamy Gelato",
+                "hasOptions": true,
+                "subtitle": "Sea Cucumber-Infused Artisanal Gelato | Vanilla, Strawberry & Chocolate | Halal",
+                "category": "Food & Beverages",
+                "collections": [
+                    "Gift & Recovery Sets"
+                ],
+                "regularPrice": 86.7,
+                "salePrice": 75,
+                "featured": true,
+                "topSeller": false,
+                "inStock": true,
+                "isNew": true,
+                "rating": 4.9,
+                "reviewCount": 84,
+                "volume": "3-Flavour Tasting Bundle (1.8L Total)",
+                "certifications": "Halal Certified (JAKIM) & Pilihan Lebih Sihat",
+                "allergens": "Contains Dairy (Milk) and Sea Cucumber (Gamat). May contain traces of nuts or soy.",
+                "batchId": "OCV-2026-B043",
+                "image": "assets/images/uploads/prod-fnb-1_v3_565e8271be.jpg",
+                "hoverImage": "assets/images/FB.AGamatgelatochocolate.jpg",
+                "frontLabelImage": "assets/images/FB.Gamatgelatochocolate.jpeg",
+                "backLabelImage": "assets/images/gelatoback.jpeg",
+                "shortDesc": "Indulge guilt-free in Malaysia's first artisanal sea cucumber-infused gelato — velvety Italian-style texture with zero fishy taste.",
+                "fullDesc": "Indulge guilt-free in Malaysia's first artisanal sea cucumber-infused gelato. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Creamy Gelato pairs velvety, slow-churned Italian-style gelato with purified Langkawi Sea Cucumber extract—delivering rich dessert satisfaction alongside natural marine collagen. Forget any ocean or fishy aftertaste: our purified gamat extract is completely neutral in flavour, leaving only pure, creamy indulgence in three classic favourites.",
+                "variants": [
+                    {
+                        "label": "Chocolate (600ml Tub)",
+                        "regularPrice": 28.9,
+                        "salePrice": 24.9,
+                        "stockQty": 25,
+                        "image": "assets/images/FB.Gamatgelatochocolate.jpeg"
+                    },
+                    {
+                        "label": "Vanilla (600ml Tub)",
+                        "regularPrice": 28.9,
+                        "salePrice": 24.9,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-fnb-1_v1_d6c821ac27.jpg"
+                    },
+                    {
+                        "label": "Strawberry (600ml Tub)",
+                        "regularPrice": 28.9,
+                        "salePrice": 24.9,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-fnb-1_v2_0364755559.jpg"
+                    },
+                    {
+                        "label": "3-Flavour Tasting Bundle (1.8L Total)",
+                        "regularPrice": 86.7,
+                        "salePrice": 75,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-fnb-1_v3_565e8271be.jpg"
+                    }
+                ],
+                "highlights": [
+                    "Infused with Langkawi Gamat: Enriched with purified sea cucumber extract, traditionally valued in Malaysia for skin elasticity, recovery, and everyday wellness.",
+                    "Zero Fishy Taste: Carefully formulated so all you taste is smooth vanilla, sweet strawberry, or indulgent dark chocolate.",
+                    "Certified Quality: Halal certified and recognized under Malaysia's Pilihan Lebih Sihat (Healthier Choice) initiative."
+                ],
+                "ingredients": "Fresh Milk, Cream, Sugar, Purified Gamat (Sea Cucumber) Extract, Natural Flavourings (Vanilla Bean / Strawberry Puree / Cocoa Powder), Plant-Based Stabilizers.",
+                "usage": "Best Way to Enjoy: Let the tub sit at room temperature for 3–5 minutes before scooping to unlock its signature soft, stretchy gelato texture.",
+                "storage": "Keep frozen at -18°C or below at all times. Do not refreeze once melted. Packed in thermal insulated bags with dry ice / ice packs via cold-chain courier.",
+                "stockQty": 28,
+                "cartKey": "prod-fnb-1__3-Flavour Tasting Bundle (1.8L Total)",
+                "fallbackImage": "assets/images/uploads/prod-fnb-1_image_565e8271be.jpg",
+                "variantLabel": "3-Flavour Tasting Bundle (1.8L Total)",
+                "qty": 1
+            }
+        ],
+        "subtotal": 75,
+        "discount": 0,
+        "shipping": 10,
+        "total": 85,
+        "fullName": "Addarqthniee",
+        "phone": "+60133645525",
+        "email": "addarqthniee@gmail.com",
+        "address": "KAMPUNG HAJI WAHAB\nBATU DUA , JALAN KUALA KETIL, Kedah",
+        "state": "Kedah",
+        "paymentMethod": "Stripe FPX Online Banking",
+        "paymentSummary": "Stripe FPX (Maybank2u)",
+        "fpxBank": "Maybank2u",
+        "stripeSessionId": "cs_test_b0NMTPNUvxK8AdhH8zoZRJFb4JiK7MIa3cfMftMlMkaP4TsPHpXsKmEXYt",
+        "stripeTransactionId": "pi_3UprzLEpSheYPblb0GK5r7qh"
+    }
+]

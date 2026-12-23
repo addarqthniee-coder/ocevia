@@ -642,9 +642,11 @@
 
       const [pendingCheckout, setPendingCheckout] = useState(false);
 
-      // User / Admin Account Session (persisted in localStorage)
+      // Per-Tab User / Admin Session (sessionStorage isolates Tab 1 Admin vs Tab 2 Customer on same URL!)
       const [user, setUser] = useState(() => {
         try {
+          const tabSaved = sessionStorage.getItem("ocevia_tab_user_v1");
+          if (tabSaved) return JSON.parse(tabSaved);
           const saved = localStorage.getItem(STORAGE_KEYS.USER);
           return saved ? JSON.parse(saved) : null;
         } catch (e) {
@@ -1028,8 +1030,13 @@
 
       useEffect(() => {
         try {
-          if (user) localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
-          else localStorage.removeItem(STORAGE_KEYS.USER);
+          if (user) {
+            sessionStorage.setItem("ocevia_tab_user_v1", JSON.stringify(user));
+            localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
+          } else {
+            sessionStorage.removeItem("ocevia_tab_user_v1");
+            localStorage.removeItem(STORAGE_KEYS.USER);
+          }
         } catch (e) { }
       }, [user]);
       useEffect(() => {
@@ -1061,6 +1068,36 @@
       useEffect(() => {
         try { localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications)); } catch (e) { }
       }, [notifications]);
+
+      // Real-Time Cross-Tab Sync Listener (Admin Tab <-> Customer Tab live updates for Chat, Orders, Notifications & Stock!)
+      useEffect(() => {
+        const onStorageSync = (e) => {
+          if (!e || !e.key || e.newValue === null) return;
+          try {
+            if (e.key === "ocevia_live_chat_v1") {
+              const parsed = JSON.parse(e.newValue);
+              if (Array.isArray(parsed)) setLiveChatMessages(parsed);
+            } else if (e.key === STORAGE_KEYS.ORDERS) {
+              const parsed = JSON.parse(e.newValue);
+              if (Array.isArray(parsed)) setOrders(parsed);
+            } else if (e.key === STORAGE_KEYS.NOTIFICATIONS) {
+              const parsed = JSON.parse(e.newValue);
+              if (Array.isArray(parsed)) setNotifications(parsed);
+            } else if (e.key === "ocevia_inquiries_v1") {
+              const parsed = JSON.parse(e.newValue);
+              if (Array.isArray(parsed)) setInquiries(parsed);
+            } else if (e.key === STORAGE_KEYS.PRODUCTS) {
+              const parsed = JSON.parse(e.newValue);
+              if (Array.isArray(parsed)) setProducts(withDefaultStock(parsed));
+            } else if (e.key === STORAGE_KEYS.ACCOUNTS) {
+              const parsed = JSON.parse(e.newValue);
+              if (Array.isArray(parsed)) setAccounts(parsed);
+            }
+          } catch (err) {}
+        };
+        window.addEventListener("storage", onStorageSync);
+        return () => window.removeEventListener("storage", onStorageSync);
+      }, []);
 
       // Hash listener
       useEffect(() => {
@@ -1436,6 +1473,145 @@
           reviewStatus === "approved"
             ? `Order ${orderId} verified & approved for dispatch`
             : `Order ${orderId} placed on Fraud Review Hold — dispatch locked`
+        );
+      };
+
+      // Customer Return / Cancellation & Refund Request (Post-Delivery)
+      const requestOrderRefund = (orderId, reason, notes) => {
+        const nowStr = formatNowTimestamp();
+        const target = orders.find((o) => o.id === orderId);
+        if (!target) return;
+        const custEmail = (target.ownerEmail || target.customerEmail || target.email || "").trim().toLowerCase();
+        const cleanReason = (reason || "Item Damaged / Leaking").trim();
+        const cleanNotes = (notes || "").trim();
+
+        setOrders((prev) => {
+          const next = prev.map((ord) => {
+            if (ord.id !== orderId) return ord;
+            const prevHistory = Array.isArray(ord.trackingHistory) ? ord.trackingHistory : [];
+            return {
+              ...ord,
+              status: "Refund Requested",
+              updatedAt: nowStr,
+              refundRequest: {
+                status: "pending",
+                reason: cleanReason,
+                notes: cleanNotes,
+                requestedAt: nowStr,
+                amount: Number(ord.total) || 0,
+              },
+              trackingHistory: [
+                {
+                  status: "Refund Requested",
+                  note: `Customer requested cancellation & refund (${cleanReason}). Awaiting Admin approval.`,
+                  timestamp: nowStr,
+                },
+                ...prevHistory,
+              ],
+            };
+          });
+          try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(next)); } catch (e) {}
+          fetch("api/admin_sync.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "save_orders", orders: next }),
+          }).catch(() => {});
+          return next;
+        });
+
+        pushOrderNotification(
+          orderId,
+          "Refund Requested",
+          `Cancellation & refund requested for #${orderId} (${cleanReason}) — ${formatRM(target.total)}. Admin review required.`,
+          "admin",
+          "admin@ocevia.com"
+        );
+        pushOrderNotification(
+          orderId,
+          "Refund Requested",
+          `Your cancellation & refund request for Order #${orderId} (${cleanReason}) has been submitted for Admin approval.`,
+          "customer",
+          custEmail
+        );
+        showToast(`Cancellation & refund request submitted for ${orderId}`);
+      };
+
+      // Admin Approve & Refund Money OR Reject Cancellation Request
+      const resolveOrderRefund = (orderId, decision) => {
+        const nowStr = formatNowTimestamp();
+        const target = orders.find((o) => o.id === orderId);
+        if (!target) return;
+        const custEmail = (target.ownerEmail || target.customerEmail || target.email || "").trim().toLowerCase();
+        const isApproved = decision === "approved";
+
+        // Restore product stock when refund is approved
+        if (isApproved && Array.isArray(target.items) && target.items.length > 0) {
+          const qtyByProdId = {};
+          target.items.forEach((it) => {
+            qtyByProdId[it.id] = (qtyByProdId[it.id] || 0) + (Number(it.qty) || 1);
+          });
+          setProducts((prev) => {
+            const nextList = prev.map((p) => {
+              const restore = qtyByProdId[p.id];
+              if (!restore) return p;
+              const nextQty = (typeof p.stockQty === "number" ? p.stockQty : 0) + restore;
+              return { ...p, stockQty: nextQty, inStock: nextQty > 0 };
+            });
+            syncCatalogToFolder(nextList);
+            return nextList;
+          });
+        }
+
+        setOrders((prev) => {
+          const next = prev.map((ord) => {
+            if (ord.id !== orderId) return ord;
+            const prevHistory = Array.isArray(ord.trackingHistory) ? ord.trackingHistory : [];
+            const prevReq = ord.refundRequest || {};
+            return {
+              ...ord,
+              status: isApproved ? "Cancelled & Refunded" : "Delivered",
+              paymentStatus: isApproved ? "Refunded" : (ord.paymentStatus || "Paid"),
+              updatedAt: nowStr,
+              refundRequest: {
+                ...prevReq,
+                status: isApproved ? "approved" : "rejected",
+                resolvedAt: nowStr,
+                refundedAmount: isApproved ? Number(ord.total) || 0 : 0,
+              },
+              trackingHistory: [
+                {
+                  status: isApproved ? "Cancelled & Refunded" : "Refund Declined",
+                  note: isApproved
+                    ? `Admin approved cancellation. ${formatRM(ord.total)} refunded to ${ord.paymentSummary || ord.paymentMethod || "original payment method"}.`
+                    : "Admin reviewed and declined the refund request. Order remains Delivered.",
+                  timestamp: nowStr,
+                },
+                ...prevHistory,
+              ],
+            };
+          });
+          try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(next)); } catch (e) {}
+          fetch("api/admin_sync.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "save_orders", orders: next }),
+          }).catch(() => {});
+          return next;
+        });
+
+        pushOrderNotification(
+          orderId,
+          isApproved ? "Cancelled & Refunded" : "Delivered",
+          isApproved
+            ? `Your refund of ${formatRM(target.total)} for Order #${orderId} has been approved and returned to ${target.paymentSummary || target.paymentMethod || "your payment method"}.`
+            : `Your refund request for Order #${orderId} was reviewed and declined by Admin.`,
+          "customer",
+          custEmail
+        );
+        showToast(
+          isApproved
+            ? `Approved cancellation & refunded ${formatRM(target.total)} for ${orderId}`
+            : `Declined refund request for ${orderId}`
         );
       };
 
@@ -1976,6 +2152,8 @@
         orders,
         updateOrderStatus,
         updateOrderFraudReview,
+        requestOrderRefund,
+        resolveOrderRefund,
         liveChatMessages,
         sendLiveChatMessage,
         markLiveChatReadByAdmin,
@@ -3139,9 +3317,9 @@
           {/* Official Header */}
           <div className="bg-ocean-deep text-white px-6 sm:px-8 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-[11px] font-bold uppercase tracking-wider mb-2.5">
-                <Icon name="CheckCircle2" className="w-3.5 h-3.5" />
-                {cleanPaymentStatus}
+              <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2.5 border ${cleanPaymentStatus.toLowerCase() === "refunded" || order.status === "Cancelled & Refunded" ? "bg-amber-400/25 border-amber-300/60 text-amber-200" : "bg-emerald-500/20 border-emerald-300/40 text-emerald-200"}`}>
+                <Icon name={cleanPaymentStatus.toLowerCase() === "refunded" || order.status === "Cancelled & Refunded" ? "RotateCcw" : "CheckCircle2"} className="w-3.5 h-3.5" />
+                {order.status === "Cancelled & Refunded" ? "Refunded" : cleanPaymentStatus}
               </div>
               <h2 className="font-serif text-3xl font-bold">
                 {receiptTitle}
@@ -3860,7 +4038,23 @@
       // ---- 1. ORDER CONFIRMATION & PRINTABLE RECEIPT SCREEN ----
       if (confirmedOrder) {
         return (
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => openOrderTracking(confirmedOrder.id)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-sand-warm text-xs font-bold text-ocean-deep hover:bg-sand-shell transition shadow-xs"
+              >
+                <Icon name="ArrowLeft" className="w-3.5 h-3.5" /> Back to Order Details
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("home")}
+                className="text-xs font-semibold text-slateink-muted hover:text-ocean-deep transition"
+              >
+                Return to Homepage →
+              </button>
+            </div>
             <OrderReceiptCard
               order={confirmedOrder}
               fallbackName={user && user.name ? user.name : "Customer"}
@@ -3880,7 +4074,7 @@
                     onClick={() => openOrderTracking(confirmedOrder.id)}
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-ocean-deep hover:bg-ocean-lagoon text-white text-sm font-semibold shadow transition"
                   >
-                    <Icon name="PackageCheck" className="w-4 h-4" /> View My Orders
+                    <Icon name="PackageCheck" className="w-4 h-4" /> Back to Order Details
                   </button>
                   <button
                     type="button"
@@ -5671,32 +5865,7 @@
                   >
                     <Icon name="Instagram" className="w-4 h-4" />
                   </a>
-                  {/* Facebook */}
-                  <a
-                    href="https://www.facebook.com/ocevia.my"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-gold-gamat hover:text-ocean-deep flex items-center justify-center transition"
-                    aria-label="Follow OCEVIA on Facebook"
-                    title="Facebook (OCEVIA Malaysia)"
-                  >
-                    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.91 3.78-3.91 1.09 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94z" />
-                    </svg>
-                  </a>
-                  {/* Twitter / X */}
-                  <a
-                    href="https://twitter.com/ocevia_my"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-gold-gamat hover:text-ocean-deep flex items-center justify-center transition"
-                    aria-label="Follow OCEVIA on Twitter / X"
-                    title="Twitter / X (@ocevia_my)"
-                  >
-                    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                    </svg>
-                  </a>
+
                   {/* TikTok */}
                   <a
                     href="https://www.tiktok.com/@ocevia.my"
@@ -11205,7 +11374,7 @@
             showToast(`Signed in with Google! Proceeding to checkout, ${regRes.account.name}.`);
           } else {
             showToast(`Signed in with Google as ${regRes.account.name}`);
-            navigate("profile");
+            navigate("home");
           }
           return;
         }
@@ -11220,7 +11389,7 @@
             showToast(`Welcome back, ${existingLogin.account.name}! Proceeding to checkout.`);
           } else {
             showToast(`Welcome back, ${existingLogin.account.name}`);
-            navigate("profile");
+            navigate("home");
           }
           return;
         }
@@ -11240,7 +11409,7 @@
           showToast(`Signed in with Google (${targetEmail})! Proceeding to checkout.`);
         } else {
           showToast(`Signed in with Google (${targetEmail})`);
-          navigate("profile");
+          navigate("home");
         }
       };
 
@@ -11299,7 +11468,7 @@
             showToast(`Account created! Proceeding to checkout, ${res.account.name}.`);
           } else {
             showToast(`Account created! Welcome, ${res.account.name}`);
-            navigate("profile");
+            navigate("home");
           }
           return;
         }
@@ -11318,7 +11487,7 @@
           showToast(`Welcome back, ${res.account.name}! Proceeding to checkout.`);
         } else {
           showToast(`Welcome back, ${res.account.name}`);
-          navigate("profile");
+          navigate("home");
         }
       };
 
@@ -12427,6 +12596,7 @@
         orders,
         updateOrderStatus,
         updateOrderFraudReview,
+        resolveOrderRefund,
         liveChatMessages,
         sendLiveChatMessage,
         markLiveChatReadByAdmin,
@@ -12871,7 +13041,10 @@
       );
       const lowStockItems = products.filter((p) => p.inStock && (p.stockQty || 0) > 0 && (p.stockQty || 0) <= 10);
       const outOfStockItems = products.filter((p) => !p.inStock || (p.stockQty || 0) === 0);
-      const totalRevenue = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+      const totalRevenue = orders
+        .filter((o) => o.status !== "Cancelled & Refunded")
+        .reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+      const pendingRefundCount = orders.filter((o) => o.refundRequest && o.refundRequest.status === "pending").length;
       const avgOrderValue = orders.length > 0 ? totalRevenue / orders.length : 0;
 
       const categoryStats = DATA.categories.map((cat) => {
@@ -12992,7 +13165,9 @@
               ? true
               : orderStatusFilter === "High Risk / Hold"
                 ? risk.requiresReview || ord.fraudReview === "held"
-                : (ord.status || "Order Placed") === orderStatusFilter;
+                : orderStatusFilter === "Refund Requests"
+                  ? (ord.refundRequest && ord.refundRequest.status === "pending") || ord.status === "Cancelled & Refunded"
+                  : (ord.status || "Order Placed") === orderStatusFilter;
           const q = orderSearch.trim().toLowerCase();
           const matchQuery =
             !q ||
@@ -14022,7 +14197,7 @@
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {["All", ...ORDER_STAGES.map((st) => st.key), "High Risk / Hold"].map((st) => (
+                    {["All", ...ORDER_STAGES.map((st) => st.key), "High Risk / Hold", "Refund Requests"].map((st) => (
                       <button
                         key={st}
                         type="button"
@@ -14030,12 +14205,17 @@
                           setOrderStatusFilter(st);
                           setAdminOrderPage(1);
                         }}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${orderStatusFilter === st
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition inline-flex items-center gap-1.5 ${orderStatusFilter === st
                           ? "bg-ocean-deep text-white shadow-xs"
                           : "bg-white/80 border border-sand-warm/70 text-slateink-muted hover:text-ocean-deep"
                           }`}
                       >
-                        {st}
+                        <span>{st}</span>
+                        {st === "Refund Requests" && pendingRefundCount > 0 && (
+                          <span className="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-bold">
+                            {pendingRefundCount}
+                          </span>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -14148,6 +14328,97 @@
                               </button>
                             </div>
                           </div>
+
+                          {/* Compact Purchased Products Strip: Picture, Name, Price & Quantity */}
+                          {Array.isArray(ord.items) && ord.items.length > 0 && (
+                            <div className="pt-2.5 border-t border-sand-shell/80 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {ord.items.map((it, idx) => {
+                                const unitPrice = Number(it.salePrice != null ? it.salePrice : it.price) || 0;
+                                const qty = Number(it.qty) || 1;
+                                return (
+                                  <div
+                                    key={idx}
+                                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-sand-cream/75 border border-sand-warm/70"
+                                  >
+                                    <div className="w-10 h-10 rounded-lg bg-white border border-sand-warm/80 p-1 flex items-center justify-center shrink-0">
+                                      <img
+                                        src={it.image}
+                                        alt={it.name}
+                                        className="max-w-full max-h-full object-contain"
+                                      />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="font-bold text-ocean-deep text-[11px] truncate">
+                                        {it.name}
+                                      </p>
+                                      <p className="text-[10px] text-slateink-muted">
+                                        {formatRM(unitPrice)} × <strong className="text-ocean-deep">{qty}</strong>
+                                        {it.variantLabel ? ` • ${it.variantLabel}` : ""}
+                                      </p>
+                                    </div>
+                                    <span className="text-[11px] font-bold text-ocean-deep shrink-0">
+                                      {formatRM(unitPrice * qty)}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {ord.refundRequest && ord.refundRequest.status === "pending" && (
+                            <div className="px-3.5 py-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-[11px] flex flex-wrap items-center justify-between gap-3">
+                              <div className="space-y-0.5 min-w-0 flex-1">
+                                <p className="font-bold inline-flex items-center gap-1.5 text-amber-900">
+                                  <Icon name="RotateCcw" className="w-3.5 h-3.5 shrink-0" />
+                                  Cancellation &amp; Refund Requested • {ord.refundRequest.reason}
+                                </p>
+                                {ord.refundRequest.notes && (
+                                  <p className="text-amber-800/90 leading-relaxed">
+                                    "{ord.refundRequest.notes}"
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setConfirmAction({
+                                      title: "Approve Cancellation & Refund",
+                                      message: `Approve cancellation for ${ord.id} and refund ${formatRM(ord.total)} back to the customer's payment method? Stock will be restored automatically.`,
+                                      confirmLabel: `Refund ${formatRM(ord.total)}`,
+                                      tone: "primary",
+                                      onConfirm: () => resolveOrderRefund(ord.id, "approved"),
+                                    })
+                                  }
+                                  className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-xs"
+                                >
+                                  ✓ Approve &amp; Refund {formatRM(ord.total)}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setConfirmAction({
+                                      title: "Decline Refund Request",
+                                      message: `Decline the cancellation/refund request for ${ord.id}? The order will remain marked as Delivered.`,
+                                      confirmLabel: "Decline Request",
+                                      tone: "danger",
+                                      onConfirm: () => resolveOrderRefund(ord.id, "rejected"),
+                                    })
+                                  }
+                                  className="px-3 py-1.5 rounded-full bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 text-[11px] font-bold transition"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {ord.status === "Cancelled & Refunded" && (
+                            <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-semibold flex items-center gap-1.5">
+                              <Icon name="CheckCircle2" className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+                              Cancelled &amp; Refunded ({formatRM(ord.total)} returned{ord.refundRequest && ord.refundRequest.reason ? ` • Reason: ${ord.refundRequest.reason}` : ""})
+                            </div>
+                          )}
 
                           {isHeld && (
                             <div className="px-3 py-2 rounded-xl bg-red-100/80 border border-red-200 text-red-800 text-[11px] font-semibold flex items-center gap-1.5">
@@ -15777,9 +16048,14 @@
         user,
         activeTrackingOrderId,
         setActiveTrackingOrderId,
+        requestOrderRefund,
         navigate,
       } = useStore();
       const [showReceiptModal, setShowReceiptModal] = useState(false);
+      const [showRefundModal, setShowRefundModal] = useState(false);
+      const [refundReason, setRefundReason] = useState("Item Damaged / Leaking");
+      const [refundNotes, setRefundNotes] = useState("");
+      const [refundError, setRefundError] = useState("");
 
       const visibleOrders = useMemo(() => {
         if (user && user.isAdmin) return orders;
@@ -15916,15 +16192,66 @@
                         <p className="text-xl font-bold text-ocean-deep">
                           {formatRM(selectedOrder.total)}
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => setShowReceiptModal(true)}
-                          className="no-print inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-ocean-deep text-ocean-deep hover:bg-ocean-deep hover:text-white text-[11px] font-semibold transition"
-                        >
-                          <Icon name="FileText" className="w-3.5 h-3.5" /> View Receipt
-                        </button>
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowReceiptModal(true)}
+                            className="no-print inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-ocean-deep text-ocean-deep hover:bg-ocean-deep hover:text-white text-[11px] font-semibold transition"
+                          >
+                            <Icon name="FileText" className="w-3.5 h-3.5" /> View Receipt
+                          </button>
+                          {selectedOrder.status === "Delivered" &&
+                            (!selectedOrder.refundRequest || selectedOrder.refundRequest.status === "rejected") && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRefundReason("Item Damaged / Leaking");
+                                setRefundNotes("");
+                                setRefundError("");
+                                setShowRefundModal(true);
+                              }}
+                              className="no-print inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 hover:bg-red-600 hover:text-white text-[11px] font-semibold transition"
+                            >
+                              <Icon name="RotateCcw" className="w-3.5 h-3.5" /> Request Cancellation / Refund
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
+
+                    {/* Customer Refund / Cancellation Live Status Banners */}
+                    {selectedOrder.refundRequest && selectedOrder.refundRequest.status === "pending" && (
+                      <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-950 flex items-start gap-3">
+                        <Icon name="Clock" className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                        <div className="space-y-0.5">
+                          <p className="font-bold text-amber-900">
+                            Cancellation &amp; Refund Request Pending Admin Approval
+                          </p>
+                          <p className="text-amber-800">
+                            Reason: <strong>{selectedOrder.refundRequest.reason}</strong>
+                            {selectedOrder.refundRequest.notes ? ` — "${selectedOrder.refundRequest.notes}"` : ""}
+                          </p>
+                          <p className="text-[11px] text-amber-700">
+                            Once approved by OCEVIA Admin, {formatRM(selectedOrder.total)} will be refunded back to your original payment method.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedOrder.status === "Cancelled & Refunded" && (
+                      <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-950 flex items-start gap-3">
+                        <Icon name="CheckCircle2" className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                        <div className="space-y-0.5">
+                          <p className="font-bold text-emerald-900">
+                            Order Cancelled &amp; Refund Approved ({formatRM(selectedOrder.total)} Returned)
+                          </p>
+                          <p className="text-emerald-800">
+                            Your payment of <strong>{formatRM(selectedOrder.total)}</strong> has been refunded to{" "}
+                            <strong>{selectedOrder.paymentSummary || selectedOrder.paymentMethod || "your original payment method"}</strong>.
+                          </p>
+                        </div>
+                      </div>
+                    )}
 
                     {/* 5-Stage Visual Stepper */}
                     <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
@@ -16037,6 +16364,116 @@
               )}
             </div>
           )}
+
+          {/* Customer Post-Delivery Cancellation & Refund Request Modal */}
+          {showRefundModal && selectedOrder && (() => {
+            const refundModalNode = (
+              <div
+                onClick={() => setShowRefundModal(false)}
+                className="fixed inset-0 z-[140] bg-ocean-deep/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+              >
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!refundNotes.trim() || refundNotes.trim().length < 5) {
+                      setRefundError("Please briefly explain the issue (at least 5 characters) so Admin can verify your refund.");
+                      return;
+                    }
+                    requestOrderRefund(selectedOrder.id, refundReason, refundNotes.trim());
+                    setShowRefundModal(false);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-sand-warm overflow-hidden"
+                >
+                  <div className="px-6 py-4 bg-ocean-deep text-white flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-[0.2em] text-gold-light font-bold">
+                        Post-Delivery Protection
+                      </p>
+                      <h3 className="font-serif text-2xl font-bold">Request Cancellation &amp; Refund</h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowRefundModal(false)}
+                      className="p-1.5 rounded-full hover:bg-white/15 transition"
+                    >
+                      <Icon name="X" className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="p-6 space-y-4 text-xs">
+                    <div className="rounded-2xl bg-sand-cream border border-sand-warm p-3.5 flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-ocean-deep text-sm">{selectedOrder.id}</p>
+                        <p className="text-slateink-muted">
+                          Refund to: <strong className="text-ocean-deep">{selectedOrder.paymentSummary || selectedOrder.paymentMethod || "Original Payment Method"}</strong>
+                        </p>
+                      </div>
+                      <span className="font-bold text-ocean-deep text-base">{formatRM(selectedOrder.total)}</span>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5">
+                        Reason for Cancellation / Return *
+                      </label>
+                      <select
+                        value={refundReason}
+                        onChange={(e) => setRefundReason(e.target.value)}
+                        className="w-full h-10 px-3.5 text-xs rounded-xl border border-sand-warm bg-white text-ocean-deep font-semibold outline-none focus:border-ocean-deep"
+                      >
+                        <option value="Item Damaged / Leaking">Item Damaged / Leaking</option>
+                        <option value="One-Off / Defective Packaging">One-Off / Defective Packaging</option>
+                        <option value="Wrong Item Received">Wrong Item Received</option>
+                        <option value="Missing Item from Parcel">Missing Item from Parcel</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5">
+                        Describe the Issue *
+                      </label>
+                      <textarea
+                        rows={3}
+                        required
+                        value={refundNotes}
+                        onChange={(e) => {
+                          setRefundNotes(e.target.value);
+                          if (refundError) setRefundError("");
+                        }}
+                        placeholder="e.g. The bottle cap cracked during delivery and some product leaked..."
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-sand-warm bg-white text-slateink outline-none focus:border-ocean-deep resize-none"
+                      />
+                      {refundError && <p className="text-red-600 font-semibold mt-1">{refundError}</p>}
+                    </div>
+
+                    <p className="text-[11px] text-slateink-muted leading-relaxed">
+                      Your request will be sent to OCEVIA Admin for verification. Once approved, <strong>{formatRM(selectedOrder.total)}</strong> will be refunded back to your original payment method.
+                    </p>
+                  </div>
+
+                  <div className="px-6 py-4 bg-sand-cream border-t border-sand-warm flex items-center justify-end gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowRefundModal(false)}
+                      className="px-4 py-2 rounded-full border border-sand-warm bg-white text-xs font-bold text-slateink-muted hover:text-ocean-deep transition"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow transition"
+                    >
+                      Submit Refund Request
+                    </button>
+                  </div>
+                </form>
+              </div>
+            );
+            return typeof document !== "undefined" && window.ReactDOM && window.ReactDOM.createPortal
+              ? window.ReactDOM.createPortal(refundModalNode, document.body)
+              : refundModalNode;
+          })()}
 
           {/* Official Printable Order Receipt Modal (100% Synced with Checkout Receipt) */}
           {showReceiptModal && selectedOrder && (
