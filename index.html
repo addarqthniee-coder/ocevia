@@ -14841,10 +14841,11 @@
           )}
 
           {/* ==================== MODAL: CONFIRM ADD / EDIT / DELETE ACTION ==================== */}
-          {confirmAction && (
+          {confirmAction && (() => {
+            const confirmNode = (
             <div
               onClick={() => setConfirmAction(null)}
-              className="fixed inset-0 z-[120] bg-ocean-deep/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+              className="fixed inset-0 z-[160] bg-ocean-deep/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
             >
               <div
                 onClick={(e) => e.stopPropagation()}
@@ -14898,7 +14899,11 @@
                 </div>
               </div>
             </div>
-          )}
+            );
+            return typeof document !== "undefined" && window.ReactDOM && window.ReactDOM.createPortal
+              ? window.ReactDOM.createPortal(confirmNode, document.body)
+              : confirmNode;
+          })()}
 
           {/* ==================== MODAL: ADMIN FULL ORDER PURCHASE DETAILS ==================== */}
           {adminDetailOrder && (() => {

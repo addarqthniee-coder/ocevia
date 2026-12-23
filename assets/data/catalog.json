@@ -617,7 +617,7 @@
             "Soothing Body Care"
         ],
         "regularPrice": 17.9,
-        "salePrice": 12.9,
+        "salePrice": 12.89,
         "featured": false,
         "topSeller": true,
         "inStock": true,
@@ -636,17 +636,23 @@
             {
                 "label": "Single Tube (120g)",
                 "regularPrice": 17.9,
-                "salePrice": 12.9
+                "salePrice": 12.9,
+                "stockQty": 25,
+                "image": "assets/images/PC.Gamattoothpaste.png"
             },
             {
                 "label": "3-Pack Family Bundle",
                 "regularPrice": 44.7,
-                "salePrice": 39
+                "salePrice": 39,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_520a6d2f4ccfe6af_79fb35.jpeg"
             },
             {
                 "label": "5-Pack Value Bundle",
                 "regularPrice": 74.5,
-                "salePrice": 62
+                "salePrice": 62,
+                "stockQty": 25,
+                "image": "assets/images/uploads/prod-per-1_v2_1c656a5b7c.jpg"
             }
         ],
         "highlights": [
@@ -658,7 +664,8 @@
         "ingredients": "Calcium Carbonate, Aqua, Sorbitol, Glycerin, Hydrated Silica, Gamat (Sea Cucumber) Extract, Salvadora persica (Miswak) Extract, Clove Bud Oil, Peppermint Oil, Menthol.",
         "usage": "Squeeze a pea-sized amount onto a soft-bristled toothbrush. Brush teeth and gums gently in circular motions for at least 2 minutes. Rinse thoroughly. Use twice daily, morning and night.",
         "storage": "Store in a cool, dry place below 30°C away from direct sunlight. Keep cap tightly closed. Individually boxed and bubble-wrapped for safe delivery.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-per-2",
@@ -669,7 +676,7 @@
             "Soothing Body Care"
         ],
         "regularPrice": 34.9,
-        "salePrice": 25.9,
+        "salePrice": 25.83,
         "featured": true,
         "topSeller": false,
         "inStock": true,
@@ -690,17 +697,23 @@
             {
                 "label": "Single Bottle (300ml)",
                 "regularPrice": 34.9,
-                "salePrice": 25.9
+                "salePrice": 25.9,
+                "stockQty": 25,
+                "image": "assets/images/PC.GamatShampoo.png"
             },
             {
                 "label": "2-Bottle Twin Bundle",
                 "regularPrice": 57.8,
-                "salePrice": 52
+                "salePrice": 52,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_712d3dbfe190187e_870eee.jpeg"
             },
             {
                 "label": "3-Bottle Family Bundle",
                 "regularPrice": 86.7,
-                "salePrice": 75
+                "salePrice": 75,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_879750e26ae6655d_74c839.jpeg"
             }
         ],
         "highlights": [
@@ -712,7 +725,8 @@
         "ingredients": "Aqua, Cocamidopropyl Betaine, Sodium Cocoyl Isethionate, Gamat (Sea Cucumber) Extract, Aloe Vera Leaf Juice, Panthenol (Pro-Vitamin B5), Tea Tree Leaf Oil, Menthol, Glycerin, Citric Acid.",
         "usage": "Wet hair and scalp thoroughly. Pump 1–2 doses and massage gently into the scalp for 1–2 minutes to lather. Rinse thoroughly. Follow with Ocevia Gamat Smooth Hair Conditioner.",
         "storage": "Keep upright in a cool, dry place away from direct sunlight. Shipped with a leak-lock pump clip and protective bubble wrap.",
-        "stockQty": 4
+        "stockQty": 4,
+        "hasOptions": true
     },
     {
         "id": "prod-per-3",
@@ -724,7 +738,7 @@
             "Gift & Recovery Sets"
         ],
         "regularPrice": 21.9,
-        "salePrice": 14.9,
+        "salePrice": 14.89,
         "featured": false,
         "topSeller": false,
         "inStock": true,
@@ -743,17 +757,23 @@
             {
                 "label": "Single Bar (100g)",
                 "regularPrice": 21.9,
-                "salePrice": 14.9
+                "salePrice": 14.9,
+                "stockQty": 25,
+                "image": "assets/images/PC.Soap.jpeg"
             },
             {
                 "label": "3-Bar Value Bundle",
                 "regularPrice": 50.7,
-                "salePrice": 45
+                "salePrice": 45,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_0d15232b291bdcf2_ed641c.jpeg"
             },
             {
-                "label": "5-Bar Gift & Family Bundle",
+                "label": "5-Bar  Family Bundle",
                 "regularPrice": 84.5,
-                "salePrice": 72
+                "salePrice": 72,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_56966d35e986553b_602730.jpeg"
             }
         ],
         "highlights": [
@@ -765,7 +785,8 @@
         "ingredients": "Saponified Virgin Coconut Oil, Olive Oil, Shea Butter, Aqua, Natural Glycerin, Gamat (Sea Cucumber) Extract, Chamomile Extract, Vitamin E (Tocopherol).",
         "usage": "Wet the soap bar and work into a creamy lather between palms or a soft washcloth. Gently massage onto damp face or body, avoiding eyes. Rinse clean and pat dry.",
         "storage": "Place on a well-draining soap dish after every use so the bar dries completely and lasts longer. Store unused bars in a cool, dry place.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-per-4",
@@ -776,7 +797,7 @@
             "Soothing Body Care"
         ],
         "regularPrice": 32.9,
-        "salePrice": 23.9,
+        "salePrice": 24.02,
         "featured": false,
         "topSeller": false,
         "inStock": true,
@@ -795,17 +816,23 @@
             {
                 "label": "Single Pump Bottle (500ml)",
                 "regularPrice": 32.9,
-                "salePrice": 23.9
+                "salePrice": 23.9,
+                "stockQty": 25,
+                "image": "assets/images/PC.GamatShowerGel900ml.png"
             },
             {
                 "label": "2-Bottle Twin Bundle",
                 "regularPrice": 53.8,
-                "salePrice": 49
+                "salePrice": 49,
+                "stockQty": 25,
+                "image": "assets/images/uploads/prod-per-4_v1_bcba8febac.png"
             },
             {
                 "label": "3-Bottle Family Bundle",
                 "regularPrice": 80.7,
-                "salePrice": 70
+                "salePrice": 70,
+                "stockQty": 25,
+                "image": "assets/images/uploads/prod-per-4_v2_3479b9073b.png"
             }
         ],
         "highlights": [
@@ -817,7 +844,8 @@
         "ingredients": "Aqua, Coco-Glucoside, Cocamidopropyl Betaine, Glycerin, Gamat (Sea Cucumber) Extract, Aloe Vera Leaf Juice, Tocopheryl Acetate (Vitamin E), Sea Salt Minerals, Natural Botanical Fragrance.",
         "usage": "Dispense 1–2 pumps onto wet hands, a bath sponge, or loofah. Lather gently across damp body skin using circular strokes and rinse thoroughly.",
         "storage": "Keep at room temperature away from direct heat or sunlight. Keep pump locked when traveling. Sealed with a tamper-evident neck band.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-per-5",
@@ -828,7 +856,7 @@
             "Soothing Body Care"
         ],
         "regularPrice": 34.9,
-        "salePrice": 25.9,
+        "salePrice": 25.83,
         "featured": false,
         "topSeller": false,
         "inStock": true,
@@ -847,17 +875,23 @@
             {
                 "label": "Single Bottle (300ml)",
                 "regularPrice": 34.9,
-                "salePrice": 25.9
+                "salePrice": 25.9,
+                "stockQty": 25,
+                "image": "assets/images/PC.GHC.jpg"
             },
             {
                 "label": "2-Bottle Twin Bundle",
                 "regularPrice": 57.8,
-                "salePrice": 52
+                "salePrice": 52,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_712e01f6fd7444a7_8ff0a3.jpeg"
             },
             {
                 "label": "3-Bottle Family Bundle",
                 "regularPrice": 86.7,
-                "salePrice": 75
+                "salePrice": 75,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_c015be643cd40b74_0b91e9.jpeg"
             }
         ],
         "highlights": [
@@ -869,7 +903,8 @@
         "ingredients": "Aqua, Cetearyl Alcohol, Behentrimonium Methosulfate, Gamat (Sea Cucumber) Extract, Argania Spinosa (Argan) Kernel Oil, Virgin Coconut Oil, Shea Butter, Hydrolyzed Wheat Protein, Panthenol (Pro-Vitamin B5), Natural Fragrance.",
         "usage": "After shampooing, gently squeeze excess water from hair. Apply evenly from mid-lengths to ends (avoiding scalp). Leave on for 2–3 minutes, then rinse thoroughly.",
         "storage": "Store in a cool, dry place away from direct sunlight. Shipped with a leak-lock seal and protective cushioning.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-hlt-1",
@@ -881,7 +916,7 @@
             "Gift & Recovery Sets"
         ],
         "regularPrice": 99,
-        "salePrice": 79,
+        "salePrice": 79.2,
         "featured": true,
         "topSeller": false,
         "inStock": true,
@@ -900,17 +935,23 @@
             {
                 "label": "Single Box (10 × 50ml Bottles)",
                 "regularPrice": 99,
-                "salePrice": 79
+                "salePrice": 79,
+                "stockQty": 25,
+                "image": "assets/images/HS.GamatCollagenDrink.png"
             },
             {
                 "label": "2-Box Monthly Supply Bundle (20 Bottles)",
                 "regularPrice": 178,
-                "salePrice": 158
+                "salePrice": 158,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_d3ea14cb141297b7_04a62d.jpeg"
             },
             {
                 "label": "3-Box Value Glow Bundle (30 Bottles)",
                 "regularPrice": 267,
-                "salePrice": 225
+                "salePrice": 225,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_ce4d19437a58afd8_d3eabc.jpeg"
             }
         ],
         "highlights": [
@@ -922,7 +963,8 @@
         "ingredients": "Filtered Water, Hydrolyzed Marine Collagen Peptides (5,000mg per bottle), Peach & Lychee Juice Concentrate, Gamat (Sea Cucumber) Extract, Vitamin C (Ascorbic Acid), Coenzyme Q10, Citric Acid, Stevia Leaf Extract.",
         "usage": "Shake bottle gently before opening. Drink 1 bottle daily, ideally chilled, either first thing in the morning or before bedtime for best absorption. Consume immediately once opened.",
         "storage": "Store in a cool, dry place away from direct sunlight. Refrigerate before drinking. Packed in custom-molded shock-absorbent dividers and double-layered bubble wrap.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-hlt-2",
@@ -933,7 +975,7 @@
             "Gamat Extracts & Tonics"
         ],
         "regularPrice": 89,
-        "salePrice": 69,
+        "salePrice": 69.42,
         "featured": false,
         "topSeller": true,
         "inStock": true,
@@ -954,17 +996,23 @@
             {
                 "label": "Single Bottle (60 Vegicaps)",
                 "regularPrice": 89,
-                "salePrice": 69
+                "salePrice": 69,
+                "stockQty": 25,
+                "image": "assets/images/HS.GamatCapsules.png"
             },
             {
                 "label": "2-Bottle Wellness Bundle (120 Vegicaps)",
                 "regularPrice": 158,
-                "salePrice": 138
+                "salePrice": 138,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_289cc906cd5a2c3a_2c5e88.jpeg"
             },
             {
                 "label": "3-Bottle Family Supply Bundle (180 Vegicaps)",
                 "regularPrice": 237,
-                "salePrice": 195
+                "salePrice": 195,
+                "stockQty": 25,
+                "image": "assets/images/uploads/prod-hlt-2_v2_574e9bb0a8.jpg"
             }
         ],
         "highlights": [
@@ -976,7 +1024,8 @@
         "ingredients": "Standardized Stichopus horrens (Gamat Emas / Sea Cucumber) Extract (100mg per capsule), Plant-Based Vegetable Capsule Shell (Hypromellose), Microcrystalline Cellulose.",
         "usage": "Take 2 capsules once daily, preferably after a meal, with a full glass of plain water. Maintain consistent daily intake for at least 4–6 weeks.",
         "storage": "Keep tightly sealed in a cool, dry place below 30°C away from direct light and moisture. Tamper-evident inner seal on every bottle.",
-        "stockQty": 6
+        "stockQty": 6,
+        "hasOptions": true
     },
     {
         "id": "prod-hlt-3",
@@ -987,7 +1036,7 @@
             "Gamat Extracts & Tonics"
         ],
         "regularPrice": 34.9,
-        "salePrice": 26.9,
+        "salePrice": 26.87,
         "featured": false,
         "topSeller": true,
         "inStock": true,
@@ -1006,17 +1055,23 @@
             {
                 "label": "Single Pouch (15 Sachets)",
                 "regularPrice": 34.9,
-                "salePrice": 26.9
+                "salePrice": 26.9,
+                "stockQty": 25,
+                "image": "assets/images/HS.GamatHerbalCoffee.png"
             },
             {
                 "label": "3-Pack Pantry Bundle (45 Sachets)",
                 "regularPrice": 89.7,
-                "salePrice": 79
+                "salePrice": 79,
+                "stockQty": 25,
+                "image": "assets/images/uploads/prod-hlt-3_v1_61972000be.jpg"
             },
             {
                 "label": "5-Pack Value Bundle (75 Sachets)",
                 "regularPrice": 149.5,
-                "salePrice": 125
+                "salePrice": 125,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_894555a2106b477f_d2017e.jpeg"
             }
         ],
         "highlights": [
@@ -1028,7 +1083,8 @@
         "ingredients": "Non-Dairy Creamer, Fine Brown Sugar, Instant Arabica & Robusta Coffee Powder, Gamat (Sea Cucumber) Extract Powder, Tongkat Ali Extract, Misai Kucing Extract, Natural Coffee Flavouring.",
         "usage": "Hot Brew: Empty 1 sachet into a mug, add 150ml hot water (85°C–90°C), stir well. Iced Coffee: Dissolve in 80ml hot water, then add ice and cold water. Recommended: 1–2 sachets daily.",
         "storage": "Keep in a cool, dry place away from heat and moisture. Reseal pouch or store in an airtight container after opening.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-hlt-4",
@@ -1040,7 +1096,7 @@
             "Bio-Collagen Skincare"
         ],
         "regularPrice": 59.9,
-        "salePrice": 44.9,
+        "salePrice": 44.92,
         "featured": false,
         "topSeller": false,
         "inStock": true,
@@ -1051,25 +1107,31 @@
         "certifications": "Halal Certified (JAKIM) & MeSTI Certified",
         "allergens": "Contains Sea Cucumber (Gamat) and Fish-derived Marine Collagen.",
         "batchId": "OCV-2026-B041",
-        "image": "assets/images/HS.Gamatbeautyjellyberries.png",
+        "image": "assets/images/uploads/prod-hlt-4_image_c0351ea788.png",
         "hoverImage": "assets/images/HS.AGamatbeautyjellyberries.jpg",
         "shortDesc": "Ready-to-eat mixed berry (pomegranate, blueberry & acai) collagen jelly sticks with Langkawi Gamat, Vitamin C & hyaluronic acid.",
         "fullDesc": "Glow from within with a delicious daily beauty treat inspired by the ocean. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Beauty Jelly blends pure Sea Cucumber (Gamat) extract with hydrolyzed marine collagen, Vitamin C, and sweet-tangy mixed berry juice—delivering a bouncy, refreshing jelly stick with zero fishy aftertaste.",
         "variants": [
             {
-                "label": "Single Box (15 Jelly Sticks)",
+                "label": "berry",
                 "regularPrice": 59.9,
-                "salePrice": 44.9
+                "salePrice": 44.9,
+                "stockQty": 25,
+                "image": "assets/images/HS.Gamatbeautyjellyberries.png"
             },
             {
-                "label": "2-Box Glow Bundle (30 Sticks)",
+                "label": "mango",
                 "regularPrice": 99.8,
-                "salePrice": 88
+                "salePrice": 44.9,
+                "stockQty": 25,
+                "image": "assets/images/uploads/jellymango_75cf91.jpeg"
             },
             {
-                "label": "3-Box Radiance Bundle (45 Sticks)",
+                "label": "lychee",
                 "regularPrice": 149.7,
-                "salePrice": 125
+                "salePrice": 44.9,
+                "stockQty": 25,
+                "image": "assets/images/uploads/jellylychee_7ea8cc.jpeg"
             }
         ],
         "highlights": [
@@ -1081,7 +1143,8 @@
         "ingredients": "Water, Mixed Berry Juice Concentrate (Pomegranate, Blueberry, Acai), Gamat (Sea Cucumber) Extract, Marine Collagen Peptides, Vitamin C (Ascorbic Acid), Konjac Powder, Locust Bean Gum, Hyaluronic Acid, Citric Acid, Stevia Extract.",
         "usage": "Tear along top notch and squeeze jelly upward. Chew thoroughly before swallowing. Take 1–2 sachets daily, morning or bedtime. Chill 30 minutes for extra refreshment.",
         "storage": "Store in a cool, dry place below 30°C away from direct sunlight. Best enjoyed chilled.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-hlt-5",
@@ -1092,7 +1155,7 @@
             "Gamat Extracts & Tonics"
         ],
         "regularPrice": 24.9,
-        "salePrice": 16.9,
+        "salePrice": 16.93,
         "featured": false,
         "topSeller": false,
         "inStock": true,
@@ -1111,17 +1174,23 @@
             {
                 "label": "Single Tube (15g)",
                 "regularPrice": 24.9,
-                "salePrice": 16.9
+                "salePrice": 16.9,
+                "stockQty": 25,
+                "image": "assets/images/HS.Gamatoralgel.png"
             },
             {
                 "label": "2-Tube Care Bundle",
                 "regularPrice": 39.8,
-                "salePrice": 35
+                "salePrice": 35,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_804cd49ccf68ac4b_3a8a69.jpeg"
             },
             {
                 "label": "4-Tube Family First-Aid Bundle",
                 "regularPrice": 79.6,
-                "salePrice": 66
+                "salePrice": 66,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_d8c87f02a02b35c3_cb3796.jpeg"
             }
         ],
         "highlights": [
@@ -1133,7 +1202,8 @@
         "ingredients": "Aqua, Glycerin, Gamat (Sea Cucumber) Extract, Aloe Vera Leaf Juice, Chamomile Flower Extract, Carbomer, Xylitol, Clove Bud Oil, Peppermint Oil, Potassium Sorbate.",
         "usage": "Wash hands thoroughly. Squeeze a pea-sized drop onto a clean fingertip or cotton swab and dab gently onto the affected gum or mouth ulcer. Avoid eating/drinking for 15–20 minutes. Apply 2–3 times daily.",
         "storage": "Store below 30°C in a cool, dry place away from direct sunlight. Replace cap tightly after every use.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-top-1",
@@ -1199,7 +1269,7 @@
             "Wellness & Joint Gels"
         ],
         "regularPrice": 44.9,
-        "salePrice": 34.9,
+        "salePrice": 35.02,
         "featured": true,
         "topSeller": false,
         "inStock": true,
@@ -1218,17 +1288,23 @@
             {
                 "label": "Single Tube (50g)",
                 "regularPrice": 44.9,
-                "salePrice": 34.9
+                "salePrice": 34.9,
+                "stockQty": 25,
+                "image": "assets/images/TF.GamatEnzymeCream.png"
             },
             {
                 "label": "2-Tube Care Bundle",
                 "regularPrice": 77.8,
-                "salePrice": 68
+                "salePrice": 68,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_3fe2953a2191c445_ffa1e6.jpeg"
             },
             {
                 "label": "3-Tube Family Relief Bundle",
                 "regularPrice": 116.7,
-                "salePrice": 98
+                "salePrice": 98,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_9629828130ee76ae_764a8a.jpeg"
             }
         ],
         "highlights": [
@@ -1240,7 +1316,8 @@
         "ingredients": "Aqua, Glycerin, Caprylic/Capric Triglyceride, Colloidal Oatmeal, Shea Butter, Gamat (Sea Cucumber) Extract, Ceramide NP, Calendula Flower Extract, Panthenol (Pro-Vitamin B5), Vitamin E (Tocopherol).",
         "usage": "Cleanse affected skin gently with lukewarm water and pat dry. Apply a thin, even layer to dry, itchy, or irritated areas and massage until absorbed. Use 2–3 times daily, especially after showering.",
         "storage": "Store in a cool, dry place below 30°C away from direct sunlight. Hygienically sealed nozzle.",
-        "stockQty": 6
+        "stockQty": 6,
+        "hasOptions": true
     },
     {
         "id": "prod-top-3",
