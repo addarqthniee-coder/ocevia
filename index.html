@@ -12723,7 +12723,7 @@
           }));
         setConfirmAction({
           title: "Confirm Save Changes",
-          message: `Save updates for "${editDraft.name.trim() || editingProduct.name}" (Regular ${formatRM(finalReg)}, ${editDraft.discountPct || 0}% off → Sale ${formatRM(finalSale)})?`,
+          message: "",
           confirmLabel: "Save Changes",
           tone: "primary",
           onConfirm: () => {
@@ -14870,9 +14870,11 @@
                       </p>
                     </div>
                   </div>
-                  <p className="text-sm text-slateink leading-relaxed pt-1">
-                    {confirmAction.message}
-                  </p>
+                  {confirmAction.message && (
+                    <p className="text-sm text-slateink leading-relaxed pt-1">
+                      {confirmAction.message}
+                    </p>
+                  )}
                 </div>
                 <div className="px-6 py-4 bg-sand-cream border-t border-sand-warm flex items-center justify-end gap-2.5">
                   <button

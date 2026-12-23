@@ -516,25 +516,22 @@
                 "label": "Standard Pack (3 Pieces) — Radiance",
                 "regularPrice": 25,
                 "salePrice": 21,
+                "stockQty": 25,
                 "image": "assets/images/BS.Gamatsheetmask.png"
             },
             {
                 "label": "Standard Pack (3 Pieces) — Soothing",
                 "regularPrice": 25,
                 "salePrice": 21,
-                "image": "assets/images/variants/BS.SheetMaskSoothing.svg"
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gamat_Sheet_Mask_Soothing_0f4fab.jpeg"
             },
             {
                 "label": "Standard Pack (3 Pieces) — Firming",
                 "regularPrice": 25,
                 "salePrice": 21,
-                "image": "assets/images/variants/BS.SheetMaskFirming.svg"
-            },
-            {
-                "label": "Value Box (5 Packets)",
-                "regularPrice": 40,
-                "salePrice": 32,
-                "image": "assets/images/BS.Gamatsheetmask.png"
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gamat_Sheet_Mask_Anti-Aging_8c7f0a.jpeg"
             }
         ],
         "highlights": [
@@ -1215,7 +1212,7 @@
             "Gift & Recovery Sets"
         ],
         "regularPrice": 22.9,
-        "salePrice": 15.9,
+        "salePrice": 15.8,
         "featured": false,
         "topSeller": true,
         "inStock": true,
@@ -1234,17 +1231,23 @@
             {
                 "label": "Single Bottle (60ml)",
                 "regularPrice": 22.9,
-                "salePrice": 15.9
+                "salePrice": 15.9,
+                "stockQty": 25,
+                "image": "assets/images/TF.SeaCucumberOil.jpeg"
             },
             {
                 "label": "3-Bottle Household Bundle",
                 "regularPrice": 56.7,
-                "salePrice": 48
+                "salePrice": 48,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_7df06351f9287bd3_98c90e.jpeg"
             },
             {
                 "label": "5-Bottle Value First-Aid Bundle",
                 "regularPrice": 94.5,
-                "salePrice": 75
+                "salePrice": 75,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_9fffbc7187fc0d2b_18ce8d.jpeg"
             }
         ],
         "highlights": [
@@ -1256,7 +1259,8 @@
         "ingredients": "Virgin Coconut Oil, Pure Stichopus horrens (Gamat / Sea Cucumber) Extract, Pandan Leaf Infusion, Nutmeg Oil, Clove Bud Oil, Lemongrass Oil, Vitamin E.",
         "usage": "Gently clean affected skin with water and pat dry. Apply 2–4 drops directly onto the spot or dab with a clean cotton bud. Reapply 2–3 times daily.",
         "storage": "Store upright at room temperature below 30°C away from direct sunlight. Double-sealed cap and cushioned protective wrap for safe delivery.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-top-2",
@@ -1328,7 +1332,7 @@
             "Wellness & Joint Gels"
         ],
         "regularPrice": 32.9,
-        "salePrice": 23.9,
+        "salePrice": 24.02,
         "featured": false,
         "topSeller": false,
         "inStock": true,
@@ -1347,17 +1351,23 @@
             {
                 "label": "Single Bottle (100ml)",
                 "regularPrice": 32.9,
-                "salePrice": 23.9
+                "salePrice": 23.9,
+                "stockQty": 25,
+                "image": "assets/images/TF.GWM.jpg"
             },
             {
                 "label": "2-Bottle Relief Bundle",
                 "regularPrice": 53.8,
-                "salePrice": 48
+                "salePrice": 48,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_800c551e3e2f697c_fde075.jpeg"
             },
             {
                 "label": "3-Bottle Family Massage Bundle",
                 "regularPrice": 80.7,
-                "salePrice": 69
+                "salePrice": 69,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_5bc12e2295b6564d_13d03c.jpeg"
             }
         ],
         "highlights": [
@@ -1369,7 +1379,8 @@
         "ingredients": "Virgin Coconut Oil, Sweet Almond Oil, Gamat (Sea Cucumber) Extract, Ginger Root Oil, Lemongrass (Serai Wangi) Oil, Eucalyptus Leaf Oil, Wintergreen Oil, Vitamin E.",
         "usage": "Pour a small amount into palms and rub to warm. Massage onto neck, shoulders, lower back, calves, or joints using firm circular strokes. Wash hands after use.",
         "storage": "Keep tightly capped in a cool, dry place away from heat and sunlight. Fitted with inner leak-stop plug.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-top-4",
@@ -1380,7 +1391,7 @@
             "Gamat Extracts & Tonics"
         ],
         "regularPrice": 29.9,
-        "salePrice": 21.9,
+        "salePrice": 21.83,
         "featured": false,
         "topSeller": false,
         "inStock": true,
@@ -1401,17 +1412,23 @@
             {
                 "label": "Single Bottle (120ml)",
                 "regularPrice": 29.9,
-                "salePrice": 21.9
+                "salePrice": 21.9,
+                "stockQty": 25,
+                "image": "assets/images/TF.GHC.jpg"
             },
             {
                 "label": "2-Bottle Wellness Bundle",
                 "regularPrice": 49.8,
-                "salePrice": 44
+                "salePrice": 44,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_a640a9bbb7fe85ee_db50a6.jpeg"
             },
             {
                 "label": "3-Bottle Family Pantry Bundle",
                 "regularPrice": 74.7,
-                "salePrice": 63
+                "salePrice": 63,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_6745ae68bb211098_6f3ba8.jpeg"
             }
         ],
         "highlights": [
@@ -1423,7 +1440,8 @@
         "ingredients": "Purified Water, Pure Natural Honey, Gamat (Sea Cucumber) Extract, Ginger Root Extract, Licorice Root (Glycyrrhiza glabra) Extract, Thyme Leaf Extract, Peppermint Oil, Vitamin C, Potassium Sorbate.",
         "usage": "Shake well before every use. Adults & Children (12+ yrs): 10ml (2 teaspoons), 3 times daily after meals. Children (4–11 yrs): 5ml (1 teaspoon), 2–3 times daily after meals.",
         "storage": "Store below 30°C in a cool, dry place away from direct sunlight. Use within 60 days after opening. Tamper-evident safety ring seal.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     },
     {
         "id": "prod-top-5",
@@ -1435,7 +1453,7 @@
             "Soothing Body Care"
         ],
         "regularPrice": 29.9,
-        "salePrice": 21.9,
+        "salePrice": 21.83,
         "featured": false,
         "topSeller": false,
         "inStock": true,
@@ -1454,17 +1472,23 @@
             {
                 "label": "Single Tube (150ml)",
                 "regularPrice": 29.9,
-                "salePrice": 21.9
+                "salePrice": 21.9,
+                "stockQty": 25,
+                "image": "assets/images/TF.GCS.jpg"
             },
             {
                 "label": "2-Pack Cooling Bundle",
                 "regularPrice": 49.8,
-                "salePrice": 44
+                "salePrice": 44,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_6ba1a25dd4cda02f_c5b509.jpeg"
             },
             {
                 "label": "3-Pack Family Bundle",
                 "regularPrice": 74.7,
-                "salePrice": 63
+                "salePrice": 63,
+                "stockQty": 25,
+                "image": "assets/images/uploads/Gemini_Generated_Image_df3c78a7ccb832a3_cf7fa4.jpeg"
             }
         ],
         "highlights": [
@@ -1476,6 +1500,7 @@
         "ingredients": "Aqua, Aloe Barbadensis (Aloe Vera) Leaf Juice, Glycerin, Gamat (Sea Cucumber) Extract, Centella Asiatica (Pegaga) Extract, Cucumber Fruit Extract, Panthenol (Pro-Vitamin B5), Carbomer, Menthol, Allantoin.",
         "usage": "Squeeze a generous amount onto clean palms and smooth evenly over face, arms, neck, or sun-exposed areas. Tip: Keep refrigerated for an extra icy cooling sensation.",
         "storage": "Store below 30°C away from direct sunlight, or refrigerate for enhanced cooling comfort.",
-        "stockQty": 28
+        "stockQty": 28,
+        "hasOptions": true
     }
 ]
