@@ -794,3 +794,90 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
 .ocevia-sparkle-dot {
   animation: oceviaSparkleBurst 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* ==================== 2026 NEXT-GEN DYNAMIC HERO STAGE EFFECTS ==================== */
+@keyframes oceviaAuroraFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -16px, 0) scale(1.08);
+  }
+}
+
+.ocevia-aurora-orb {
+  animation: oceviaAuroraFloat 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes oceviaHeroCascade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+}
+
+.ocevia-hero-reveal-1 {
+  animation: oceviaHeroCascade 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.ocevia-hero-reveal-2 {
+  animation: oceviaHeroCascade 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+.ocevia-hero-reveal-3 {
+  animation: oceviaHeroCascade 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+.ocevia-hero-reveal-4 {
+  animation: oceviaHeroCascade 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
+}
+
+@keyframes oceviaWatermarkSlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0) scale(0.98);
+  }
+  100% {
+    opacity: 0.055;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ocevia-hero-watermark {
+  animation: oceviaWatermarkSlide 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ocevia-hero-grid-mesh {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 25%, transparent 80%);
+  mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 25%, transparent 80%);
+}
+
+.ocevia-cta-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.ocevia-cta-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+  transform: skewX(-20deg);
+  transition: left 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ocevia-cta-shimmer:hover::after {
+  left: 145%;
+}

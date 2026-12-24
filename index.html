@@ -8850,105 +8850,329 @@
 
       return (
         <>
-          <section className="relative min-h-[660px] lg:min-h-[86vh] w-full overflow-hidden flex items-center bg-[#062223] text-white select-none">
-            {/* Exact OCEVIA Deep Ocean Teal & Langkawi Wallpaper Background */}
-            <img
-              src="assets/images/wallpaperocevia.jpeg"
-              alt="OCEVIA Langkawi Marine Wellness"
-              className="absolute inset-0 w-full h-full object-cover object-center opacity-25 pointer-events-none"
-            />
+          {(() => {
+            const heroThemes = [
+              {
+                name: "Deep Ocean Teal",
+                tagline: "Reimagined by Science.",
+                base: "linear-gradient(135deg, #03191C 0%, #083439 48%, #041E21 100%)",
+                glow: "radial-gradient(ellipse 56% 60% at 62% 48%, rgba(218,178,86,0.34) 0%, rgba(20,120,125,0.28) 44%, transparent 76%), radial-gradient(circle at 12% 86%, rgba(45,212,191,0.20) 0%, transparent 52%)",
+                orbColor: "rgba(223, 192, 120, 0.24)",
+                spotRgb: "223, 192, 120",
+                accentHex: "#DFC078",
+                btnBg: "linear-gradient(135deg, #C59B43 0%, #F0D99B 100%)",
+                btnText: "#051F22",
+                dotBg: "#DFC078",
+              },
+              {
+                name: "Botanical Sage & Pine",
+                tagline: "Pure Coastal Botanicals.",
+                base: "linear-gradient(135deg, #061C12 0%, #113F2A 48%, #082115 100%)",
+                glow: "radial-gradient(ellipse 56% 60% at 62% 48%, rgba(110,231,183,0.30) 0%, rgba(197,155,67,0.24) 44%, transparent 76%), radial-gradient(circle at 12% 86%, rgba(52,211,153,0.22) 0%, transparent 52%)",
+                orbColor: "rgba(110, 231, 183, 0.24)",
+                spotRgb: "110, 231, 183",
+                accentHex: "#A7F3D0",
+                btnBg: "linear-gradient(135deg, #34D399 0%, #D1FAE5 100%)",
+                btnText: "#052618",
+                dotBg: "#6EE7B7",
+              },
+              {
+                name: "Midnight Marine Sapphire",
+                tagline: "Clinical Marine Care.",
+                base: "linear-gradient(135deg, #061026 0%, #0E2B5E 48%, #071633 100%)",
+                glow: "radial-gradient(ellipse 56% 60% at 62% 48%, rgba(56,189,248,0.34) 0%, rgba(99,102,241,0.26) 45%, transparent 76%), radial-gradient(circle at 12% 86%, rgba(125,211,252,0.22) 0%, transparent 52%)",
+                orbColor: "rgba(56, 189, 248, 0.26)",
+                spotRgb: "56, 189, 248",
+                accentHex: "#7DD3FC",
+                btnBg: "linear-gradient(135deg, #38BDF8 0%, #E0F2FE 100%)",
+                btnText: "#051734",
+                dotBg: "#38BDF8",
+              },
+              {
+                name: "Warm Gamat Amber & Espresso",
+                tagline: "Golden Langkawi Ritual.",
+                base: "linear-gradient(135deg, #1E0F05 0%, #4C270F 48%, #241207 100%)",
+                glow: "radial-gradient(ellipse 56% 60% at 62% 48%, rgba(245,158,11,0.36) 0%, rgba(217,119,6,0.26) 44%, transparent 76%), radial-gradient(circle at 12% 86%, rgba(251,191,36,0.22) 0%, transparent 52%)",
+                orbColor: "rgba(251, 191, 36, 0.26)",
+                spotRgb: "251, 191, 36",
+                accentHex: "#FCD34D",
+                btnBg: "linear-gradient(135deg, #F59E0B 0%, #FEF08A 100%)",
+                btnText: "#231004",
+                dotBg: "#FBBF24",
+              },
+              {
+                name: "Velvet Plum & Rose-Gold",
+                tagline: "Crafted for Modern Glow.",
+                base: "linear-gradient(135deg, #1D0919 0%, #49163C 48%, #220B1D 100%)",
+                glow: "radial-gradient(ellipse 56% 60% at 62% 48%, rgba(244,114,182,0.34) 0%, rgba(223,192,120,0.22) 44%, transparent 76%), radial-gradient(circle at 12% 86%, rgba(232,121,249,0.20) 0%, transparent 52%)",
+                orbColor: "rgba(244, 114, 182, 0.24)",
+                spotRgb: "244, 114, 182",
+                accentHex: "#F9A8D4",
+                btnBg: "linear-gradient(135deg, #F472B6 0%, #FCE7F3 100%)",
+                btnText: "#26081E",
+                dotBg: "#F472B6",
+              },
+            ];
+            const activeTheme = heroThemes[activeIndex % 5] || heroThemes[0];
+            const shortCopy =
+              activeProd.shortDescription ||
+              activeProd.tagline ||
+              activeProd.description ||
+              "Clinically verified Malaysian Gamat Emas (Stichopus hermanni) crafted in Langkawi for daily wellness and restoration.";
+            const savingsPct =
+              activeProd.originalPrice && activeProd.originalPrice > activeProd.salePrice
+                ? Math.round(((activeProd.originalPrice - activeProd.salePrice) / activeProd.originalPrice) * 100)
+                : 0;
+
+            return (
+          <section
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              e.currentTarget.style.setProperty("--mx", `${((e.clientX - rect.left) / rect.width) * 100}%`);
+              e.currentTarget.style.setProperty("--my", `${((e.clientY - rect.top) / rect.height) * 100}%`);
+            }}
+            className="relative min-h-[680px] lg:min-h-[88vh] w-full overflow-hidden flex items-center bg-[#062223] text-white select-none"
+            style={{ "--mx": "58%", "--my": "46%" }}
+          >
+            {/* 5-Theme Smooth GPU Crossfade Backgrounds (1 Distinct Luxury Backdrop Per Table Product) */}
+            {heroThemes.map((theme, idx) => {
+              const isActiveBg = (activeIndex % 5) === idx;
+              return (
+                <div
+                  key={theme.name}
+                  aria-hidden="true"
+                  className={`absolute inset-0 pointer-events-none transition-all duration-1000 ease-in-out ${
+                    isActiveBg ? "opacity-100 scale-100" : "opacity-0 scale-105"
+                  }`}
+                  style={{ background: theme.base }}
+                >
+                  <div
+                    className="absolute inset-0"
+                    style={{ background: theme.glow }}
+                  />
+                </div>
+              );
+            })}
+
+            {/* Architectural Studio Grid Mesh (Subtle Depth) */}
+            <div aria-hidden="true" className="ocevia-hero-grid-mesh absolute inset-0 pointer-events-none opacity-65" />
+
+            {/* Living Floating Aurora Orb Behind 3D Stage */}
             <div
-              className="absolute inset-0 pointer-events-none"
+              aria-hidden="true"
+              className="ocevia-aurora-orb absolute top-[14%] left-[44%] w-[460px] h-[460px] rounded-full blur-[95px] pointer-events-none transition-colors duration-1000"
+              style={{ backgroundColor: activeTheme.orbColor }}
+            />
+
+            {/* Interactive Cursor-Reactive Luxury Studio Spotlight (Zero React Re-Renders) */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none transition-opacity duration-700"
               style={{
-                background:
-                  "radial-gradient(ellipse 60% 60% at 72% 48%, rgba(197,155,67,0.18) 0%, rgba(11,59,60,0.88) 52%, rgba(4,24,25,0.96) 100%)",
+                background: `radial-gradient(520px circle at var(--mx) var(--my), rgba(${activeTheme.spotRgb}, 0.14), transparent 65%)`,
               }}
             />
 
+            {/* Subtle Langkawi Texture Overlay with Gentle Depth Shift */}
+            <img
+              src="assets/images/wallpaperocevia.jpeg"
+              alt="OCEVIA Langkawi Marine Wellness"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.14] mix-blend-luminosity pointer-events-none transition-transform duration-1000 ease-out"
+              style={{ transform: `scale(${1.03 + (activeIndex % 5) * 0.02})` }}
+            />
+
+            {/* Oversized Kinetic Editorial Watermark (Magazine Depth Layer) */}
+            <div
+              key={`wm-${activeIndex}-${activeProd.category}`}
+              aria-hidden="true"
+              className="ocevia-hero-watermark pointer-events-none absolute -bottom-6 left-4 sm:left-8 font-serif font-bold uppercase tracking-[0.06em] text-[84px] sm:text-[138px] lg:text-[176px] leading-none text-white whitespace-nowrap select-none"
+            >
+              {(activeProd.category || "OCEVIA").split(" ")[0]}
+            </div>
+
             <div className="relative w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 py-12 lg:py-16 z-20 pointer-events-none">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                {/* LEFT EDITORIAL PANEL — EXACT OCEVIA BRAND HERO */}
-                <div className="lg:col-span-5 space-y-5 pointer-events-auto">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur border border-gold-light/35 text-[11px] font-semibold text-gold-light tracking-[0.2em] uppercase">
-                    <Icon name="ShieldCheck" className="w-3.5 h-3.5" />
-                    OCEVIA Langkawi • JAKIM Halal &amp; USM Verified
+                {/* LEFT EDITORIAL PANEL — 2026 NEXT-GEN SPATIAL LUXURY STAGE */}
+                <div className="lg:col-span-5 space-y-6 pointer-events-auto">
+                  <div
+                    key={`hero-copy-${activeProd.id}-${activeIndex}`}
+                    className="space-y-4"
+                  >
+                    {/* Live Category + Certification Glass Pill */}
+                    <div className="ocevia-hero-reveal-1 flex flex-wrap items-center gap-2">
+                      <div
+                        className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-xl border text-[11px] font-semibold tracking-[0.18em] uppercase transition-colors duration-700 shadow-sm"
+                        style={{
+                          borderColor: `${activeTheme.accentHex}55`,
+                          color: activeTheme.accentHex,
+                        }}
+                      >
+                        <span className="relative flex h-2 w-2">
+                          <span
+                            className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                            style={{ backgroundColor: activeTheme.dotBg }}
+                          />
+                          <span
+                            className="relative inline-flex rounded-full h-2 w-2"
+                            style={{ backgroundColor: activeTheme.dotBg }}
+                          />
+                        </span>
+                        <span>{activeProd.category || "Gamat Emas"}</span>
+                        <span className="opacity-40">•</span>
+                        <span className="text-white/90">USM &amp; Halal</span>
+                      </div>
+                      {savingsPct > 0 && (
+                        <span
+                          className="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider shadow"
+                          style={{ background: activeTheme.btnBg, color: activeTheme.btnText }}
+                        >
+                          Save {savingsPct}%
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Staggered Dynamic Editorial Headline */}
+                    <div className="ocevia-hero-reveal-2">
+                      <h1 className="font-serif text-4xl sm:text-5xl xl:text-[56px] font-bold leading-[1.05] tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.35)]">
+                        {activeProd.name}
+                      </h1>
+                      <p
+                        className="font-serif italic font-semibold mt-1.5 text-2xl sm:text-[28px] xl:text-[32px] leading-snug transition-colors duration-700"
+                        style={{ color: activeTheme.accentHex }}
+                      >
+                        {activeTheme.tagline}
+                      </p>
+                    </div>
+
+                    {/* Dynamic Product Story Copy */}
+                    <p className="ocevia-hero-reveal-3 text-sm sm:text-[15px] text-white/80 leading-relaxed max-w-lg line-clamp-2">
+                      {shortCopy}
+                    </p>
+
+                    {/* Luxury Glassmorphic Spec & Price Bento Strip */}
+                    <div className="ocevia-hero-reveal-3 flex flex-wrap items-center gap-2.5 pt-0.5">
+                      <div className="inline-flex items-baseline gap-2 px-4 py-2.5 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/15 shadow-inner">
+                        <span className="text-[10px] uppercase tracking-widest text-white/60 font-semibold">
+                          Price
+                        </span>
+                        <span className="text-xl font-extrabold text-white tracking-tight">
+                          {formatRM(activeProd.salePrice)}
+                        </span>
+                        {activeProd.originalPrice && activeProd.originalPrice > activeProd.salePrice && (
+                          <span className="text-xs text-white/45 line-through">
+                            {formatRM(activeProd.originalPrice)}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white/8 backdrop-blur-xl border border-white/12 text-xs font-medium text-white/90">
+                        <span style={{ color: activeTheme.accentHex }}>★</span>
+                        <span className="font-bold">{activeProd.rating || "4.9"}</span>
+                        <span className="text-white/40">•</span>
+                        <span className="text-white/75">Langkawi Origin</span>
+                      </div>
+                    </div>
+
+                    {/* Magnetic Shimmer Primary CTA + Glass Secondary CTA */}
+                    <div className="ocevia-hero-reveal-4 flex flex-wrap items-center gap-3 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => navigate("product", { id: activeProd.id })}
+                        className="ocevia-cta-shimmer px-7 py-3.5 rounded-full font-bold text-sm tracking-wide shadow-[0_14px_34px_-10px_rgba(0,0,0,0.55)] hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 transition-all inline-flex items-center gap-2"
+                        style={{
+                          background: activeTheme.btnBg,
+                          color: activeTheme.btnText,
+                        }}
+                      >
+                        Shop This Product
+                        <Icon name="ArrowRight" className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate("shop", { category: "All" })}
+                        className="px-6 py-3.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-white font-semibold text-sm hover:bg-white/20 hover:-translate-y-0.5 transition-all"
+                      >
+                        Explore Collection
+                      </button>
+                    </div>
                   </div>
 
-                  <h1 className="font-serif text-5xl sm:text-6xl xl:text-[68px] font-bold leading-[1.02] tracking-tight text-white">
-                    Nature’s Secret.
-                    <span className="block text-gold-light italic font-semibold mt-1">
-                      Reimagined by Science.
-                    </span>
-                  </h1>
+                  {/* Interactive 5-Product Visual Thumbnail Dock */}
+                  <div className="pt-5 border-t border-white/15 max-w-md space-y-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="font-mono text-xs font-extrabold tracking-widest transition-colors duration-700"
+                          style={{ color: activeTheme.accentHex }}
+                        >
+                          0{activeIndex + 1}
+                        </span>
+                        <span className="text-white/30 text-xs">/</span>
+                        <span className="font-mono text-xs text-white/50">0{count}</span>
+                        <span className="text-[10px] text-white/60 uppercase tracking-[0.18em] ml-1.5 font-semibold">
+                          {activeTheme.name}
+                        </span>
+                      </div>
 
-                  <p className="text-sm sm:text-base text-sand-cream/85 leading-relaxed max-w-lg">
-                    Discover the natural power of Malaysian Gamat Emas (<em>Stichopus hermanni</em>) through 25 clinically verified wellness, skincare, and nutrition formulations crafted in Langkawi.
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => navigate("shop", { category: "All" })}
-                      className="px-7 py-3.5 rounded-full bg-gold-gamat text-ocean-deep font-bold text-sm tracking-wide hover:bg-gold-light transition shadow-xl inline-flex items-center gap-2"
-                    >
-                      Explore Collection
-                      <Icon name="ArrowRight" className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate("about")}
-                      className="px-6 py-3.5 rounded-full bg-white/10 backdrop-blur border border-white/25 text-white font-semibold text-sm hover:bg-white/20 transition"
-                    >
-                      Discover Our Story
-                    </button>
-                  </div>
-
-                  {/* Subtle Interactive Spinning Table Controls */}
-                  <div className="pt-4 border-t border-white/12 max-w-md space-y-2.5">
-                    <div className="flex items-center gap-3">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-light">
-                        Table {activeIndex + 1} of {count}
-                      </span>
                       <div className="flex items-center gap-1.5">
-                        {tableItems.map((it, idx) => (
+                        <button
+                          type="button"
+                          onClick={() => spinStep(1)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20 bg-white/8 backdrop-blur-md hover:bg-white/18 text-[11px] font-semibold text-white/90 transition-all"
+                        >
+                          <Icon name="RotateCw" className="w-3 h-3" style={{ color: activeTheme.accentHex }} />
+                          Next
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPickedRefs(pickRandomFiveFromCategories(products));
+                            setRotationDeg(0);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-white/12 bg-white/5 hover:bg-white/15 text-[11px] font-medium text-white/75 hover:text-white transition-all"
+                          title="Pick 5 new random products (1 per category)"
+                        >
+                          <Icon name="Shuffle" className="w-3 h-3" /> Shuffle
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 5 Mini Glass Product Thumbnail Switcher Chips */}
+                    <div className="flex items-center gap-2">
+                      {tableItems.map((it, idx) => {
+                        const isCur = idx === activeIndex;
+                        return (
                           <button
                             key={it.id}
                             type="button"
                             onClick={() => spinToIndex(idx)}
-                            aria-label={`Rotate table to ${it.product.name}`}
-                            className={`h-[2px] rounded-full transition-all duration-300 ${idx === activeIndex
-                              ? "w-7 bg-gold-light"
-                              : "w-4 bg-white/25 hover:bg-white/55"
-                              }`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => spinStep(1)}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/20 bg-white/5 hover:border-gold-light/60 hover:bg-white/10 text-xs font-medium text-sand-cream/90 transition"
-                      >
-                        <Icon name="RotateCw" className="w-3.5 h-3.5 text-gold-light" />
-                        Scroll or drag table
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPickedRefs(pickRandomFiveFromCategories(products));
-                          setRotationDeg(0);
-                        }}
-                        className="text-xs font-medium text-sand-cream/65 hover:text-gold-light inline-flex items-center gap-1 transition px-2 py-1"
-                        title="Pick 5 new random products (1 per category)"
-                      >
-                        <Icon name="Shuffle" className="w-3.5 h-3.5" /> Shuffle 5
-                      </button>
+                            title={it.product.name}
+                            aria-label={`Switch to ${it.product.name}`}
+                            className={`group relative h-11 rounded-2xl backdrop-blur-md border transition-all duration-500 flex items-center justify-center overflow-hidden ${
+                              isCur
+                                ? "w-14 bg-white/20 shadow-lg scale-105"
+                                : "w-11 bg-white/8 border-white/15 opacity-70 hover:opacity-100 hover:bg-white/14"
+                            }`}
+                            style={
+                              isCur
+                                ? {
+                                    borderColor: activeTheme.accentHex,
+                                    boxShadow: `0 0 22px -4px ${activeTheme.accentHex}`,
+                                  }
+                                : undefined
+                            }
+                          >
+                            <img
+                              src={it.product.image}
+                              alt={it.product.name}
+                              className="w-8 h-8 object-contain drop-shadow transition-transform duration-300 group-hover:scale-110"
+                            />
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
-
                 {/* CENTER LIVE 360° ROTATABLE & ZOOMABLE 3D PRODUCT STAGE (SYNCS WITH SPINNING TABLE SELECTION) */}
                 <div className="lg:col-span-4 flex flex-col items-center justify-center pointer-events-auto">
                   <div
@@ -9101,6 +9325,8 @@
               </div>
             </div>
           </section>
+            );
+          })()}
 
           {/* Tap-to-Zoom Real Three.js 3D Physical Product Inspector Pop-Up */}
           <Product3DZoomInspectorModal
