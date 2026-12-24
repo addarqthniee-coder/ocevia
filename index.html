@@ -6742,12 +6742,14 @@
                   style={{ zIndex: 15 }}
                 >
                   <div className="relative w-[240px] h-[215px] sm:w-[340px] sm:h-[265px] flex items-center justify-center">
-                    <StandaloneProductImage
-                      src={exitingCard.cat.homeShowcaseImage || exitingCard.cat.image}
-                      alt={exitingCard.cat.name}
-                      draggable="false"
-                      className="ocevia-hd-img max-w-full max-h-full object-contain rounded-2xl drop-shadow-[0_10px_12px_rgba(11,59,60,0.10)]"
-                    />
+                    <div className="inline-flex rounded-[24px] bg-white border border-sand-warm/80 shadow-md overflow-hidden">
+                      <img
+                        src={exitingCard.cat.homeShowcaseImage || exitingCard.cat.image}
+                        alt={exitingCard.cat.name}
+                        draggable="false"
+                        className="ocevia-hd-img block max-w-[235px] max-h-[210px] sm:max-w-[335px] sm:max-h-[260px] w-auto h-auto object-contain"
+                      />
+                    </div>
                   </div>
                   <div className="mx-auto mt-1 rounded-full blur-md w-24 h-2 bg-ocean-deep/10" />
                   <p className="text-center text-[11px] font-medium text-ocean-deep/70 mt-2 max-w-[160px] truncate">
@@ -6805,15 +6807,48 @@
                   >
                     {/* Clean Category Product Group Visual Slot */}
                     <div className="relative w-[240px] h-[215px] sm:w-[340px] sm:h-[265px] flex items-center justify-center">
-                      <StandaloneProductImage
-                        src={imgSrc}
-                        alt={cat.name}
-                        draggable="false"
-                        className={`ocevia-hd-img max-w-full max-h-full object-contain rounded-2xl transition-all duration-500 ${isActive
-                          ? "drop-shadow-[0_22px_20px_rgba(11,59,60,0.18)]"
-                          : "drop-shadow-[0_10px_12px_rgba(11,59,60,0.10)]"
+                      <div className="relative inline-flex items-center justify-center">
+                        {/* Diffused Ambient Backlight Glow Hugging the Exact Image Shape */}
+                        {isActive && (
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -inset-3 rounded-[32px] blur-2xl opacity-65 transition-opacity duration-700"
+                            style={{
+                              background:
+                                "radial-gradient(circle at 30% 25%, rgba(45,212,191,0.36) 0%, transparent 58%), radial-gradient(circle at 75% 75%, rgba(223,192,120,0.52) 0%, transparent 62%)",
+                            }}
+                          />
+                        )}
+
+                        {/* Special Illuminated Frame Fitting Tightly Around Each Image */}
+                        <div
+                          className={`relative inline-flex transition-all duration-500 ${
+                            isActive
+                              ? "ocevia-cat-luxe-frame scale-[1.03]"
+                              : "rounded-[24px] p-[1.5px] bg-gradient-to-br from-sand-warm via-white to-sand-warm/90 shadow-lg opacity-90 hover:opacity-100"
                           }`}
-                      />
+                        >
+                          <div className="ocevia-cat-sheen relative inline-flex rounded-[26px] bg-white overflow-hidden">
+                            {/* Subtle Overhead Boutique Spotlight Beam */}
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-x-0 top-0 h-16 z-20 opacity-75"
+                              style={{
+                                background: isActive
+                                  ? "radial-gradient(ellipse 75% 75% at 50% 0%, rgba(223,192,120,0.22) 0%, transparent 80%)"
+                                  : "radial-gradient(ellipse 75% 75% at 50% 0%, rgba(11,59,60,0.06) 0%, transparent 80%)",
+                              }}
+                            />
+                            {/* Untouched Full Product Image — Box Hugs Exact Image Aspect Ratio */}
+                            <img
+                              src={imgSrc}
+                              alt={cat.name}
+                              draggable="false"
+                              className="relative z-10 ocevia-hd-img block max-w-[235px] max-h-[210px] sm:max-w-[335px] sm:max-h-[260px] w-auto h-auto object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                            />
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Soft Studio Floor Shadow */}

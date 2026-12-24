@@ -881,3 +881,52 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
 .ocevia-cta-shimmer:hover::after {
   left: 145%;
 }
+
+/* ==================== SPECIAL ILLUMINATED LUXURY CATEGORY SHOWCASE BOX ==================== */
+.ocevia-cat-luxe-frame {
+  position: relative;
+  border-radius: 28px;
+  padding: 2px;
+  background: linear-gradient(
+    125deg,
+    #0b393f 0%,
+    #2dd4bf 24%,
+    #dfc078 52%,
+    #c59b43 76%,
+    #0b393f 100%
+  );
+  background-size: 260% 260%;
+  animation: oceviaGlowShift 6.5s ease-in-out infinite;
+  box-shadow:
+    0 26px 56px -14px rgba(11, 57, 63, 0.28),
+    0 0 32px -6px rgba(223, 192, 120, 0.45),
+    0 0 22px -6px rgba(45, 212, 191, 0.25);
+}
+
+.ocevia-cat-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.ocevia-cat-sheen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    112deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.ocevia-cat-sheen:hover::after {
+  left: 150%;
+}
