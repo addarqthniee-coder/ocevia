@@ -394,7 +394,7 @@ window.OCEVIA_DATA = {
       allergens: "Contains Dairy (Milk) and Sea Cucumber (Gamat). May contain traces of nuts or soy.",
       batchId: "OCV-2026-B043",
       image: "assets/images/FB.Gamatgelatochocolate.jpeg",
-      hoverImage: "assets/images/FB.AGamatgelatochocolate.jpg",
+      hoverImage: "assets/images/FB,gelatomixflavour.jpg",
       frontLabelImage: "assets/images/FB.Gamatgelatochocolate.jpeg",
       backLabelImage: "assets/images/gelatoback.jpeg",
       shortDesc: "Indulge guilt-free in Malaysia's first artisanal sea cucumber-infused gelato — velvety Italian-style texture with zero fishy taste.",
@@ -1081,7 +1081,7 @@ window.OCEVIA_DATA = {
       allergens: "Contains Sea Cucumber (Gamat) and Fish-derived Marine Collagen.",
       batchId: "OCV-2026-B041",
       image: "assets/images/HS.Gamatbeautyjellyberries.png",
-      hoverImage: "assets/images/HS.AGamatbeautyjellyberries.jpg",
+      hoverImage: "assets/images/jellymix.jpeg",
       shortDesc: "Ready-to-eat mixed berry (pomegranate, blueberry & acai) collagen jelly sticks with Langkawi Gamat, Vitamin C & hyaluronic acid.",
       fullDesc: "Glow from within with a delicious daily beauty treat inspired by the ocean. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Beauty Jelly blends pure Sea Cucumber (Gamat) extract with hydrolyzed marine collagen, Vitamin C, and sweet-tangy mixed berry juice—delivering a bouncy, refreshing jelly stick with zero fishy aftertaste.",
       variants: [

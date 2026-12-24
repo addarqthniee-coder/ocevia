@@ -307,7 +307,7 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
 
 .olipop-card.has-hover-img:hover .olipop-img-secondary {
   opacity: 1;
-  transform: scale(1.015);
+  transform: scale(1);
 }
 
 .olipop-card.no-hover-img:hover .olipop-img-primary {
@@ -355,14 +355,14 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
 }
 
 .ocevia-wave-stage .ocevia-wave-layer img {
-  transform: scale(1.06);
-  transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(1);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
 .ocevia-wave-stage.is-hovered .ocevia-wave-layer img,
 .ocevia-wave-stage:hover .ocevia-wave-layer img {
-  transform: scale(1.01);
+  transform: scale(1);
 }
 
 @keyframes oceviaWaveGlowSweep {
@@ -762,4 +762,35 @@ input[type="range"].ocevia-range::-webkit-slider-thumb:hover {
 
 .ocevia-auth-btn-glow-wrap:active {
   transform: translateY(0px) scale(0.99);
+}
+
+/* ==================== ABOUT US KEEPSAKE UNBOX -> CINEMA POPUP ==================== */
+@keyframes oceviaCinemaPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.ocevia-cinema-pop {
+  animation: oceviaCinemaPop 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes oceviaSparkleBurst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1.25);
+  }
+}
+
+.ocevia-sparkle-dot {
+  animation: oceviaSparkleBurst 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

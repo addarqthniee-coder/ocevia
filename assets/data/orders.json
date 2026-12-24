@@ -1,5 +1,286 @@
 [
     {
+        "id": "ORD-2026-2144",
+        "trackingNumber": "OCV-MY-22195349",
+        "status": "Order Placed",
+        "paymentStatus": "Paid",
+        "ownerEmail": "addarqthniee@gmail.com",
+        "customerEmail": "addarqthniee@gmail.com",
+        "date": "24 Dec 2026",
+        "isoDate": "2026-12-24",
+        "timestamp": "2026-12-23T16:35:29.916Z",
+        "updatedAt": "24 Dec 2026, 12:35 am",
+        "trackingHistory": [
+            {
+                "status": "Order Placed",
+                "note": "Payment confirmed (FPX (Maybank2u)) and product stock reserved.",
+                "timestamp": "24 Dec 2026, 12:35 am"
+            }
+        ],
+        "items": [
+            {
+                "id": "prod-fnb-5",
+                "name": "Ocevia Gamat Fish Ball",
+                "subtitle": "Sea Cucumber-Infused Premium Frozen Fish Balls | Halal & High Protein",
+                "category": "Food & Beverages",
+                "collections": [
+                    "Gift & Recovery Sets"
+                ],
+                "regularPrice": 22.9,
+                "salePrice": 16.9,
+                "featured": false,
+                "topSeller": false,
+                "inStock": true,
+                "isNew": false,
+                "rating": 4.9,
+                "reviewCount": 95,
+                "volume": "Single Pack (500g)",
+                "certifications": "Halal Certified (JAKIM) & Pilihan Lebih Sihat",
+                "allergens": "Contains Fish and Sea Cucumber (Gamat).",
+                "batchId": "OCV-2026-B043",
+                "image": "assets/images/FB.FishBall.jpeg",
+                "hoverImage": "assets/images/FB.Afishball.jpeg",
+                "shortDesc": "Fresh, bouncy surimi fish balls blended with Langkawi Gamat extract—12g protein per 100g, zero artificial preservatives.",
+                "fullDesc": "Elevate your everyday meals with the natural goodness of the ocean. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Fish Ball blends fresh, bouncy fish paste (surimi) with authentic Sea Cucumber (Gamat) extract—giving you a delicious, springy bite packed with natural marine collagen and high protein. Whether whipping up a quick weeknight soup, hosting a steamboat gathering, or prepping healthy finger food, these frozen fish balls cook in minutes with zero artificial preservatives.",
+                "variants": [
+                    {
+                        "label": "Single Pack (500g)",
+                        "regularPrice": 22.9,
+                        "salePrice": 16.9,
+                        "stockQty": 25,
+                        "image": "assets/images/FB.FishBall.jpeg"
+                    },
+                    {
+                        "label": "3-Pack Family Bundle (1.5kg)",
+                        "regularPrice": 56.7,
+                        "salePrice": 49,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-fnb-5_v1_dfbd63cf07.jpg"
+                    },
+                    {
+                        "label": "5-Pack Value Bundle (2.5kg)",
+                        "regularPrice": 94.5,
+                        "salePrice": 79,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-fnb-5_v2_85f1a173b3.jpg"
+                    }
+                ],
+                "highlights": [
+                    "Infused with Pure Langkawi Gamat: Enriched with sea cucumber extract, traditionally prized in Malaysia for wellness and natural collagen support.",
+                    "Bouncy, Authentic Texture: Made with quality fish surimi and seasoned lightly with white pepper for a clean, savory taste without any fishy aftertaste.",
+                    "High Protein & Healthier Choice: Delivers 12.0g of protein per 100g and carries Malaysia's Pilihan Lebih Sihat and JAKIM Halal certifications."
+                ],
+                "nutrition": [
+                    {
+                        "label": "Energy",
+                        "value": "110 kcal"
+                    },
+                    {
+                        "label": "Protein",
+                        "value": "12.0 g"
+                    },
+                    {
+                        "label": "Fat",
+                        "value": "4.8 g"
+                    },
+                    {
+                        "label": "Carbohydrate",
+                        "value": "0 g"
+                    },
+                    {
+                        "label": "Sodium",
+                        "value": "400 mg"
+                    }
+                ],
+                "ingredients": "Fish Paste (Surimi), Gamat (Sea Cucumber) Extract, Tapioca Starch, Salt, Sugar, White Pepper, Seasoning.",
+                "usage": "No Thawing Required — Boil / Steamboat: Simmer in boiling soup broth for 3–5 minutes until they float. Steam: 5–7 minutes. Pan-Fry / Air-Fry: Lightly oil and cook at 180°C for 5–7 minutes until golden brown.",
+                "storage": "Keep frozen at -18°C or below at all times. Do not refreeze once thawed. Shipped in insulated packaging with ice packs / cold-chain trucks.",
+                "stockQty": 28,
+                "hasOptions": true,
+                "cartKey": "prod-fnb-5__Single Pack (500g)",
+                "fallbackImage": "assets/images/FB.FishBall.jpeg",
+                "variantLabel": "Single Pack (500g)",
+                "qty": 1
+            },
+            {
+                "id": "prod-skn-1",
+                "name": "Ocevia Gamat UV Shield Sunscreen SPF50+",
+                "hasOptions": true,
+                "subtitle": "Broad-Spectrum Mineral UV Defense & After-Sun Marine Repair",
+                "category": "Beauty & Skincare",
+                "collections": [
+                    "Bio-Collagen Skincare"
+                ],
+                "regularPrice": 23,
+                "salePrice": 19,
+                "featured": true,
+                "topSeller": false,
+                "inStock": true,
+                "isNew": true,
+                "rating": 4.9,
+                "reviewCount": 168,
+                "volume": "30ml",
+                "certifications": "JAKIM Halal Certified • USM Lab-Verified • Reef-Safe Mineral",
+                "allergens": "Gentle enough for sensitive and acne-prone skin. For external use only.",
+                "batchId": "OCV-2026-B042",
+                "image": "assets/images/uploads/prod-skn-1_v0_b0ba26a59f.jpg",
+                "hoverImage": "assets/images/BS.AGamatSunscreen.jpg",
+                "shortDesc": "Lightweight, non-greasy mineral SPF50+ sunscreen with Zinc Oxide, Titanium Dioxide, and USM lab-verified Gamat Emas extract.",
+                "fullDesc": "Shield your skin from harsh UVA/UVB rays while repairing sun-stressed skin with the OCEVIA Gamat UV Shield Sunscreen SPF50+. Formulated with broad-spectrum mineral UV filters (Zinc Oxide & Titanium Dioxide) and USM lab-verified Golden Sea Cucumber (Stichopus hermanni) extract, this lightweight, non-greasy daily sunscreen protects without leaving a heavy white cast.",
+                "variants": [
+                    {
+                        "label": "30ml",
+                        "regularPrice": 23,
+                        "salePrice": 19,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-skn-1_v0_b0ba26a59f.jpg"
+                    },
+                    {
+                        "label": "50ml",
+                        "regularPrice": 35,
+                        "salePrice": 29,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-skn-1_v1_fe176b6cc1.jpg"
+                    }
+                ],
+                "highlights": [
+                    "Broad-Spectrum SPF50+ Defense: Mineral Zinc Oxide and Titanium Dioxide reflect harmful UVA and UVB rays to prevent sunburn, dark spots, and premature aging.",
+                    "After-Sun Skin Repair: Bioactive peptides from Stichopus hermanni soothe heat-stressed skin and support natural barrier recovery.",
+                    "Lightweight & Non-Greasy: Absorbs smoothly for comfortable everyday wear in humid tropical weather, worn alone or under makeup.",
+                    "Reef-Safe Mineral Formula: Gentle enough for sensitive and acne-prone skin without stinging eyes."
+                ],
+                "ingredients": "Aqua, Gamat (Stichopus hermanni) Extract, Zinc Oxide, Titanium Dioxide, Glycerin, Caprylic/Capric Triglyceride, Niacinamide, Tocopherol (Vitamin E), Panthenol, Phenoxyethanol, Fragrance.",
+                "usage": "Apply generously and evenly onto face and neck 15 minutes before sun exposure. Reapply every 2 hours, or immediately after swimming or sweating.",
+                "storage": "Store in a cool, dry place away from direct sunlight and excessive heat.",
+                "stockQty": 28,
+                "cartKey": "prod-skn-1__30ml",
+                "fallbackImage": "assets/images/uploads/prod-skn-1_image_7259be6597.jpg",
+                "variantLabel": "30ml",
+                "qty": 1
+            }
+        ],
+        "subtotal": 35.9,
+        "discount": 0,
+        "shipping": 10,
+        "total": 45.9,
+        "fullName": "Addarqthniee",
+        "phone": "+60133645525",
+        "email": "addarqthniee@gmail.com",
+        "address": "KAMPUNG HAJI WAHAB\nBATU DUA , JALAN KUALA KETIL, Kedah",
+        "state": "Kedah",
+        "paymentMethod": "FPX Online Banking",
+        "paymentSummary": "FPX (Maybank2u)",
+        "fpxBank": "Maybank2u"
+    },
+    {
+        "id": "ORD-2026-9319",
+        "trackingNumber": "OCV-MY-73169135",
+        "status": "Order Placed",
+        "paymentStatus": "Paid",
+        "ownerEmail": "addarqthniee@gmail.com",
+        "customerEmail": "addarqthniee@gmail.com",
+        "date": "24 Dec 2026",
+        "isoDate": "2026-12-24",
+        "timestamp": "2026-12-23T16:31:05.337Z",
+        "updatedAt": "24 Dec 2026, 12:31 am",
+        "trackingHistory": [
+            {
+                "status": "Order Placed",
+                "note": "Payment confirmed (DuitNow QR Instant Pay) and product stock reserved.",
+                "timestamp": "24 Dec 2026, 12:31 am"
+            }
+        ],
+        "items": [
+            {
+                "id": "prod-fnb-2",
+                "name": "Ocevia Gamat Konjac Jelly Pudding",
+                "hasOptions": true,
+                "subtitle": "Sea Cucumber & Collagen Beauty Dessert | Low Calorie, High Fiber & Halal",
+                "category": "Food & Beverages",
+                "collections": [
+                    "Gamat Extracts & Tonics"
+                ],
+                "regularPrice": 17.9,
+                "salePrice": 12.9,
+                "featured": false,
+                "topSeller": false,
+                "inStock": true,
+                "isNew": true,
+                "rating": 4.8,
+                "reviewCount": 62,
+                "volume": "Single Pack — Tropical Mango (6 Sachets)",
+                "certifications": "Halal Certified (JAKIM) & Pilihan Lebih Sihat",
+                "allergens": "Contains Sea Cucumber (Gamat). Free from dairy, gluten, and artificial preservatives.",
+                "batchId": "OCV-2026-B043",
+                "image": "assets/images/FB.Jelly.jpeg",
+                "hoverImage": "assets/images/FB.Akonjacjelly.jpeg",
+                "shortDesc": "Refreshing, bouncy, and guilt-free—chewy plant-based konjac jelly with purified Langkawi Gamat extract and real fruit juice.",
+                "fullDesc": "Refreshing, bouncy, and guilt-free—daily marine collagen made effortless. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Konjac Jelly Pudding blends chewy, plant-based konjac jelly with purified Langkawi Sea Cucumber (Gamat) extract and real fruit juice—giving you a light, satisfying dessert packed with natural collagen and dietary fiber with zero fat and no fishy aftertaste.",
+                "variants": [
+                    {
+                        "label": "Single Pack — Tropical Mango (6 Sachets)",
+                        "regularPrice": 17.9,
+                        "salePrice": 12.9,
+                        "stockQty": 25,
+                        "image": "assets/images/FB.Jelly.jpeg"
+                    },
+                    {
+                        "label": "Single Pack — Lychee Rose (6 Sachets)",
+                        "regularPrice": 17.9,
+                        "salePrice": 12.9,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-fnb-2_v1_1ceac9af74.jpg"
+                    },
+                    {
+                        "label": "Single Pack — Mixed Berries (6 Sachets)",
+                        "regularPrice": 17.9,
+                        "salePrice": 12.9,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-fnb-2_v2_cc96466580.jpg"
+                    },
+                    {
+                        "label": "3-Pack Weekly Wellness Set (18 Sachets)",
+                        "regularPrice": 53.7,
+                        "salePrice": 38,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-fnb-2_v3_cc96466580.jpg"
+                    },
+                    {
+                        "label": "5-Pack Monthly Glow Box (30 Sachets)",
+                        "regularPrice": 89.5,
+                        "salePrice": 59,
+                        "stockQty": 25,
+                        "image": "assets/images/uploads/prod-fnb-2_v4_cc96466580.jpg"
+                    }
+                ],
+                "highlights": [
+                    "Light & Filling Konjac Fiber: Made with natural konjac root (glucomannan) to keep you feeling satisfied with minimal calories.",
+                    "Refreshing Fruit Taste, Zero Fishy Smell: Smooth, juicy fruit profile (Tropical Mango, Lychee Rose, or Mixed Berries) that tastes great chilled.",
+                    "Certified Quality: Halal certified and formulated to align with Malaysia's Pilihan Lebih Sihat (Healthier Choice) standards."
+                ],
+                "ingredients": "Filtered Water, Real Fruit Juice Concentrate, Purified Gamat (Sea Cucumber) Extract, Konjac Powder, Carrageenan (Seaweed Extract), Citric Acid, Natural Sweetener / Cane Sugar.",
+                "usage": "Chill in the refrigerator for 1–2 hours before eating for an extra-refreshing, bouncy texture. Tear open and squeeze gently, or scoop with a spoon. Chew thoroughly before swallowing; supervise young children and elderly consumers.",
+                "storage": "Store in a cool, dry place below 28°C away from direct sunlight. Consume immediately once opened.",
+                "stockQty": 5,
+                "cartKey": "prod-fnb-2__Single Pack — Tropical Mango (6 Sachets)",
+                "fallbackImage": "assets/images/FB.Jelly.jpeg",
+                "variantLabel": "Single Pack — Tropical Mango (6 Sachets)",
+                "qty": 1
+            }
+        ],
+        "subtotal": 12.9,
+        "discount": 0,
+        "shipping": 10,
+        "total": 22.9,
+        "fullName": "Addarqthniee",
+        "phone": "+60133645525",
+        "email": "addarqthniee@gmail.com",
+        "address": "KAMPUNG HAJI WAHAB\nBATU DUA , JALAN KUALA KETIL, Kedah",
+        "state": "Kedah",
+        "paymentMethod": "E-Wallet / DuitNow QR",
+        "paymentSummary": "DuitNow QR Instant Pay"
+    },
+    {
         "id": "ORD-2026-6854",
         "trackingNumber": "OCV-MY-83158316",
         "status": "Order Placed",

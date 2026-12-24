@@ -21,7 +21,7 @@
         "allergens": "Contains Dairy (Milk) and Sea Cucumber (Gamat). May contain traces of nuts or soy.",
         "batchId": "OCV-2026-B043",
         "image": "assets/images/uploads/prod-fnb-1_image_565e8271be.jpg",
-        "hoverImage": "assets/images/FB.AGamatgelatochocolate.jpg",
+        "hoverImage": "assets/images/FB,gelatomixflavour.jpg",
         "frontLabelImage": "assets/images/FB.Gamatgelatochocolate.jpeg",
         "backLabelImage": "assets/images/gelatoback.jpeg",
         "shortDesc": "Indulge guilt-free in Malaysia's first artisanal sea cucumber-infused gelato — velvety Italian-style texture with zero fishy taste.",
@@ -136,7 +136,7 @@
         "ingredients": "Filtered Water, Real Fruit Juice Concentrate, Purified Gamat (Sea Cucumber) Extract, Konjac Powder, Carrageenan (Seaweed Extract), Citric Acid, Natural Sweetener / Cane Sugar.",
         "usage": "Chill in the refrigerator for 1–2 hours before eating for an extra-refreshing, bouncy texture. Tear open and squeeze gently, or scoop with a spoon. Chew thoroughly before swallowing; supervise young children and elderly consumers.",
         "storage": "Store in a cool, dry place below 28°C away from direct sunlight. Consume immediately once opened.",
-        "stockQty": 5
+        "stockQty": 4
     },
     {
         "id": "prod-fnb-3",
@@ -324,7 +324,7 @@
         "ingredients": "Fish Paste (Surimi), Gamat (Sea Cucumber) Extract, Tapioca Starch, Salt, Sugar, White Pepper, Seasoning.",
         "usage": "No Thawing Required — Boil / Steamboat: Simmer in boiling soup broth for 3–5 minutes until they float. Steam: 5–7 minutes. Pan-Fry / Air-Fry: Lightly oil and cook at 180°C for 5–7 minutes until golden brown.",
         "storage": "Keep frozen at -18°C or below at all times. Do not refreeze once thawed. Shipped in insulated packaging with ice packs / cold-chain trucks.",
-        "stockQty": 28,
+        "stockQty": 27,
         "hasOptions": true
     },
     {
@@ -377,7 +377,7 @@
         "ingredients": "Aqua, Gamat (Stichopus hermanni) Extract, Zinc Oxide, Titanium Dioxide, Glycerin, Caprylic/Capric Triglyceride, Niacinamide, Tocopherol (Vitamin E), Panthenol, Phenoxyethanol, Fragrance.",
         "usage": "Apply generously and evenly onto face and neck 15 minutes before sun exposure. Reapply every 2 hours, or immediately after swimming or sweating.",
         "storage": "Store in a cool, dry place away from direct sunlight and excessive heat.",
-        "stockQty": 28
+        "stockQty": 27
     },
     {
         "id": "prod-skn-2",
@@ -1105,7 +1105,7 @@
         "allergens": "Contains Sea Cucumber (Gamat) and Fish-derived Marine Collagen.",
         "batchId": "OCV-2026-B041",
         "image": "assets/images/uploads/prod-hlt-4_image_c0351ea788.png",
-        "hoverImage": "assets/images/HS.AGamatbeautyjellyberries.jpg",
+        "hoverImage": "assets/images/jellymix.jpeg",
         "shortDesc": "Ready-to-eat mixed berry (pomegranate, blueberry & acai) collagen jelly sticks with Langkawi Gamat, Vitamin C & hyaluronic acid.",
         "fullDesc": "Glow from within with a delicious daily beauty treat inspired by the ocean. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Beauty Jelly blends pure Sea Cucumber (Gamat) extract with hydrolyzed marine collagen, Vitamin C, and sweet-tangy mixed berry juice—delivering a bouncy, refreshing jelly stick with zero fishy aftertaste.",
         "variants": [
