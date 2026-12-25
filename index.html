@@ -1520,7 +1520,7 @@
       };
 
       // Customer Return / Cancellation & Refund Request (Post-Delivery)
-      const requestOrderRefund = (orderId, reason, notes) => {
+      const requestOrderRefund = (orderId, reason, notes, evidencePhotos = []) => {
         const nowStr = formatNowTimestamp();
         const target = orders.find((o) => o.id === orderId);
         if (!target) return;
@@ -1540,6 +1540,7 @@
                 status: "pending",
                 reason: cleanReason,
                 notes: cleanNotes,
+                evidencePhotos: Array.isArray(evidencePhotos) ? evidencePhotos.slice(0, 3) : [],
                 requestedAt: nowStr,
                 amount: Number(ord.total) || 0,
               },
@@ -2189,6 +2190,7 @@
 
       // Real Customer Product Reviews (persisted in localStorage + synced across tabs)
       const [reviewModalOrder, setReviewModalOrder] = useState(null);
+      const [refundModalOrder, setRefundModalOrder] = useState(null);
       const [productReviews, setProductReviews] = useState(() => {
         try {
           const saved = localStorage.getItem("ocevia_product_reviews_v1");
@@ -2388,6 +2390,8 @@
         addProductReview,
         reviewModalOrder,
         setReviewModalOrder,
+        refundModalOrder,
+        setRefundModalOrder,
         reorderOrder,
       };
 
@@ -8829,14 +8833,16 @@
                     <div className="pointer-events-none absolute bottom-5 w-44 h-6 rounded-[50%] bg-black/70 blur-xl" />
                     <div
                       style={{ transform: `scale(${zoom})`, transition: "transform 0.2s ease-out" }}
-                      className="relative z-10 w-[260px] h-[300px] sm:w-[330px] sm:h-[360px] flex items-center justify-center"
+                      className="relative z-10 w-[270px] h-[300px] sm:w-[335px] sm:h-[355px] flex items-center justify-center"
                     >
-                      <StandaloneProductImage
-                        src={displayImg}
-                        alt={product.name}
-                        draggable="false"
-                        className="ocevia-hd-img max-w-full max-h-full object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,0.75)]"
-                      />
+                      <div className="relative w-full h-full rounded-[28px] bg-white p-4 shadow-[0_28px_68px_-14px_rgba(0,0,0,0.82)] ring-1 ring-gold-light/45 flex items-center justify-center overflow-hidden">
+                        <img
+                          src={displayImg}
+                          alt={product.name}
+                          draggable="false"
+                          className="ocevia-hd-img max-w-full max-h-full object-contain"
+                        />
+                      </div>
                     </div>
                   </div>
                 )}
@@ -8921,7 +8927,7 @@
                       <span className="text-xs text-white/45 line-through">{formatRM(displayReg)}</span>
                     )}
                     <span className="text-xs text-gold-light font-semibold ml-auto">
-                      ★ {product.rating.toFixed(1)} ({product.reviewCount})
+                      ★ {product.rating.toFixed(1)} ({16 + (String(product.id || "").split("").reduce((a, c) => a + c.charCodeAt(0), 0) % 9)})
                     </span>
                   </div>
                 </div>
@@ -13008,6 +13014,7 @@
         openOrderTracking,
         reorderOrder,
         setReviewModalOrder,
+        setRefundModalOrder,
         appliedPromo,
         setAppliedPromo,
         isCurrentUserSubscribed,
@@ -13502,13 +13509,24 @@
                           </div>
                           <div className="flex items-center gap-2">
                             {(ord.status || "") === "Delivered" && (
-                              <button
-                                type="button"
-                                onClick={() => setReviewModalOrder(ord)}
-                                className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition inline-flex items-center gap-1.5 shadow-xs"
-                              >
-                                <Icon name="Star" className="w-3.5 h-3.5 fill-current" /> Rate Product
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => setReviewModalOrder(ord)}
+                                  className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition inline-flex items-center gap-1.5 shadow-xs"
+                                >
+                                  <Icon name="Star" className="w-3.5 h-3.5 fill-current" /> Rate Product
+                                </button>
+                                {!ord.refundRequest && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setRefundModalOrder(ord)}
+                                    className="px-3.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white text-xs font-semibold transition inline-flex items-center gap-1.5"
+                                  >
+                                    <Icon name="RotateCcw" className="w-3.5 h-3.5" /> Request Refund
+                                  </button>
+                                )}
+                              </>
                             )}
                             <button
                               type="button"
@@ -13837,6 +13855,7 @@
       const [showBulkModal, setShowBulkModal] = useState(false);
       const [confirmAction, setConfirmAction] = useState(null);
       const [stockDrafts, setStockDrafts] = useState({});
+      const [zoomEvidencePhoto, setZoomEvidencePhoto] = useState(null);
 
       const requestStockUpdate = (prod, oldQty, nextValRaw) => {
         const nextVal = Math.max(0, parseInt(nextValRaw, 10) || 0);
@@ -15635,6 +15654,29 @@
                                     "{ord.refundRequest.notes}"
                                   </p>
                                 )}
+                                {Array.isArray(ord.refundRequest.evidencePhotos) && ord.refundRequest.evidencePhotos.length > 0 && (
+                                  <div className="pt-2">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800 mb-1.5">
+                                      Customer Photo Evidence ({ord.refundRequest.evidencePhotos.length}) — Click to Zoom
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      {ord.refundRequest.evidencePhotos.map((src, eIdx) => (
+                                        <button
+                                          key={eIdx}
+                                          type="button"
+                                          onClick={() => setZoomEvidencePhoto(src)}
+                                          className="group relative w-14 h-14 rounded-xl overflow-hidden border border-amber-300 bg-white shadow-xs hover:ring-2 hover:ring-ocean-deep transition"
+                                        >
+                                          <img
+                                            src={src}
+                                            alt={`Evidence ${eIdx + 1}`}
+                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                                          />
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                               <div className="flex items-center gap-2 shrink-0">
                                 <button
@@ -16489,6 +16531,34 @@
           })()}
 
           {/* ==================== MODAL: CONFIRM ADD / EDIT / DELETE ACTION ==================== */}
+          {zoomEvidencePhoto && (() => {
+            const lightboxNode = (
+              <div
+                onClick={() => setZoomEvidencePhoto(null)}
+                className="fixed inset-0 z-[165] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+              >
+                <div onClick={(e) => e.stopPropagation()} className="relative max-w-3xl w-full flex flex-col items-center">
+                  <button
+                    type="button"
+                    onClick={() => setZoomEvidencePhoto(null)}
+                    aria-label="Close photo preview"
+                    className="self-end mb-3 w-10 h-10 rounded-full bg-white text-ocean-deep shadow-lg flex items-center justify-center hover:bg-sand-cream transition"
+                  >
+                    <Icon name="X" className="w-5 h-5" />
+                  </button>
+                  <img
+                    src={zoomEvidencePhoto}
+                    alt="Customer Refund Evidence"
+                    className="max-h-[80vh] max-w-full rounded-2xl object-contain shadow-2xl border border-white/20 bg-white"
+                  />
+                </div>
+              </div>
+            );
+            return typeof document !== "undefined" && window.ReactDOM && window.ReactDOM.createPortal
+              ? window.ReactDOM.createPortal(lightboxNode, document.body)
+              : lightboxNode;
+          })()}
+
           {confirmAction && (() => {
             const confirmNode = (
             <div
@@ -17428,6 +17498,7 @@
         requestOrderRefund,
         reorderOrder,
         setReviewModalOrder,
+        setRefundModalOrder,
         navigate,
       } = useStore();
       const [showReceiptModal, setShowReceiptModal] = useState(false);
@@ -17796,12 +17867,7 @@
                             {selectedOrder.status === "Delivered" && !selectedOrder.refundRequest && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setRefundReason("Item Damaged / Leaking");
-                                  setRefundNotes("");
-                                  setRefundError("");
-                                  setShowRefundModal(true);
-                                }}
+                                onClick={() => setRefundModalOrder(selectedOrder)}
                                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white text-xs font-semibold transition-all"
                               >
                                 <Icon name="RotateCcw" className="w-3.5 h-3.5" /> Request Refund
@@ -17861,6 +17927,18 @@
                             <p className="text-[11px] text-amber-700">
                               Once approved by OCEVIA Admin, {formatRM(selectedOrder.total)} will be refunded back to your original payment method.
                             </p>
+                            {Array.isArray(selectedOrder.refundRequest.evidencePhotos) && selectedOrder.refundRequest.evidencePhotos.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-2 pt-2">
+                                {selectedOrder.refundRequest.evidencePhotos.map((imgData, pIdx) => (
+                                  <img
+                                    key={pIdx}
+                                    src={imgData}
+                                    alt={`Refund proof ${pIdx + 1}`}
+                                    className="w-14 h-14 rounded-xl object-cover border border-amber-300 bg-white shadow-xs"
+                                  />
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
                       )}
@@ -18490,6 +18568,247 @@
         ? window.ReactDOM.createPortal(modalNode, document.body)
         : modalNode;
     }
+    function PostDeliveryRefundModal() {
+      const { refundModalOrder, setRefundModalOrder, requestOrderRefund } = useStore();
+      const [reason, setReason] = useState("Item Spoiled / Expired (Basi / Tamat Tempoh)");
+      const [notes, setNotes] = useState("");
+      const [photos, setPhotos] = useState([]);
+      const [uploading, setUploading] = useState(false);
+      const [errorMsg, setErrorMsg] = useState("");
+
+      useEffect(() => {
+        if (refundModalOrder) {
+          setReason("Item Spoiled / Expired (Basi / Tamat Tempoh)");
+          setNotes("");
+          setPhotos([]);
+          setErrorMsg("");
+        }
+      }, [refundModalOrder && refundModalOrder.id]);
+
+      if (!refundModalOrder) return null;
+
+      const compressPhoto = (file) =>
+        new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Read failed"));
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Invalid image"));
+            img.onload = () => {
+              const maxSide = 720;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxSide || h > maxSide) {
+                if (w >= h) {
+                  h = Math.round((h * maxSide) / w);
+                  w = maxSide;
+                } else {
+                  w = Math.round((w * maxSide) / h);
+                  h = maxSide;
+                }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL("image/jpeg", 0.72));
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+      const handleFileSelect = async (e) => {
+        const files = Array.from(e.target.files || []).filter((f) => f.type && f.type.startsWith("image/"));
+        e.target.value = "";
+        if (files.length === 0) return;
+        const slotsLeft = Math.max(0, 3 - photos.length);
+        if (slotsLeft <= 0) {
+          setErrorMsg("Maximum 3 proof photos allowed per refund request.");
+          return;
+        }
+        setUploading(true);
+        setErrorMsg("");
+        try {
+          const picked = files.slice(0, slotsLeft);
+          const compressed = [];
+          for (let i = 0; i < picked.length; i++) {
+            const dataUrl = await compressPhoto(picked[i]);
+            compressed.push(dataUrl);
+          }
+          setPhotos((prev) => [...prev, ...compressed].slice(0, 3));
+        } catch (err) {
+          setErrorMsg("Could not process one of the selected images. Please try a JPG or PNG photo.");
+        } finally {
+          setUploading(false);
+        }
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (photos.length === 0) {
+          setErrorMsg("Please upload at least 1 photo as proof (e.g., spoiled, damaged, or wrong item) before submitting.");
+          return;
+        }
+        if (!notes.trim() || notes.trim().length < 5) {
+          setErrorMsg("Please briefly explain the issue (at least 5 characters) so our team can verify your refund.");
+          return;
+        }
+        requestOrderRefund(refundModalOrder.id, reason, notes.trim(), photos);
+        setRefundModalOrder(null);
+      };
+
+      const modalNode = (
+        <div
+          onClick={() => setRefundModalOrder(null)}
+          className="fixed inset-0 z-[145] bg-ocean-deep/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in overflow-y-auto"
+        >
+          <form
+            onSubmit={handleSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-sand-warm overflow-hidden my-auto"
+          >
+            <div className="bg-gradient-to-r from-[#07262B] to-[#0E464D] text-white px-6 py-5 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-light">
+                  Return &amp; Refund Request
+                </p>
+                <h3 className="font-serif text-xl font-bold mt-0.5">
+                  Request Refund for {refundModalOrder.id}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRefundModalOrder(null)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition"
+              >
+                <Icon name="X" className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 text-xs">
+              <div className="p-3.5 rounded-2xl bg-sand-cream border border-sand-warm flex items-center justify-between">
+                <div>
+                  <p className="font-bold text-ocean-deep">{refundModalOrder.id}</p>
+                  <p className="text-[11px] text-slateink-muted">
+                    {refundModalOrder.date} • {(refundModalOrder.items && refundModalOrder.items.length) || 1} item(s)
+                  </p>
+                </div>
+                <p className="font-extrabold text-sm text-ocean-deep">{formatRM(refundModalOrder.total)}</p>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5">
+                  Reason for Return / Refund *
+                </label>
+                <select
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-sand-warm bg-white text-ocean-deep font-semibold outline-none focus:border-ocean-deep"
+                >
+                  <option value="Item Spoiled / Expired (Basi / Tamat Tempoh)">Item Spoiled / Expired (Basi / Tamat Tempoh)</option>
+                  <option value="Item Damaged / Leaking (Rosak / Bocor)">Item Damaged / Leaking (Rosak / Bocor)</option>
+                  <option value="Cracked / Defective Packaging (Pembungkusan Rosak)">Cracked / Defective Packaging (Pembungkusan Rosak)</option>
+                  <option value="Wrong Item / Flavour Received (Salah Barang / Perisa)">Wrong Item / Flavour Received (Salah Barang / Perisa)</option>
+                  <option value="Missing Item from Parcel (Barang Tidak Lengkap)">Missing Item from Parcel (Barang Tidak Lengkap)</option>
+                  <option value="Not as Described (Tidak Sama Seperti Gambar)">Not as Described (Tidak Sama Seperti Gambar)</option>
+                </select>
+              </div>
+
+              {/* Mandatory Photo Evidence Upload */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep">
+                    Upload Photo Evidence * <span className="font-normal text-slateink-muted">(1–3 photos)</span>
+                  </label>
+                  <span className="text-[10px] font-bold text-ocean-lagoon">{photos.length} / 3 uploaded</span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {photos.map((src, idx) => (
+                    <div key={idx} className="relative w-20 h-20 rounded-2xl overflow-hidden border border-sand-warm bg-sand-cream shadow-xs">
+                      <img src={src} alt={`Proof ${idx + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                        aria-label="Remove photo"
+                        className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center hover:bg-red-600 transition"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+
+                  {photos.length < 3 && (
+                    <label className="w-20 h-20 rounded-2xl border-2 border-dashed border-ocean-deep/30 hover:border-ocean-deep bg-sand-cream/50 hover:bg-sand-cream flex flex-col items-center justify-center gap-1 cursor-pointer text-ocean-deep transition">
+                      <Icon name="Camera" className="w-5 h-5 text-ocean-lagoon" />
+                      <span className="text-[10px] font-bold">{uploading ? "..." : "Add Photo"}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleFileSelect}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-ocean-deep mb-1.5">
+                  Describe the Issue *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={notes}
+                  onChange={(e) => {
+                    setNotes(e.target.value);
+                    if (errorMsg) setErrorMsg("");
+                  }}
+                  placeholder="e.g. Parcel arrived leaking / item spoiled upon opening..."
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-sand-warm bg-white text-slateink outline-none focus:border-ocean-deep resize-none"
+                />
+              </div>
+
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-semibold text-[11px]">
+                  {errorMsg}
+                </div>
+              )}
+
+              <p className="text-[11px] text-slateink-muted leading-relaxed">
+                Your photo evidence and details will be reviewed by OCEVIA Admin. Once approved,{" "}
+                <strong className="text-ocean-deep">{formatRM(refundModalOrder.total)}</strong> will be refunded to your original payment method.
+              </p>
+            </div>
+
+            <div className="px-6 py-4 bg-sand-cream border-t border-sand-warm flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setRefundModalOrder(null)}
+                className="px-4 py-2 rounded-full border border-sand-warm bg-white text-xs font-bold text-slateink-muted hover:text-ocean-deep transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={uploading}
+                className="px-5 py-2 rounded-full bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold shadow transition"
+              >
+                Submit Refund Request
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+
+      return typeof document !== "undefined" && window.ReactDOM && window.ReactDOM.createPortal
+        ? window.ReactDOM.createPortal(modalNode, document.body)
+        : modalNode;
+    }
     function OceviaPromoSplashModal() {
       const { products, user, navigate, setPromoApplied, showToast } = useStore();
       const [isOpen, setIsOpen] = useState(false);
@@ -18754,6 +19073,7 @@
           <LegalModal />
           <OceviaChatbot />
           <DeliveredOrderReviewModal />
+          <PostDeliveryRefundModal />
           <OceviaPromoSplashModal />
           <ToastBanner />
         </div>

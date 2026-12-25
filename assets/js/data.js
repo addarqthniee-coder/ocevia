@@ -6,7 +6,7 @@ window.OCEVIA_DATA = {
     tagline: "Inspired by the Ocean, Crafted for You",
     location: "Langkawi, Kedah, Malaysia",
     phone: "+60 12-345 6789",
-    email: "gamat@ocevia.com",
+    email: "ocevia@gmail.com",
     jakimRef: "JAKIM.700-2/3/1 042-05/2025",
     usmLabRef: "USM-INFORMM/COA-2026",
     freeShippingThreshold: 80,
