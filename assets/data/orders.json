@@ -2,15 +2,20 @@
     {
         "id": "ORD-2026-2144",
         "trackingNumber": "OCV-MY-22195349",
-        "status": "Order Placed",
+        "status": "Delivered",
         "paymentStatus": "Paid",
         "ownerEmail": "addarqthniee@gmail.com",
         "customerEmail": "addarqthniee@gmail.com",
         "date": "24 Dec 2026",
         "isoDate": "2026-12-24",
         "timestamp": "2026-12-23T16:35:29.916Z",
-        "updatedAt": "24 Dec 2026, 12:35 am",
+        "updatedAt": "25 Dec 2026, 10:57 pm",
         "trackingHistory": [
+            {
+                "status": "Delivered",
+                "note": "Parcel successfully delivered to recipient.",
+                "timestamp": "25 Dec 2026, 10:57 pm"
+            },
             {
                 "status": "Order Placed",
                 "note": "Payment confirmed (FPX (Maybank2u)) and product stock reserved.",
