@@ -7882,9 +7882,9 @@
           autoColor: id !== "prod-fnb-1",
           rough: 0.42,
           clearcoat: 0.18,
-          frontCrop: { x0: 0.16, x1: 0.84, y0: 0.20, y1: 0.94 },
-          backCrop: { x0: 0.14, x1: 0.86, y0: 0.16, y1: 0.92 },
-          labelBand: { y0: 0.0, y1: 1.0, panelW: 0.47 },
+          frontCrop: { x0: 0.15, x1: 0.85, y0: 0.165, y1: 0.985 },
+          backCrop: { x0: 0.14, x1: 0.86, y0: 0.15, y1: 0.94 },
+          labelBand: { y0: 0.085, y1: 0.985, panelW: 0.48 },
         };
       }
 
@@ -8401,6 +8401,7 @@
       const tex = new window.THREE.CanvasTexture(canvas);
       if (window.THREE.SRGBColorSpace) tex.colorSpace = window.THREE.SRGBColorSpace;
       tex.wrapS = window.THREE.RepeatWrapping;
+      tex.anisotropy = 8;
       tex.minFilter = window.THREE.LinearMipmapLinearFilter;
       tex.magFilter = window.THREE.LinearFilter;
       tex.needsUpdate = true;
@@ -8528,13 +8529,81 @@
         fillLight.position.set(-5.2, 2.5, 4.0);
         scene.add(fillLight);
 
-        const rimLight = new THREE.DirectionalLight(0xebd08b, 1.15);
+        const rimLight = new THREE.DirectionalLight(0xebd08b, 1.25);
         rimLight.position.set(-1.5, 4.8, -5.5);
         scene.add(rimLight);
+
+        // Procedural Luxury Product Photography Studio Softbox Environment (PMREM)
+        let pmremGen = null;
+        let studioEnvRT = null;
+        try {
+          if (THREE.PMREMGenerator) {
+            pmremGen = new THREE.PMREMGenerator(renderer);
+            const envScene = new THREE.Scene();
+            envScene.background = new THREE.Color(0x0b1c1f);
+            // Overhead softbox
+            const topBox = new THREE.Mesh(
+              new THREE.PlaneGeometry(14, 14),
+              new THREE.MeshBasicMaterial({ color: 0xfffaf0, side: THREE.DoubleSide })
+            );
+            topBox.position.set(0, 7, 0);
+            topBox.rotation.x = Math.PI / 2;
+            envScene.add(topBox);
+            // Left warm champagne key softbox
+            const leftBox = new THREE.Mesh(
+              new THREE.PlaneGeometry(8, 12),
+              new THREE.MeshBasicMaterial({ color: 0xfff2d6, side: THREE.DoubleSide })
+            );
+            leftBox.position.set(-7, 2, 4);
+            leftBox.lookAt(0, 0, 0);
+            envScene.add(leftBox);
+            // Right cool studio fill strip
+            const rightBox = new THREE.Mesh(
+              new THREE.PlaneGeometry(6, 12),
+              new THREE.MeshBasicMaterial({ color: 0xd9f5f5, side: THREE.DoubleSide })
+            );
+            rightBox.position.set(7.5, 1.5, 3);
+            rightBox.lookAt(0, 0, 0);
+            envScene.add(rightBox);
+            // Rear gold rim strip
+            const backStrip = new THREE.Mesh(
+              new THREE.PlaneGeometry(10, 4),
+              new THREE.MeshBasicMaterial({ color: 0xe6c77c, side: THREE.DoubleSide })
+            );
+            backStrip.position.set(0, 3, -7);
+            backStrip.lookAt(0, 0, 0);
+            envScene.add(backStrip);
+
+            studioEnvRT = pmremGen.fromScene(envScene, 0.04);
+            scene.environment = studioEnvRT.texture;
+          }
+        } catch (envErr) {}
 
         const spec = get3DPackagingSpec(product);
         const productGroup = new THREE.Group();
         scene.add(productGroup);
+
+        // Soft Ambient Occlusion Contact Shadow beneath product base
+        try {
+          const shCan = document.createElement("canvas");
+          shCan.width = 256;
+          shCan.height = 256;
+          const shCtx = shCan.getContext("2d");
+          const shGrad = shCtx.createRadialGradient(128, 128, 14, 128, 128, 124);
+          shGrad.addColorStop(0, "rgba(0,0,0,0.48)");
+          shGrad.addColorStop(0.55, "rgba(0,0,0,0.18)");
+          shGrad.addColorStop(1, "rgba(0,0,0,0)");
+          shCtx.fillStyle = shGrad;
+          shCtx.fillRect(0, 0, 256, 256);
+          const shTex = new THREE.CanvasTexture(shCan);
+          const shDisc = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.6, 2.6),
+            new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })
+          );
+          shDisc.rotation.x = -Math.PI / 2;
+          shDisc.position.y = -(spec.height || 1.8) * 0.5 - 0.14;
+          scene.add(shDisc);
+        } catch (shErr) {}
 
         const bodyMat = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(spec.bottleColor),
@@ -8559,12 +8628,14 @@
           clearcoat: spec.clearcoat,
         });
 
+        const isGoldCap = spec.shape === "capsule_jar" || spec.shape === "foam_pump" || spec.shape === "tub";
         const capMat = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(spec.capColor),
-          roughness: spec.shape === "capsule_jar" || spec.shape === "foam_pump" || spec.shape === "tub" ? 0.24 : 0.28,
-          metalness: spec.shape === "capsule_jar" || spec.shape === "foam_pump" ? 0.55 : spec.shape === "tub" ? 0.22 : 0.08,
-          clearcoat: 0.45,
-          clearcoatRoughness: 0.18,
+          roughness: isGoldCap ? 0.24 : 0.30,
+          metalness: isGoldCap ? 0.68 : 0.10,
+          clearcoat: isGoldCap ? 0.65 : 0.40,
+          clearcoatRoughness: 0.20,
+          envMapIntensity: isGoldCap ? 1.35 : 0.95,
         });
 
         const clearPlasticMat = new THREE.MeshPhysicalMaterial({
@@ -10772,12 +10843,12 @@
                         <div>
                           {/* Standalone Real HD 3D Product (Zero Background Box) */}
                           <div className="relative w-[220px] h-[265px] sm:w-[280px] sm:h-[325px] flex items-center justify-center">
-                            <div className={`inline-flex rounded-[26px] bg-white p-2.5 border transition-all duration-500 overflow-hidden ${isActive ? "border-gold-light/70 shadow-[0_24px_48px_-14px_rgba(11,59,60,0.24)] scale-[1.03]" : "border-sand-warm/80 shadow-[0_12px_26px_-12px_rgba(11,59,60,0.14)]"}`}>
+                            <div className={`w-[205px] h-[250px] sm:w-[250px] sm:h-[300px] flex items-center justify-center rounded-[26px] bg-white p-3.5 border transition-all duration-500 overflow-hidden ${isActive ? "border-gold-light/70 shadow-[0_24px_48px_-14px_rgba(11,59,60,0.24)] scale-[1.03]" : "border-sand-warm/80 shadow-[0_12px_26px_-12px_rgba(11,59,60,0.14)]"}`}>
                               <img
                                 src={cardImg}
                                 alt={prod.name}
                                 draggable="false"
-                                className="ocevia-hd-img block max-w-[195px] max-h-[240px] sm:max-w-[250px] sm:max-h-[295px] w-auto h-auto object-contain"
+                                className="ocevia-hd-img w-full h-full object-contain"
                               />
                             </div>
 
@@ -11305,12 +11376,7 @@
                     className="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.04]"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ocean-deep/45 via-transparent to-transparent" />
-                  <div className="absolute bottom-5 left-5 px-4 py-2 rounded-full bg-white/88 backdrop-blur-md border border-white/60 shadow-md inline-flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-gold-gamat" />
-                    <span className="text-[11px] font-semibold tracking-wide text-ocean-deep">
-                      Padang Matsirat, Langkawi
-                    </span>
-                  </div>
+                  <div className="absolute bottom-4 left-4 z-10 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-ocean-deep/85 backdrop-blur-md border border-white/30 text-white text-xs font-semibold shadow-lg"><span className="w-2 h-2 rounded-full bg-gold-light" />Padang Matsirat, Langkawi</div>
                 </div>
               </div>
             </div>
