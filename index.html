@@ -5411,6 +5411,203 @@
     }
 
     // ==================== FULL-PAGE PRODUCT DETAIL VIEW ====================
+    // Deterministic unique Malay & English Malaysian human reviews per product (12-16 unique reviews each)
+    function getUniqueSeededReviewsForProduct(product) {
+      if (!product) return [];
+      const pid = String(product.id || product.name || "ocevia");
+      let seed = 0;
+      for (let i = 0; i < pid.length; i++) seed = (seed * 31 + pid.charCodeAt(i)) >>> 0;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+
+      const shortName = String(product.name || "Ocevia product").replace(/^Ocevia\s+/i, "").trim();
+      const cat = product.category || "Beauty & Skincare";
+
+      const names = [
+        "Nurul Aina", "Daniel Tan", "Siti Hajar", "Hafiz Rosli", "Farah Nabila",
+        "Chloe Lim", "Aisyah Syafiqah", "Nadia Amir", "Amira Zulkifli", "Jason Ong",
+        "Syazwani Rahman", "Priya Devi", "Encik Faizal", "Melissa Chia", "Puan Rohana",
+        "Ariff Hakim", "Zulaikha Ismail", "Kevin Raj", "Haji Salleh", "Hannah Yusof",
+        "Irfan Hakim", "Mei Ling", "Nabilah Husna", "Rizal Azman", "Shalini Nair",
+        "Fatin Nadhirah", "Darren Chong", "Khairul Anuar", "Liyana Sofea", "Wei Jie",
+        "Azizah Omar", "Haziq Fikri"
+      ];
+
+      // Shuffle names uniquely per product
+      const shuffledNames = names.slice();
+      for (let i = shuffledNames.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        const tmp = shuffledNames[i];
+        shuffledNames[i] = shuffledNames[j];
+        shuffledNames[j] = tmp;
+      }
+
+      const poolByCat = {
+        "Food & Beverages": {
+          five: [
+            `Memang sedap ${shortName} ni! Langsung tak ada bau hanyir gamat, anak-anak kat rumah pun suka sangat.`,
+            `Honestly surprised how good ${shortName} tastes. Fresh, balanced, and not overly sweet. Will repeat order!`,
+            `Beli ${shortName} untuk mak ayah cuba, diorang puji sedap dan rasa lebih bertenaga. Packing sangat kemas.`,
+            `Repeat order kali kedua untuk ${shortName}. Penghantaran dari Langkawi cepat, sampai dalam keadaan elok.`,
+            `Super tasty and clean ingredients! Love that ${shortName} is JAKIM Halal certified and USM lab-verified.`,
+            `Berbaloi sangat beli ${shortName}, satu family boleh kongsi. Rasa asli dan tak muak langsung.`,
+            `My friends tried ${shortName} at my house and immediately asked for the link. Packaging looks really premium.`,
+            `Puas hati gila dengan ${shortName}! Bubble wrap tebal, parcel sampai KL dalam 2 hari je.`,
+            `Great healthy snack option for the office. ${shortName} tastes natural and doesn't feel heavy at all.`,
+            `First time cuba ${shortName} sebab kawan recommend, memang tak menyesal. Confirm beli lagi bulan depan!`,
+            `Sedap dan berkualiti tinggi. Tarikh luput pun masih panjang, terima kasih OCEVIA Langkawi!`
+          ],
+          four: [
+            `Rasa ${shortName} memang sedap dan segar, cuma harap lepas ni ada pek family saiz lebih besar.`,
+            `Good quality ${shortName} and fast delivery to Penang. Taste is smooth and natural, worth the price.`,
+            `Overall sangat puas hati dengan ${shortName}. Penghantaran ambil masa 3 hari ke Johor tapi barang elok.`
+          ],
+          three: [
+            `${shortName} sedap dan berkualiti, cuma kotak luar ada kemek sikit masa kurier hantar. Nasib baik dalam selamat.`
+          ]
+        },
+        "Beauty & Skincare": {
+          five: [
+            `Texture ${shortName} ringan gila, cepat meresap dan tak melekit langsung! Sesuai sangat untuk kulit sensitif.`,
+            `Been using ${shortName} for two weeks and my skin feels much calmer and hydrated. Love that it's USM verified.`,
+            `Repeat order kali kedua untuk ${shortName}. Bau lembut je, botol pun nampak mewah macam brand antarabangsa.`,
+            `Sangat serasi dengan kulit saya yang mudah naik merah. Lepas pakai ${shortName}, muka rasa lembut dan lembap.`,
+            `Really gentle formula! ${shortName} absorbs fast under Malaysia's humid weather without leaving any greasy finish.`,
+            `Penghantaran pantas dari Langkawi, ${shortName} dibungkus kemas dengan seal rapi. Tiada bocor langsung.`,
+            `My sister recommended ${shortName} and I'm so glad I tried it. Skin barrier feels noticeably healthier now.`,
+            `Baru seminggu pakai ${shortName}, dah nampak kulit makin sekata dan tak kering kat bahagian pipi.`,
+            `Clean marine skincare that actually works. ${shortName} is now a permanent part of my morning routine.`,
+            `Suka sangat sebab ${shortName} ada sijil Halal JAKIM dan ujian makmal USM — rasa yakin nak pakai hari-hari.`,
+            `Worth every ringgit! ${shortName} feels cooling and soothing right after being outdoors in the sun.`
+          ],
+          four: [
+            `${shortName} sangat selesa dipakai dan tak melekit. Cuma harap ada versi travel size lebih banyak.`,
+            `Nice soothing effect from ${shortName}. Arrived neatly sealed, took about 3 days to reach Selangor.`,
+            `Kualiti ${shortName} memang bagus untuk kulit kering, bau pun sangat halus dan semula jadi.`
+          ],
+          three: [
+            `Produk ${shortName} ok dan lembut pada kulit, cuma kesan pencerahan ambil masa sikit — kena konsisten pakai.`
+          ]
+        },
+        "Personal Care & Bath": {
+          five: [
+            `Lepas guna ${shortName}, kulit rasa lembap dan segar sepanjang hari — tak kering macam produk biasa!`,
+            `Super gentle for daily use. ${shortName} lathers smoothly and leaves a clean, spa-like coastal scent.`,
+            `Satu family suka pakai ${shortName}. Botol kukuh, packing kemas dengan bubble wrap tebal. Terbaik!`,
+            `Finally found a gentle daily formula that doesn't irritate my sensitive skin. ${shortName} is amazing.`,
+            `Bau ${shortName} wangi lembut macam spa kat Langkawi. Lepas mandi rasa tenang dan selesa sangat.`,
+            `Fast shipping from Langkawi! ${shortName} arrived sealed tightly with zero leakage. Very happy with this.`,
+            `Dah masuk botol kedua pakai ${shortName}. Memang berbaloi dengan harga dan tahan lama.`,
+            `My kids and parents both use ${shortName} without any dryness. Authentic gamat quality you can feel.`,
+            `Rasa bersih dan lembut je lepas guna ${shortName}. Kualiti setanding jenama farmasi mahal.`,
+            `Love the natural formulation of ${shortName}. No harsh chemical smell and rinses off cleanly.`,
+            `Penghantaran laju, servis seller mantap, dan ${shortName} memang sangat memuaskan hati.`
+          ],
+          four: [
+            `${shortName} lembut pada kulit dan bau sedap. Penghantaran ke Sabah ambil masa sikit tapi dibungkus elok.`,
+            `Very pleasant daily wash. ${shortName} works well and feels mild, would love a refill pouch option soon.`,
+            `Buih ${shortName} halus dan tak pedihkan kulit. Harga berpatutan untuk kualiti gamat asli.`
+          ],
+          three: [
+            `${shortName} bagus dan tak keringkan kulit, cuma baunya agak ringan bagi yang suka wangian kuat.`
+          ]
+        },
+        "Health & Supplements": {
+          five: [
+            `Alhamdulillah lepas konsisten amal ${shortName} lebih seminggu, badan rasa lebih ringan dan bertenaga.`,
+            `Bought ${shortName} for my parents and they really love it. Reassuring that it is JAKIM Halal & USM tested.`,
+            `Sangat sesuai untuk tenaga harian dan pemulihan badan. ${shortName} sampai cepat, tarikh luput pun panjang.`,
+            `Easy to take every day and doesn't have any strong fishy aftertaste. ${shortName} is genuinely high quality.`,
+            `Dah repeat order untuk mak di kampung — mak kata lepas amal ${shortName}, bangun pagi rasa lebih segar.`,
+            `Authentic Langkawi gamat emas! Packaging ${shortName} sangat kemas dan ada kod batch untuk semakan COA.`,
+            `Really impressed with ${shortName}. Feeling less fatigued during long workdays and digestion feels smoother.`,
+            `Servis pantas, parcel sampai dalam 2 hari. ${shortName} memang produk kesihatan yang boleh dipercayai.`,
+            `Great daily wellness addition. ${shortName} arrived well-sealed with clear dosage instructions on the label.`,
+            `Beli masa promo SAVE10, sangat berbaloi! ${shortName} rasa sedap dan mudah diamalkan setiap pagi.`,
+            `Kualiti premium dan bersih. Rasa yakin sebab ada laporan makmal USM dan sijil Halal rasmi.`
+          ],
+          four: [
+            `${shortName} mudah diamalkan dan berkualiti. Cuma harap ada pek kombo 3 kotak dengan harga lebih jimat.`,
+            `Good authentic supplement, neatly packed and delivered promptly. Will restock ${shortName} next month.`,
+            `Rasa ${shortName} ok dan selesa di perut, penghantaran ke Melaka sangat teratur.`
+          ],
+          three: [
+            `Barang ${shortName} sampai dalam keadaan baik dan original, baru mula cuba beberapa hari jadi masih lihat kesannya.`
+          ]
+        },
+        "Topical & First Aid": {
+          five: [
+            `Wajib simpan satu ${shortName} kat rumah! Hari tu terkena minyak panas sikit, sapu ni cepat sejuk dan lega.`,
+            `Really effective! Used ${shortName} after jogging and on minor skin irritation — absorbs nicely without greasiness.`,
+            `Gamat asli Langkawi memang lain macam kesan dia. Sapu ${shortName} rasa cepat lega dan selesa.`,
+            `Very handy to keep in my handbag and car. ${shortName} is gentle on kids too and doesn't sting at all.`,
+            `Repeat beli ${shortName} untuk stok rumah dan hadiah kat mak mertua. Pembungkusan sangat selamat, tak bocor.`,
+            `Fast relief and soothing feel! ${shortName} has a clean herbal scent without that overpowering oily smell.`,
+            `Penghantaran super laju dari Langkawi! Botol ${shortName} dibalut tebal, sampai KL dalam keadaan sempurna.`,
+            `Terbaik untuk kulit kering dan gatal-gatal ringan. Lepas sapu ${shortName}, cepat nampak reda.`,
+            `High-quality traditional Malaysian gamat modernized properly. ${shortName} is lab-verified and reliable.`,
+            `Sangat membantu bila anak jatuh luka kecil atau gigitan serangga. ${shortName} memang penyelamat kat rumah.`,
+            `Puas hati 100%! Tekstur ${shortName} senang disapu dan cepat meresap, tak comot baju.`
+          ],
+          four: [
+            `${shortName} memang berkesan dan cepat melegakan. Cuma botol cepat habis sebab satu rumah pakai!`,
+            `Solid first-aid essential. ${shortName} arrived well-protected and works gently on sensitive skin.`,
+            `Kesan ${shortName} bagus dan tak panas sangat, sesuai untuk kegunaan harian seisi keluarga.`
+          ],
+          three: [
+            `${shortName} berkesan untuk kegunaan ringan, penghantaran ambil masa 4 hari tapi pembungkusan kemas.`
+          ]
+        }
+      };
+
+      const catPool = poolByCat[cat] || poolByCat["Beauty & Skincare"];
+      const count = 12 + (seed % 5); // 12 to 16 unique reviews per product
+      const numThree = 1;
+      const numFour = Math.min(3, Math.max(2, Math.floor(count * 0.2)));
+      const numFive = Math.max(1, count - numFour - numThree);
+
+      const pickRotated = (arr, n, offset) => {
+        const out = [];
+        for (let i = 0; i < n; i++) out.push(arr[(offset + i) % arr.length]);
+        return out;
+      };
+
+      const off5 = Math.floor(rand() * catPool.five.length);
+      const off4 = Math.floor(rand() * catPool.four.length);
+      const off3 = Math.floor(rand() * catPool.three.length);
+
+      const items = [
+        ...pickRotated(catPool.five, numFive, off5).map((c) => ({ rating: 5, comment: c })),
+        ...pickRotated(catPool.four, numFour, off4).map((c) => ({ rating: 4, comment: c })),
+        ...pickRotated(catPool.three, numThree, off3).map((c) => ({ rating: 3, comment: c })),
+      ];
+
+      // Interleave deterministically so 5/4/3 star reviews appear naturally across dates
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        const t = items[i];
+        items[i] = items[j];
+        items[j] = t;
+      }
+
+      const dates = [
+        "24 Dec 2026", "22 Dec 2026", "20 Dec 2026", "18 Dec 2026",
+        "16 Dec 2026", "14 Dec 2026", "12 Dec 2026", "10 Dec 2026",
+        "08 Dec 2026", "06 Dec 2026", "04 Dec 2026", "02 Dec 2026",
+        "29 Nov 2026", "26 Nov 2026", "22 Nov 2026", "18 Nov 2026"
+      ];
+
+      return items.map((item, idx) => ({
+        id: `seed-${pid}-${idx}`,
+        author: shuffledNames[idx % shuffledNames.length],
+        date: dates[idx % dates.length],
+        rating: item.rating,
+        comment: item.comment,
+        isCustomerReview: false,
+      }));
+    }
     function ProductDetailPage() {
       const { activeProduct, products, navigate, openCategory, addToCart, openCoa, productReviews,
         addProductReview,
@@ -5418,6 +5615,15 @@
       const [qty, setQty] = useState(1);
       const [reviewRating, setReviewRating] = useState(5);
       const [reviewComment, setReviewComment] = useState("");
+      const [reviewStarFilter, setReviewStarFilter] = useState("all");
+      const [showAllReviews, setShowAllReviews] = useState(false);
+      const [reviewPage, setReviewPage] = useState(1);
+
+      useEffect(() => {
+        setReviewStarFilter("all");
+        setShowAllReviews(false);
+        setReviewPage(1);
+      }, [activeProduct && activeProduct.id]);
       const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
       const [activeImgIdx, setActiveImgIdx] = useState(0);
       const [showArInspector, setShowArInspector] = useState(false);
@@ -5627,7 +5833,7 @@
                   <StockBadge product={product} />
                   <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-gamat ml-auto">
                     <Icon name="Star" className="w-4 h-4 fill-current" />
-                    {product.rating.toFixed(1)} ({(16 + (String(product.id || "").split("").reduce((a, c) => a + c.charCodeAt(0), 0) % 9)) + ((productReviews && productReviews[product.id]) ? productReviews[product.id].length : 0)} verified reviews)
+                    {(() => { const _seed = getUniqueSeededReviewsForProduct(product); const _cust = (productReviews && productReviews[product.id]) || []; const _all = [..._cust, ..._seed]; const _avg = _all.length > 0 ? (_all.reduce((s, r) => s + Number(r.rating || 5), 0) / _all.length) : (product.rating || 4.9); return `${_avg.toFixed(1)} (${_all.length} reviews)`; })()}
                   </span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -5816,107 +6022,260 @@
             </div>
           </div>
 
-          {/* Verified Buyer Reviews (Realistic ~20 Count + Natural Malay & English Malaysian Reviews) */}
+          {/* Buyer Reviews — Luxury Summary Card + 4 Default / Max 10 Per Page Pagination + Star Filter */}
           {(() => {
-            const customReviews = (productReviews && productReviews[product.id]) || [];
-            const idHash = String(product.id || "").split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-            const baseCount = 16 + (idHash % 9); // Realistic 16 to 24 reviews
-            const totalReviewsCount = baseCount + customReviews.length;
+            const customReviews = ((productReviews && productReviews[product.id]) || []).map((r) => ({
+              ...r,
+              isCustomerReview: true,
+            }));
+            const seededReviews = getUniqueSeededReviewsForProduct(product);
+            const allReviews = [...customReviews, ...seededReviews];
+            const totalReviewsCount = allReviews.length;
+            const liveAvgRating =
+              totalReviewsCount > 0
+                ? allReviews.reduce((s, r) => s + Number(r.rating || 5), 0) / totalReviewsCount
+                : (product.rating || 4.9);
 
-            const reviewsByCat = {
-              "Food & Beverages": [
-                { id: "s1", author: "Nurul Aina", date: "19 Dec 2026", rating: 5, comment: "Sedap sangat! Langsung tak ada bau hanyir gamat, anak-anak kat rumah pun suka. Packing pun kemas, sampai cepat dari Langkawi." },
-                { id: "s2", author: "Daniel Tan", date: "15 Dec 2026", rating: 5, comment: "Honestly surprised how good this tastes. Not too sweet and feels really fresh. Already planning my second order." },
-                { id: "s3", author: "Siti Hajar", date: "11 Dec 2026", rating: 5, comment: "Beli untuk mak ayah cuba, diorang cakap sedap dan rasa lebih bertenaga. Seller bungkus elok dengan bubble wrap tebal." },
-                { id: "s4", author: "Hafiz Rosli", date: "06 Dec 2026", rating: 4, comment: "Good quality and fast delivery to Penang. Taste is smooth and natural, worth the price." },
-              ],
-              "Beauty & Skincare": [
-                { id: "s1", author: "Farah Nabila", date: "20 Dec 2026", rating: 5, comment: "Texture ringan gila, cepat meresap dan tak melekit langsung! Kulit saya jenis sensitif tapi pakai ni memang serasi, makin lembut." },
-                { id: "s2", author: "Chloe Lim", date: "16 Dec 2026", rating: 5, comment: "Been using this for two weeks and my redness calmed down a lot. Love that it is gentle and USM lab-verified." },
-                { id: "s3", author: "Aisyah Syafiqah", date: "12 Dec 2026", rating: 5, comment: "Repeat order kali kedua dah. Bau dia wangi lembut je, packaging nampak premium macam brand mahal. Penghantaran pun laju!" },
-                { id: "s4", author: "Nadia Amir", date: "08 Dec 2026", rating: 4, comment: "Very soothing on dry skin after being under the sun. Bottle arrived sealed nicely with no leakage." },
-              ],
-              "Personal Care & Bath": [
-                { id: "s1", author: "Amira Zulkifli", date: "21 Dec 2026", rating: 5, comment: "Lepas mandi kulit rasa lembap je, tak kering macam sabun biasa. Bau dia fresh macam spa kat Langkawi, satu family suka!" },
-                { id: "s2", author: "Jason Ong", date: "17 Dec 2026", rating: 5, comment: "Super gentle for daily use. My dry skin feels much smoother now and the pump bottle is really sturdy." },
-                { id: "s3", author: "Syazwani Rahman", date: "10 Dec 2026", rating: 5, comment: "Memang puas hati, packing sangat kemas dan sampai dalam keadaan baik. Berbaloi sangat dengan harga." },
-                { id: "s4", author: "Priya Devi", date: "05 Dec 2026", rating: 5, comment: "Nice subtle scent and lathers well without irritating sensitive skin. Fast shipping to Selangor." },
-              ],
-              "Health & Supplements": [
-                { id: "s1", author: "Encik Faizal", date: "20 Dec 2026", rating: 5, comment: "Alhamdulillah lepas konsisten amal seminggu lebih, badan rasa lebih ringan dan senang bangun pagi. Original gamat emas Langkawi." },
-                { id: "s2", author: "Melissa Chia", date: "14 Dec 2026", rating: 5, comment: "Bought this for my parents and they really like it. Easy to take daily and reassuring that it is JAKIM Halal & USM tested." },
-                { id: "s3", author: "Puan Rohana", date: "09 Dec 2026", rating: 5, comment: "Sangat sesuai untuk tenaga harian dan pemulihan badan. Barang sampai cepat, tarikh luput pun masih panjang." },
-                { id: "s4", author: "Ariff Hakim", date: "04 Dec 2026", rating: 4, comment: "Great quality supplement, neatly sealed and authentic. Will definitely restock next month." },
-              ],
-              "Topical & First Aid": [
-                { id: "s1", author: "Zulaikha Ismail", date: "22 Dec 2026", rating: 5, comment: "Wajib simpan satu kat rumah! Hari tu terkena minyak panas sikit, sapu ni cepat sejuk dan cepat baik. Memang terbaik." },
-                { id: "s2", author: "Kevin Raj", date: "16 Dec 2026", rating: 5, comment: "Really effective for minor cuts and sore muscles after jogging. Absorbs nicely without leaving a greasy mess." },
-                { id: "s3", author: "Haji Salleh", date: "11 Dec 2026", rating: 5, comment: "Gamat asli Langkawi memang lain macam kesan dia. Sapu kat lutut dan sendi rasa lega. Penghantaran pun sangat pantas." },
-                { id: "s4", author: "Hannah Yusof", date: "07 Dec 2026", rating: 5, comment: "Very handy to keep in the handbag or car. Gentle on kids too and doesn't sting at all." },
-              ],
-            };
+            const countByStar = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+            allReviews.forEach((r) => {
+              const st = Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)));
+              countByStar[st] = (countByStar[st] || 0) + 1;
+            });
 
-            const seededReviews = reviewsByCat[product.category] || reviewsByCat["Beauty & Skincare"];
-            const allDisplayedReviews = [...customReviews, ...seededReviews];
+            const filteredReviews =
+              reviewStarFilter === "all"
+                ? allReviews
+                : allReviews.filter((r) => Math.round(Number(r.rating) || 5) === Number(reviewStarFilter));
 
-            const weightedSum =
-              (product.rating || 4.9) * baseCount +
-              customReviews.reduce((s, r) => s + Number(r.rating || 5), 0);
-            const liveAvgRating = totalReviewsCount > 0 ? weightedSum / totalReviewsCount : (product.rating || 4.9);
+            const REVIEWS_PER_PAGE = 10;
+            const totalReviewPages = Math.max(1, Math.ceil(filteredReviews.length / REVIEWS_PER_PAGE));
+            const safeReviewPage = Math.min(reviewPage, totalReviewPages);
+
+            const visibleReviews = showAllReviews
+              ? filteredReviews.slice((safeReviewPage - 1) * REVIEWS_PER_PAGE, safeReviewPage * REVIEWS_PER_PAGE)
+              : filteredReviews.slice(0, 4);
 
             return (
-              <section className="pt-8 border-t border-sand-warm space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                  <h2 className="font-serif text-3xl font-bold text-ocean-deep">
-                    Buyer Reviews ({totalReviewsCount})
-                  </h2>
-                  <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white border border-sand-warm shadow-xs">
-                    <span className="text-2xl font-extrabold text-ocean-deep">{liveAvgRating.toFixed(1)}</span>
-                    <div>
-                      <div className="flex items-center gap-0.5 text-gold-gamat">
-                        {[1, 2, 3, 4, 5].map((s) => (
-                          <Icon key={s} name="Star" className={`w-3.5 h-3.5 ${s <= Math.round(liveAvgRating) ? "fill-current" : "opacity-30"}`} />
-                        ))}
+              <section className="pt-10 border-t border-sand-warm space-y-6">
+                {/* Elevated Rating Overview & Star Breakdown Card */}
+                <div className="relative overflow-hidden bg-white rounded-3xl border border-sand-warm/90 shadow-[0_14px_38px_-18px_rgba(11,59,60,0.12)]">
+                  <div className="h-1 bg-gradient-to-r from-ocean-deep via-ocean-lagoon to-gold-gamat" />
+                  <div className="p-6 sm:p-7 grid md:grid-cols-12 gap-6 items-center">
+                    {/* Left: Score & Headline */}
+                    <div className="md:col-span-4 space-y-2 md:border-r md:border-sand-warm/80 md:pr-6">
+                      <h2 className="font-serif text-3xl font-bold text-ocean-deep leading-tight">
+                        Buyer Reviews ({totalReviewsCount})
+                      </h2>
+                      <div className="flex items-center gap-3.5 pt-1">
+                        <span className="font-serif text-5xl font-bold text-ocean-deep leading-none">
+                          {liveAvgRating.toFixed(1)}
+                        </span>
+                        <div>
+                          <div className="flex items-center gap-0.5 text-gold-gamat">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <Icon key={s} name="Star" className={`w-4 h-4 ${s <= Math.round(liveAvgRating) ? "fill-current" : "opacity-25"}`} />
+                            ))}
+                          </div>
+                          <p className="text-xs text-slateink-muted font-medium mt-1">
+                            Based on {totalReviewsCount} customer ratings
+                          </p>
+                        </div>
                       </div>
-                      <p className="text-[10px] text-slateink-muted font-medium">
-                        {totalReviewsCount} verified ratings
+                    </div>
+
+                    {/* Middle: Interactive Star Distribution Bars */}
+                    <div className="md:col-span-4 space-y-1.5">
+                      {[5, 4, 3, 2, 1].map((star) => {
+                        const pct = totalReviewsCount > 0 ? Math.round((countByStar[star] / totalReviewsCount) * 100) : 0;
+                        const active = reviewStarFilter === star;
+                        return (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => { setReviewStarFilter(active ? "all" : star); setReviewPage(1); }}
+                            className={`w-full flex items-center gap-2.5 text-xs group py-0.5 rounded-lg px-1.5 transition ${
+                              active ? "bg-ocean-mist/40" : "hover:bg-sand-cream/70"
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-1 font-bold text-ocean-deep w-9 shrink-0">
+                              {star} <Icon name="Star" className="w-3 h-3 fill-current text-gold-gamat" />
+                            </span>
+                            <div className="flex-1 h-2 rounded-full bg-sand-cream overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-ocean-deep to-gold-gamat transition-all duration-500"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="w-7 text-right text-[11px] font-semibold text-slateink-muted">
+                              {countByStar[star]}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Right: Filter Pills */}
+                    <div className="md:col-span-4 space-y-2.5">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ocean-lagoon">
+                        Filter by Star Rating
                       </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => { setReviewStarFilter("all"); setReviewPage(1); }}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                            reviewStarFilter === "all"
+                              ? "bg-ocean-deep text-white border-ocean-deep shadow-xs"
+                              : "bg-sand-cream/50 text-ocean-deep border-sand-warm hover:border-ocean-deep/40"
+                          }`}
+                        >
+                          All ({totalReviewsCount})
+                        </button>
+                        {[5, 4, 3, 2, 1].map((star) => {
+                          const active = reviewStarFilter === star;
+                          return (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => { setReviewStarFilter(star); setReviewPage(1); }}
+                              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                                active
+                                  ? "bg-ocean-deep text-gold-light border-ocean-deep shadow-xs"
+                                  : "bg-sand-cream/50 text-ocean-deep border-sand-warm hover:border-ocean-deep/40"
+                              }`}
+                            >
+                              <span>{star}</span>
+                              <Icon name="Star" className="w-3 h-3 fill-current text-gold-gamat" />
+                              <span className={active ? "text-white/90" : "text-slateink-muted"}>
+                                ({countByStar[star]})
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Published Verified Reviews List */}
-                <div className="grid md:grid-cols-2 gap-4">
-                  {allDisplayedReviews.map((rev) => (
-                    <div
-                      key={rev.id}
-                      className="bg-white rounded-2xl border border-sand-warm p-4 sm:p-5 shadow-xs space-y-2.5"
+                {/* Published Reviews Grid (4 Default, or Max 10 Per Page When Expanded) */}
+                {filteredReviews.length === 0 ? (
+                  <div className="bg-white rounded-3xl border border-dashed border-sand-warm p-10 text-center">
+                    <p className="text-sm font-bold text-ocean-deep">
+                      No {reviewStarFilter}-star reviews for {product.name} yet.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => { setReviewStarFilter("all"); setReviewPage(1); }}
+                      className="mt-3 px-5 py-2 rounded-full bg-ocean-deep text-white text-xs font-semibold hover:bg-ocean-lagoon transition"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-ocean-deep text-gold-light font-bold text-xs flex items-center justify-center">
-                            {(rev.author || "C").charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-ocean-deep">{rev.author}</span>
-                              
+                      Show All Reviews ({totalReviewsCount})
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid md:grid-cols-2 gap-4">
+                      {visibleReviews.map((rev) => (
+                        <div
+                          key={rev.id}
+                          className={`group bg-white rounded-2xl border p-5 shadow-xs hover:shadow-md hover:border-ocean-deep/30 transition-all duration-200 flex flex-col justify-between gap-3 ${
+                            rev.isCustomerReview ? "border-gold-light ring-1 ring-gold-light/40 bg-gradient-to-br from-white to-gold-pale/30" : "border-sand-warm/90"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-ocean-deep to-ocean-lagoon text-gold-light font-bold text-xs flex items-center justify-center ring-2 ring-gold-light/30 shrink-0">
+                                {(rev.author || "C").charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <span className="text-xs font-bold text-ocean-deep block leading-tight">
+                                  {rev.author}
+                                </span>
+                                <p className="text-[10px] text-slateink-muted mt-0.5">{rev.date}</p>
+                              </div>
                             </div>
-                            <p className="text-[10px] text-slateink-muted">{rev.date}</p>
+                            <div className="flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-sand-cream/80 border border-sand-warm/70 text-gold-gamat shrink-0">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Icon key={s} name="Star" className={`w-3 h-3 ${s <= rev.rating ? "fill-current" : "opacity-25"}`} />
+                              ))}
+                            </div>
                           </div>
+                          <p className="text-xs sm:text-[13.5px] text-slateink leading-relaxed">
+                            {rev.comment}
+                          </p>
                         </div>
-                        <div className="flex items-center gap-0.5 text-gold-gamat">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <Icon key={s} name="Star" className={`w-3.5 h-3.5 ${s <= rev.rating ? "fill-current" : "opacity-25"}`} />
-                          ))}
-                        </div>
-                      </div>
-                      <p className="text-xs sm:text-sm text-slateink leading-relaxed">
-                        {rev.comment}
-                      </p>
+                      ))}
                     </div>
-                  ))}
-                </div>
+
+                    {/* Footer Controls: View All (4 -> 10/page) + Numbered Pagination */}
+                    {filteredReviews.length > 4 && (
+                      <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        {!showAllReviews ? (
+                          <div className="w-full text-center">
+                            <button
+                              type="button"
+                              onClick={() => { setShowAllReviews(true); setReviewPage(1); }}
+                              className="px-7 py-2.5 rounded-full bg-ocean-deep hover:bg-ocean-lagoon text-white text-xs font-bold shadow-md hover:-translate-y-0.5 transition-all inline-flex items-center gap-2"
+                            >
+                              View All {filteredReviews.length} Reviews
+                              <Icon name="ChevronDown" className="w-3.5 h-3.5 text-gold-light" />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="text-xs text-slateink-muted font-medium">
+                              Showing {(safeReviewPage - 1) * REVIEWS_PER_PAGE + 1}–{Math.min(safeReviewPage * REVIEWS_PER_PAGE, filteredReviews.length)} of{" "}
+                              <strong className="text-ocean-deep">{filteredReviews.length}</strong> reviews
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {totalReviewPages > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={safeReviewPage <= 1}
+                                    onClick={() => setReviewPage((p) => Math.max(1, p - 1))}
+                                    className="px-3.5 py-1.5 rounded-full border border-sand-warm bg-white text-xs font-bold text-ocean-deep hover:border-ocean-deep disabled:opacity-40 disabled:cursor-not-allowed transition"
+                                  >
+                                    ← Prev
+                                  </button>
+                                  {Array.from({ length: totalReviewPages }, (_, i) => i + 1).map((pg) => (
+                                    <button
+                                      key={pg}
+                                      type="button"
+                                      onClick={() => setReviewPage(pg)}
+                                      className={`w-8 h-8 rounded-full text-xs font-bold border transition ${
+                                        pg === safeReviewPage
+                                          ? "bg-ocean-deep text-gold-light border-ocean-deep shadow-xs"
+                                          : "bg-white text-ocean-deep border-sand-warm hover:border-ocean-deep/50"
+                                      }`}
+                                    >
+                                      {pg}
+                                    </button>
+                                  ))}
+                                  <button
+                                    type="button"
+                                    disabled={safeReviewPage >= totalReviewPages}
+                                    onClick={() => setReviewPage((p) => Math.min(totalReviewPages, p + 1))}
+                                    className="px-3.5 py-1.5 rounded-full border border-sand-warm bg-white text-xs font-bold text-ocean-deep hover:border-ocean-deep disabled:opacity-40 disabled:cursor-not-allowed transition"
+                                  >
+                                    Next →
+                                  </button>
+                                </>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => { setShowAllReviews(false); setReviewPage(1); }}
+                                className="ml-1 px-4 py-1.5 rounded-full border border-ocean-deep/25 bg-sand-cream text-ocean-deep hover:bg-ocean-deep hover:text-white text-xs font-bold transition"
+                              >
+                                Show Less
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
               </section>
             );
           })()}
@@ -7975,6 +8334,38 @@
         // Draw cropped interior label artwork crisply
         pCtx.drawImage(b.canvas, sx, sy, sw, sh, 0, 0, panelW, bandH);
 
+        // Remove any solid white studio-margin stripes creeping in from the left/right edges of narrow bottle photos
+        try {
+          const imgData = pCtx.getImageData(0, 0, panelW, bandH);
+          const px = imgData.data;
+          const isStudioWhite = (i) => {
+            const r = px[i], g = px[i + 1], bl = px[i + 2];
+            const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl);
+            return r > 228 && g > 228 && bl > 228 && (mx - mn) < 22;
+          };
+          const maxEdgeScan = Math.floor(panelW * 0.24);
+          for (let y = 0; y < bandH; y++) {
+            const rowOff = y * panelW * 4;
+            for (let x = 0; x < maxEdgeScan; x++) {
+              const idx = rowOff + x * 4;
+              if (isStudioWhite(idx)) { px[idx + 3] = 0; }
+              else {
+                if (x > 0) px[idx - 1] = Math.round(px[idx - 1] * 0.4);
+                break;
+              }
+            }
+            for (let x = panelW - 1; x >= panelW - maxEdgeScan; x--) {
+              const idx = rowOff + x * 4;
+              if (isStudioWhite(idx)) { px[idx + 3] = 0; }
+              else {
+                if (x < panelW - 1) px[idx + 7] = Math.round(px[idx + 7] * 0.4);
+                break;
+              }
+            }
+          }
+          pCtx.putImageData(imgData, 0, 0);
+        } catch (err) {}
+
         // Soft alpha edge feather (left/right 7%) using destination-in mask so panel blends organically into the authentic side packaging!
         pCtx.globalCompositeOperation = "destination-in";
         const maskGrad = pCtx.createLinearGradient(0, 0, panelW, 0);
@@ -8147,18 +8538,18 @@
 
         const bodyMat = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(spec.bottleColor),
-          roughness: spec.rough,
-          metalness: 0.04,
-          clearcoat: spec.clearcoat,
-          clearcoatRoughness: 0.18,
+          roughness: Math.max(0.34, spec.rough || 0.34),
+          metalness: 0.03,
+          clearcoat: Math.min(0.42, spec.clearcoat || 0.35),
+          clearcoatRoughness: 0.32,
         });
 
         const shoulderMat = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(spec.shoulderColor || spec.bottleColor),
-          roughness: spec.rough * 0.9,
-          metalness: 0.06,
-          clearcoat: spec.clearcoat,
-          clearcoatRoughness: 0.15,
+          roughness: Math.max(0.30, (spec.rough || 0.32) * 0.95),
+          metalness: 0.04,
+          clearcoat: Math.min(0.45, spec.clearcoat || 0.38),
+          clearcoatRoughness: 0.28,
         });
 
         const bottomMat = new THREE.MeshPhysicalMaterial({
@@ -9302,13 +9693,7 @@
               }}
             />
 
-            {/* Subtle Langkawi Texture Overlay with Gentle Depth Shift */}
-            <img
-              src="assets/images/wallpaperocevia.jpeg"
-              alt="OCEVIA Langkawi Marine Wellness"
-              className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.14] mix-blend-luminosity pointer-events-none transition-transform duration-1000 ease-out"
-              style={{ transform: `scale(${1.03 + (activeIndex % 5) * 0.02})` }}
-            />
+
 
             {/* Oversized Kinetic Editorial Watermark (Magazine Depth Layer) */}
             <div
@@ -9441,9 +9826,10 @@
                     className="relative w-full max-w-[340px] h-[340px] sm:h-[390px] xl:h-[420px] flex items-center justify-center"
                   >
                     <Product3DWebGLCanvas
+                      key={`hero-3d-${activeProd.id}`}
                       product={activeProd}
                       zoom={heroZoom}
-                      autoSpin={true}
+                      autoSpin={false}
                     />
                   </div>
                   <div className="text-center -mt-2 space-y-2">
@@ -10386,15 +10772,14 @@
                         <div>
                           {/* Standalone Real HD 3D Product (Zero Background Box) */}
                           <div className="relative w-[220px] h-[265px] sm:w-[280px] sm:h-[325px] flex items-center justify-center">
-                            <StandaloneProductImage
-                              src={cardImg}
-                              alt={prod.name}
-                              draggable="false"
-                              className={`ocevia-hd-img max-w-full max-h-full object-contain transition-transform duration-500 ${isActive
-                                ? "drop-shadow-[0_24px_20px_rgba(11,59,60,0.2)]"
-                                : "drop-shadow-[0_12px_12px_rgba(11,59,60,0.12)]"
-                                }`}
-                            />
+                            <div className={`inline-flex rounded-[26px] bg-white p-2.5 border transition-all duration-500 overflow-hidden ${isActive ? "border-gold-light/70 shadow-[0_24px_48px_-14px_rgba(11,59,60,0.24)] scale-[1.03]" : "border-sand-warm/80 shadow-[0_12px_26px_-12px_rgba(11,59,60,0.14)]"}`}>
+                              <img
+                                src={cardImg}
+                                alt={prod.name}
+                                draggable="false"
+                                className="ocevia-hd-img block max-w-[195px] max-h-[240px] sm:max-w-[250px] sm:max-h-[295px] w-auto h-auto object-contain"
+                              />
+                            </div>
 
                             {/* Floating Save Pill */}
                             {isActive && previewSavings > 0 && (
