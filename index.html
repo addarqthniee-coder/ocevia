@@ -10808,15 +10808,17 @@
                     const angleRad = (angleDeg * Math.PI) / 180;
                     const isActive = idx === spotlightIdx;
 
-                    const radiusX = 325;
+                    const radiusX = 355;
                     const radiusZ = 160;
                     const x = Math.sin(angleRad) * radiusX;
                     const z = Math.cos(angleRad) * radiusZ;
                     const depthFactor = (z + radiusZ) / (2 * radiusZ); // 0 (back) -> 1 (front)
-                    const scale = 0.60 + depthFactor * 0.52;
-                    const yOffset = 28 - depthFactor * 46;
-                    const rotateY = -angleDeg * 0.22;
-                    const opacity = 0.45 + depthFactor * 0.55;
+                    const scale = 0.64 + depthFactor * 0.46;
+                    const yOffset = 24 - depthFactor * 40;
+                    const rotateY = -angleDeg * 0.20;
+                    // Strictly 3 front products visible per rotation; back 2 smoothly fade to 0 opacity
+                    const frontVisibility = Math.max(0, Math.min(1, (depthFactor - 0.36) / 0.32));
+                    const opacity = Number(Math.pow(frontVisibility, 1.35).toFixed(3));
                     const zIndex = Math.round(10 + depthFactor * 30);
 
                     const cardImg = prod.image;
@@ -10834,7 +10836,7 @@
                         
                         style={{
                           transform: activeTransform,
-                          opacity,
+                          opacity, pointerEvents: opacity < 0.08 ? "none" : "auto",
                           zIndex,
                           transition: "none",
                         }}
