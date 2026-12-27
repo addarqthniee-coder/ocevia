@@ -745,8 +745,8 @@ window.OCEVIA_DATA = {
       fullDesc: "Heal, hydrate, and enhance your natural lip color with a sheer, glossy wash of pigment using the OCEVIA Gamat Tinted Lip Balm. Formulated with USM lab-verified Golden Sea Cucumber (Stichopus hermanni) extract, rich shea butter, and natural mineral pigments, this lightweight, non-sticky balm nourishes and repairs dry, chapped lips while leaving a fresh, healthy tint.",
       variants: [
         { label: "Rosy Coral Tint (Soft Everyday Rosy-Pink Glow)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/BS.AGamatlipbalm.jpg" },
-        { label: "Spiced Peach Tint (Warm Sunlit Peach-Nude)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/BS.AGamatlipbalm.jpg" },
-        { label: "Wild Berry Tint (Buildable Juicy Berry-Plum)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/BS.AGamatlipbalm.jpg" },
+        { label: "Spiced Peach Tint (Warm Sunlit Peach-Nude)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/Gamat Lip Balm (Spiced Peach Tint) (2).jpeg" },
+        { label: "Wild Berry Tint (Buildable Juicy Berry-Plum)", regularPrice: 18.00, salePrice: 15.00, image: "assets/images/Gamat Lip Balm (Wild Berry).jpeg" },
       ],
       highlights: [
         "Sheer, Buildable Color: Adds a natural, glossy tint without feeling heavy or sticky like traditional lipstick.",

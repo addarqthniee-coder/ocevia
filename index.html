@@ -5634,15 +5634,19 @@
       const gallery = useMemo(() => {
         if (!product) return [];
         const list = [];
-        const addImg = (src, caption) => {
+        const addImg = (src, caption, variantIdx = null) => {
           if (!src) return;
-          if (!list.some((item) => item.src === src)) {
-            list.push({ src, caption });
+          const existing = list.find((item) => item.src === src);
+          if (!existing) {
+            list.push({ src, caption, variantIdx });
+          } else if (existing.variantIdx === null && variantIdx !== null) {
+            existing.variantIdx = variantIdx;
+            if (caption) existing.caption = caption;
           }
         };
-        addImg(product.image, product.name);
-        (product.variants || []).forEach((v) => {
-          if (v.image) addImg(v.image, v.label);
+        addImg(product.image, product.name, null);
+        (product.variants || []).forEach((v, vIdx) => {
+          if (v.image) addImg(v.image, v.label, vIdx);
         });
         return list;
       }, [product]);
@@ -5676,10 +5680,24 @@
         }
       };
 
-      const prevImage = () =>
-        setActiveImgIdx((i) => (i - 1 + gallery.length) % gallery.length);
-      const nextImage = () =>
-        setActiveImgIdx((i) => (i + 1) % gallery.length);
+      const handleSelectGalleryImage = (nextIdx) => {
+        if (!gallery.length) return;
+        const safeIdx = ((nextIdx % gallery.length) + gallery.length) % gallery.length;
+        setActiveImgIdx(safeIdx);
+        const targetImg = gallery[safeIdx];
+        if (!targetImg || !variants.length) return;
+        if (typeof targetImg.variantIdx === "number" && variants[targetImg.variantIdx]) {
+          setSelectedVariantIdx(targetImg.variantIdx);
+        } else {
+          const matchedIdx = variants.findIndex(
+            (v) => v.image === targetImg.src || v.label === targetImg.caption
+          );
+          if (matchedIdx >= 0) setSelectedVariantIdx(matchedIdx);
+        }
+      };
+
+      const prevImage = () => handleSelectGalleryImage(activeImgIdx - 1);
+      const nextImage = () => handleSelectGalleryImage(activeImgIdx + 1);
 
       const relatedProducts = products
         .filter((p) => p.category === product.category && p.id !== product.id)
@@ -5720,7 +5738,7 @@
                 <img
                   src={activeImage}
                   alt={activeCaption}
-                  className="max-w-full max-h-full object-contain transition-all duration-300"
+                  className="max-w-full max-h-full object-contain mix-blend-multiply brightness-[1.05] contrast-[1.04] transition-all duration-300"
                 />
 
                 {savings > 0 && (
@@ -5785,7 +5803,7 @@
                         <button
                           key={img.src}
                           type="button"
-                          onClick={() => setActiveImgIdx(idx)}
+                          onClick={() => handleSelectGalleryImage(idx)}
                           title={img.caption}
                           className={`aspect-square rounded-xl overflow-hidden border-2 transition p-1 bg-white ${active
                             ? "border-ocean-deep ring-2 ring-ocean-deep/20 shadow-sm"
@@ -6423,46 +6441,195 @@
 
     // ==================== LEGAL INFO MODAL ====================
     function LegalModal() {
-      const { legalModal, setLegalModal } = useStore();
+      const { legalModal, setLegalModal, navigate } = useStore();
       if (!legalModal) return null;
 
-      const copy = {
+      const tabs = [
+        { key: "privacy", label: "Privacy & Cookies", icon: "ShieldCheck" },
+        { key: "terms", label: "Terms & Conditions", icon: "FileText" },
+        { key: "quality", label: "Quality Assurance", icon: "Award" },
+      ];
+
+      const sections = {
         privacy: {
+          eyebrow: "PDPA 2010 • Data Governance",
           title: "Privacy & Cookies Policy",
-          body: "Ocevia Wellness Sdn. Bhd. respects your privacy in full compliance with Malaysia's Personal Data Protection Act (PDPA) 2010. This front-end storefront stores your shopping cart and preferences locally in your browser's localStorage and never sells personal data to third parties.",
+          subtitle: "How Ocevia Wellness Sdn. Bhd. protects your personal information and browser storage data.",
+          cards: [
+            {
+              title: "Malaysia PDPA 2010 Compliance",
+              body: "Ocevia Wellness Sdn. Bhd. (in factory-direct partnership with MH Saujana Enterprise, Langkawi, Kedah) collects only the information needed to fulfill orders, track deliveries, and respond to customer inquiries. We never sell or rent your personal data to third parties.",
+            },
+            {
+              title: "Local Browser Storage & Session Isolation",
+              body: "Your shopping cart, auto-saved delivery address, order history, verified buyer reviews, compressed refund photo proofs, and 15% newsletter subscription status are stored securely in your browser's Web Storage API (localStorage & sessionStorage) with strict per-tab session isolation.",
+            },
+            {
+              title: "Transport Security & Contact",
+              body: "All storefront traffic is protected by enforced HTTPS/TLS encryption and safe DOM rendering. For privacy or data removal requests, email our support desk directly at ocevia@gmail.com.",
+            },
+          ],
         },
         terms: {
+          eyebrow: "Storefront Policies • MYR Transactions",
           title: "Terms & Conditions",
-          body: "All prices are displayed in Malaysian Ringgit (RM). Orders above RM100 qualify for complimentary tracked shipping across Peninsular and East Malaysia. Promo code OCEVIA15 applies 15% off eligible storefront items.",
+          subtitle: "Transparent pricing, voucher eligibility, order screening, and post-delivery return guidelines.",
+          cards: [
+            {
+              title: "Pricing, Vouchers & Free Shipping (RM80+)",
+              body: "All prices are stated in Malaysian Ringgit (RM). Instant voucher SAVE10 deducts RM10.00; WELCOME5 (15% OFF) is exclusively unlocked for subscribed newsletter emails. Orders of RM80.00 and above automatically unlock FREE Langkawi Express Shipping (RM10.00 flat rate below RM80).",
+            },
+            {
+              title: "Order Verification & High-Risk Screening",
+              body: "Every order automatically reserves live catalog stock and issues an Official Printable Receipt with a tracking ID (OCV-MY-...). Transactions totaling RM250.00 or above undergo High-Risk Admin inspection prior to dispatch to protect customers and prevent fraudulent purchases.",
+            },
+            {
+              title: "Post-Delivery Returns, Refunds & Buyer Reviews",
+              body: "Once your parcel status is Delivered, you may submit a Return & Refund request for one or multiple items with a valid reason (e.g., spoiled/expired, damaged/leaking, wrong or missing item) and mandatory product photo evidence (1–3 photos) for Admin verification. Buyer Reviews can only be submitted on Delivered orders.",
+            },
+          ],
         },
         quality: {
+          eyebrow: "USM Lab-Verified • JAKIM Halal • KKM & GMP",
           title: "Quality Assurance Guarantee",
-          body: "Every batch of OCEVIA Gamat Emas (Stichopus hermanni) is harvested sustainably in Langkawi, Kedah, certified Halal by JAKIM (MS 1500:2019 / MS 2634:2019), and independently verified by Universiti Sains Malaysia (USM) laboratories for purity, heavy metals, and microbiological safety.",
+          subtitle: "Multi-layer scientific, Halal, and cold-chain verification across all 25 OCEVIA Gamat Emas formulations.",
+          cards: [
+            {
+              title: "Authentic Stichopus hermanni & USM Lab Testing",
+              body: "Every production batch (OCV-2026-B041, B042, B043) is independently audited by Universiti Sains Malaysia (USM) laboratories for 100% authentic Golden Sea Cucumber bioactives, 0.00 ppm heavy-metal safety, and microbiological purity.",
+            },
+            {
+              title: "JAKIM Halal, KKM (NPRA) & GMP Factory-Direct",
+              body: "Manufactured in Langkawi, Kedah with MH Saujana Enterprise (15+ years marine wellness expertise) using responsibly sourced raw sea cucumbers from southern Thailand under GMP controls, KKM (NPRA) notification, and JAKIM Halal standards (MS 1500:2019 & MS 2634:2019).",
+            },
+            {
+              title: "Specialized Cold-Chain & Leak-Lock Fulfillment",
+              body: "Frozen functional foods (Gamat Fish Ball & Creamy Gelato) ship in insulated cold-chain packaging, while liquid bottles and glass jars are protected with leak-lock seals and shock-absorbent dividers for safe nationwide Malaysia delivery.",
+            },
+          ],
         },
-      }[legalModal];
+      };
 
-      return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ocean-deep/60 backdrop-blur-sm animate-fade-in">
-          <div className="fixed inset-0" onClick={() => setLegalModal(null)} />
-          <div className="relative bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-sand-warm p-6 z-10 animate-slide-up">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-serif text-2xl font-bold text-ocean-deep">{copy.title}</h3>
-              <button onClick={() => setLegalModal(null)} className="p-1.5 rounded-full hover:bg-sand-shell">
-                <Icon name="X" className="w-5 h-5" />
-              </button>
+      const activeDoc = sections[legalModal] || sections.privacy;
+
+      const modalNode = (
+        <div
+          onClick={() => setLegalModal(null)}
+          className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-ocean-deep/70 backdrop-blur-sm animate-fade-in overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl border border-sand-warm overflow-hidden my-auto animate-slide-up"
+          >
+            {/* Deep Ocean & Champagne Gold Header */}
+            <div className="relative bg-gradient-to-br from-[#07262B] via-[#0B393F] to-[#134E55] text-white px-6 sm:px-8 pt-6 pb-5 overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full opacity-30 blur-3xl"
+                style={{ background: "radial-gradient(circle, #DFC078 0%, transparent 70%)" }}
+              />
+              <div className="relative z-10 flex items-start justify-between gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-gold-light/35 text-[10px] font-bold uppercase tracking-[0.18em] text-gold-light">
+                    <span className="w-1.5 h-1.5 rounded-full bg-gold-light" />
+                    {activeDoc.eyebrow}
+                  </span>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-bold mt-2.5 leading-tight">
+                    {activeDoc.title}
+                  </h3>
+                  <p className="text-xs text-sand-cream/80 mt-1 max-w-xl leading-relaxed">
+                    {activeDoc.subtitle}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLegalModal(null)}
+                  aria-label="Close modal"
+                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 transition"
+                >
+                  <Icon name="X" className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Modern 3-Tab Policy Switcher */}
+              <div className="relative z-10 mt-5 flex flex-wrap gap-2">
+                {tabs.map((tab) => {
+                  const isActive = legalModal === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setLegalModal(tab.key)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                        isActive
+                          ? "bg-gradient-to-r from-gold-gamat to-gold-light text-ocean-deep shadow"
+                          : "bg-white/10 text-white/80 hover:bg-white/20 border border-white/15"
+                      }`}
+                    >
+                      <Icon name={tab.icon} className="w-3.5 h-3.5" />
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <p className="text-sm text-slateink-muted leading-relaxed">{copy.body}</p>
-            <div className="mt-5 text-right">
-              <button
-                onClick={() => setLegalModal(null)}
-                className="px-5 py-2 rounded-xl bg-ocean-deep text-white text-xs font-semibold"
-              >
-                Close
-              </button>
+
+            {/* Structured Policy Content Cards */}
+            <div className="p-6 sm:p-7 space-y-3.5 max-h-[56vh] overflow-y-auto bg-sand-cream/35">
+              {activeDoc.cards.map((card, idx) => (
+                <div
+                  key={card.title}
+                  className="bg-white rounded-2xl border border-sand-warm/90 p-4 sm:p-5 shadow-xs flex items-start gap-3.5"
+                >
+                  <div className="w-7 h-7 rounded-xl bg-ocean-deep/10 text-ocean-deep font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                    0{idx + 1}
+                  </div>
+                  <div>
+                    <h4 className="font-serif text-base font-bold text-ocean-deep leading-snug">
+                      {card.title}
+                    </h4>
+                    <p className="text-xs sm:text-[13px] text-slateink-muted mt-1 leading-relaxed">
+                      {card.body}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Clean Footer Bar */}
+            <div className="px-6 sm:px-8 py-4 bg-white border-t border-sand-warm flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[11px] text-slateink-muted">
+                Ocevia Wellness Sdn. Bhd. • Effective December 2026
+              </p>
+              <div className="flex items-center gap-2.5">
+                {legalModal === "quality" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLegalModal(null);
+                      navigate("quality");
+                    }}
+                    className="px-4 py-2 rounded-full border border-ocean-deep/25 bg-sand-cream text-ocean-deep hover:bg-ocean-deep hover:text-white text-xs font-bold transition"
+                  >
+                    Inspect USM COA →
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setLegalModal(null)}
+                  className="px-6 py-2 rounded-full bg-ocean-deep hover:bg-ocean-lagoon text-white text-xs font-bold shadow-sm transition"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>
       );
+
+      return typeof document !== "undefined" && window.ReactDOM && window.ReactDOM.createPortal
+        ? window.ReactDOM.createPortal(modalNode, document.body)
+        : modalNode;
     }
 
     // ==================== GLOBAL NEWSLETTER & 4-COLUMN FOOTER ====================
@@ -12494,10 +12661,10 @@
       if (isCartOpen || isWishlistOpen || isCheckoutOpen) return null;
 
       return (
-        <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end">
+        <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end pointer-events-none">
           {/* Chat Panel */}
           {isOpen && (
-            <div className="mb-3 w-[380px] sm:w-[480px] max-w-[calc(100vw-2rem)] h-[580px] sm:h-[620px] max-h-[86vh] bg-white rounded-2xl shadow-2xl border border-sand-warm overflow-hidden flex flex-col animate-slide-up">
+            <div className="pointer-events-auto mb-3 w-[380px] sm:w-[480px] max-w-[calc(100vw-2rem)] h-[580px] sm:h-[620px] max-h-[86vh] bg-white rounded-2xl shadow-2xl border border-sand-warm overflow-hidden flex flex-col animate-slide-up">
               {/* Header */}
               <div className="bg-ocean-deep text-white px-5 py-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -12723,7 +12890,7 @@
 
           {/* Proactive Autonomous Agent Prompt Bubble */}
           {!isOpen && showProactiveTip && !tipDismissed && (
-            <div className="mb-3 max-w-[310px] bg-white rounded-2xl shadow-xl border border-sand-warm px-4 py-3.5 text-[13px] text-ocean-deep flex items-start gap-2.5 animate-slide-up">
+            <div className="pointer-events-auto mb-3 max-w-[310px] bg-white rounded-2xl shadow-xl border border-sand-warm px-4 py-3.5 text-[13px] text-ocean-deep flex items-start gap-2.5 animate-slide-up">
               <button
                 type="button"
                 onClick={() => {
@@ -12755,7 +12922,7 @@
           {/* Floating Launcher Button (Refined Luxury Minimalist Pill) */}
           <button
             onClick={() => setIsOpen((o) => !o)}
-            className="group flex items-center gap-3 px-5 py-3.5 rounded-full bg-ocean-deep hover:bg-ocean-lagoon text-white text-sm shadow-xl border border-white/15 transition-all"
+            className="pointer-events-auto group flex items-center gap-3 px-5 py-3.5 rounded-full bg-ocean-deep hover:bg-ocean-lagoon text-white text-sm shadow-xl border border-white/15 transition-all"
             aria-label="Open OCEVIA Chat Bot"
           >
             <Icon name={isOpen ? "X" : "MessageCircle"} className="w-4 h-4 text-gold-light" />
