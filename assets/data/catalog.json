@@ -20,7 +20,7 @@
         "certifications": "Halal Certified (JAKIM) & Pilihan Lebih Sihat",
         "allergens": "Contains Dairy (Milk) and Sea Cucumber (Gamat). May contain traces of nuts or soy.",
         "batchId": "OCV-2026-B043",
-        "image": "assets/images/uploads/Gemini_Generated_Image_260bc5352f627c7b_f42b56.jpeg",
+        "image": "assets/images/uploads/Gemini_Generated_Image_260bc5352f627c7b_6f106a.jpeg",
         "hoverImage": "assets/images/FB,gelatomixflavour.jpg",
         "frontLabelImage": "assets/images/FB.Gamatgelatochocolate.jpeg",
         "backLabelImage": "assets/images/gelatoback.jpeg",
@@ -32,28 +32,28 @@
                 "regularPrice": 28.9,
                 "salePrice": 24.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d__2__7e81fb.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d__2__4fadda.jpeg"
             },
             {
                 "label": "Vanilla (600ml Tub)",
                 "regularPrice": 28.9,
                 "salePrice": 24.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d__1__0377c4.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d__1__c53003.jpeg"
             },
             {
                 "label": "Strawberry (600ml Tub)",
                 "regularPrice": 28.9,
                 "salePrice": 24.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d_587c85.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d_f59e76.jpeg"
             },
             {
                 "label": "3-Flavour Tasting Bundle (1.8L Total)",
                 "regularPrice": 86.7,
                 "salePrice": 75,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_260bc5352f627c7b_b452aa.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_260bc5352f627c7b_f54376.jpeg"
             }
         ],
         "highlights": [
@@ -87,7 +87,7 @@
         "certifications": "Halal Certified (JAKIM) & Pilihan Lebih Sihat",
         "allergens": "Contains Sea Cucumber (Gamat). Free from dairy, gluten, and artificial preservatives.",
         "batchId": "OCV-2026-B043",
-        "image": "assets/images/uploads/Gemini_Generated_Image_749106c51cf3d6cd__2__64eda1.jpeg",
+        "image": "assets/images/uploads/Gemini_Generated_Image_749106c51cf3d6cd__2__c4373d.jpeg",
         "hoverImage": "assets/images/FB.Akonjacjelly.jpeg",
         "shortDesc": "Refreshing, bouncy, and guilt-free—chewy plant-based konjac jelly with purified Langkawi Gamat extract and real fruit juice.",
         "fullDesc": "Refreshing, bouncy, and guilt-free—daily marine collagen made effortless. Crafted in Langkawi by Ocevia Wellness, Ocevia Gamat Konjac Jelly Pudding blends chewy, plant-based konjac jelly with purified Langkawi Sea Cucumber (Gamat) extract and real fruit juice—giving you a light, satisfying dessert packed with natural collagen and dietary fiber with zero fat and no fishy aftertaste.",
@@ -97,21 +97,21 @@
                 "regularPrice": 17.9,
                 "salePrice": 12.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_749106c51cf3d6cd__2__3d2ba7.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_749106c51cf3d6cd__2__f0c933.jpeg"
             },
             {
                 "label": "Single Pack — Lychee Rose (6 Sachets)",
                 "regularPrice": 17.9,
                 "salePrice": 12.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_749106c51cf3d6cd__1__0b1669.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_749106c51cf3d6cd__1__679d92.jpeg"
             },
             {
                 "label": "Single Pack — Mixed Berries (6 Sachets)",
                 "regularPrice": 17.9,
                 "salePrice": 12.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_749106c51cf3d6cd_b65a7b.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_749106c51cf3d6cd_ed141d.jpeg"
             },
             {
                 "label": "3-Pack Weekly Wellness Set (18 Sachets)",
@@ -1114,21 +1114,21 @@
                 "regularPrice": 59.9,
                 "salePrice": 44.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5_6e6490.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5_553298.jpeg"
             },
             {
                 "label": "mango",
                 "regularPrice": 99.8,
                 "salePrice": 44.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5__2__391f29.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5__2__a0c3be.jpeg"
             },
             {
                 "label": "lychee",
                 "regularPrice": 149.7,
                 "salePrice": 44.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5__1__6e1762.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5__1__460ed5.jpeg"
             }
         ],
         "highlights": [

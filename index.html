@@ -8926,6 +8926,7 @@
           const bodyGeo = new THREE.CylinderGeometry(spec.topR, spec.botR, spec.height, 72, 1, true);
           const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
           bodyMesh.position.y = spec.shape === "cream_jar" ? -0.35 : -0.18;
+          bodyMesh.rotation.y = -Math.PI / 2; // Align u=0.25 front label to face +Z camera straight-on
           productGroup.add(bodyMesh);
 
           // Rounded Bottom Base
