@@ -2908,10 +2908,10 @@
               alt={product.name}
               loading="lazy"
               style={{
-                filter: product.id === "prod-fnb-5" ? "brightness(1.05) contrast(1.06)" : undefined,
+                filter: "brightness(1.06) contrast(1.06)",
                 transform: !hasHoverImg && isHovered ? "scale(1.04)" : "scale(1)",
               }}
-              className="ocevia-wave-primary ocevia-hd-img w-full h-full object-contain p-5 mix-blend-multiply"
+              className="ocevia-wave-primary ocevia-hd-img w-full h-full object-contain object-center p-3.5 sm:p-4 mix-blend-multiply"
             />
 
             {/* Secondary Hover Image Revealed by Slow Glowing Ocean Wave (Bottom -> Top) */}
@@ -11092,7 +11092,19 @@
         setSelectedCollection,
       } = useStore();
 
-      const [checkedCategories, setCheckedCategories] = useState([]);
+      const PRODUCT_HIGHLIGHTS = [
+        { id: "bestseller", label: "Best Sellers", match: (p) => Boolean(p.topSeller) },
+        { id: "new", label: "New Arrivals", match: (p) => Boolean(p.isNew) },
+        { id: "featured", label: "Featured Picks", match: (p) => Boolean(p.featured) },
+        {
+          id: "deal25",
+          label: "25%+ Off Deals",
+          match: (p) => getSavingsPercent(p.regularPrice, p.salePrice) >= 25,
+        },
+        { id: "under20", label: "Under RM20", match: (p) => Number(p.salePrice) < 20 },
+      ];
+
+      const [selectedHighlights, setSelectedHighlights] = useState([]);
       const [draftMinPrice, setDraftMinPrice] = useState(0);
       const [draftMaxPrice, setDraftMaxPrice] = useState(130);
       const [appliedMinPrice, setAppliedMinPrice] = useState(0);
@@ -11100,33 +11112,18 @@
       const [sortBy, setSortBy] = useState("recommended");
       const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-      // Sync checkbox filter when selectedCategory changes from header/home
-      useEffect(() => {
-        if (selectedCategory && selectedCategory !== "All") {
-          setCheckedCategories([selectedCategory]);
-        } else {
-          setCheckedCategories([]);
-        }
-      }, [selectedCategory]);
-
-      const toggleCategoryCheckbox = (catId) => {
-        setSelectedCollection(null);
-        setCheckedCategories((prev) => {
-          const next = prev.includes(catId)
-            ? prev.filter((c) => c !== catId)
-            : [...prev, catId];
-          if (next.length === 1) setSelectedCategory(next[0]);
-          else setSelectedCategory("All");
-          return next;
-        });
+      const toggleHighlightCheckbox = (highlightId) => {
+        setSelectedHighlights((prev) =>
+          prev.includes(highlightId)
+            ? prev.filter((id) => id !== highlightId)
+            : [...prev, highlightId]
+        );
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
       const selectBrowseCategory = (catId) => {
         setSelectedCollection(null);
         setSelectedCategory(catId);
-        if (catId === "All") setCheckedCategories([]);
-        else setCheckedCategories([catId]);
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
@@ -11144,7 +11141,7 @@
       const resetAllFilters = () => {
         setSelectedCategory("All");
         setSelectedCollection(null);
-        setCheckedCategories([]);
+        setSelectedHighlights([]);
         setDraftMinPrice(0);
         setDraftMaxPrice(130);
         setAppliedMinPrice(0);
@@ -11167,20 +11164,29 @@
           ? activeCategoryObj.headerDesc
           : "Explore our complete range of 25 JAKIM Halal Certified and USM Lab-Verified Gamat Emas wellness, skincare, bath, first-aid, and functional food products from Langkawi.";
 
-      const filteredProducts = useMemo(() => {
+      const scopedProducts = useMemo(() => {
         let list = [...products];
-
         if (selectedCollection) {
           list = list.filter(
             (p) => p.collections && p.collections.includes(selectedCollection)
           );
-        } else if (checkedCategories.length > 0) {
-          list = list.filter((p) => checkedCategories.includes(p.category));
+        } else if (selectedCategory && selectedCategory !== "All") {
+          list = list.filter((p) => p.category === selectedCategory);
         }
-
-        list = list.filter(
+        return list.filter(
           (p) => p.salePrice >= appliedMinPrice && p.salePrice <= appliedMaxPrice
         );
+      }, [products, selectedCollection, selectedCategory, appliedMinPrice, appliedMaxPrice]);
+
+      const filteredProducts = useMemo(() => {
+        let list = [...scopedProducts];
+
+        if (selectedHighlights.length > 0) {
+          const activeMatchers = PRODUCT_HIGHLIGHTS.filter((h) =>
+            selectedHighlights.includes(h.id)
+          );
+          list = list.filter((p) => activeMatchers.every((h) => h.match(p)));
+        }
 
         if (sortBy === "price-asc") {
           list.sort((a, b) => a.salePrice - b.salePrice);
@@ -11191,7 +11197,7 @@
         }
 
         return list;
-      }, [products, selectedCollection, checkedCategories, appliedMinPrice, appliedMaxPrice, sortBy]);
+      }, [scopedProducts, selectedHighlights, sortBy]);
 
       const SidebarContent = (
         <div className="space-y-7">
@@ -11203,7 +11209,7 @@
                 <button
                   onClick={() => selectBrowseCategory("All")}
                   className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 ${
-                    selectedCategory === "All" && !selectedCollection && checkedCategories.length === 0
+                    selectedCategory === "All" && !selectedCollection
                       ? "bg-gradient-to-r from-[#072C31] to-[#0E474E] text-white font-semibold shadow-md shadow-ocean-deep/15"
                       : "text-slateink hover:bg-sand-shell/80 hover:translate-x-0.5"
                   }`}
@@ -11239,36 +11245,41 @@
             </ul>
           </div>
 
-          {/* Filter by Product Type */}
+          {/* Filter by Highlights */}
           <div className="pt-5 border-t border-sand-warm/80">
             <h3 className="font-serif text-lg font-bold text-ocean-deep mb-3">
-              Filter by Product Type
+              Filter by Highlights
             </h3>
             <div className="space-y-2">
-              {DATA.categories.map((cat) => {
-                const isChecked = checkedCategories.includes(cat.id);
+              {PRODUCT_HIGHLIGHTS.map((item) => {
+                const isChecked = selectedHighlights.includes(item.id);
+                const matchCount = scopedProducts.filter((p) => item.match(p)).length;
                 return (
                   <label
-                    key={cat.id}
-                    className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl cursor-pointer text-sm transition-colors ${
+                    key={item.id}
+                    className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl cursor-pointer text-sm transition-colors ${
                       isChecked
                         ? "bg-ocean-mist/35 text-ocean-deep font-medium"
                         : "text-slateink hover:bg-sand-cream/80"
                     }`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => toggleCategoryCheckbox(cat.id)}
-                      className="w-4 h-4 rounded border-sand-warm accent-[#0B393F] cursor-pointer"
-                    />
-                    <span>{cat.name}</span>
+                    <span className="flex items-center gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleHighlightCheckbox(item.id)}
+                        className="w-4 h-4 rounded border-sand-warm accent-[#0B393F] cursor-pointer"
+                      />
+                      <span>{item.label}</span>
+                    </span>
+                    <span className={`text-xs font-medium ${isChecked ? "text-ocean-deep" : "text-slateink-muted"}`}>
+                      {matchCount}
+                    </span>
                   </label>
                 );
               })}
             </div>
           </div>
-
           {/* Filter by Price */}
           <form onSubmit={applyPriceFilter} className="pt-5 border-t border-sand-warm/80 space-y-3">
             <h3 className="font-serif text-lg font-bold text-ocean-deep">Filter by Price (RM)</h3>
