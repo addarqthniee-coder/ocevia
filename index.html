@@ -1800,29 +1800,57 @@
         [visibleNotifications]
       );
 
+      const getLatestAccountsList = () => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.ACCOUNTS);
+          const stored = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(stored) || stored.length === 0) return accounts;
+          const map = new Map();
+          accounts.forEach((a) => {
+            if (a && a.email) map.set(a.email.trim().toLowerCase(), a);
+          });
+          stored.forEach((a) => {
+            if (a && a.email && !map.has(a.email.trim().toLowerCase())) {
+              map.set(a.email.trim().toLowerCase(), a);
+            }
+          });
+          return Array.from(map.values());
+        } catch (e) {
+          return accounts;
+        }
+      };
+
       const registerCustomer = ({ name, email, phone, password }) => {
         const cleanEmail = (email || "").trim().toLowerCase();
-        if (!cleanEmail) return { ok: false, error: "Please enter a valid email address." };
+        const cleanPassword = String(password || "").trim();
+        if (!cleanEmail || !cleanEmail.includes("@")) {
+          return { ok: false, error: "Please enter a valid email address." };
+        }
         if (cleanEmail === "admin@ocevia.com") {
           return { ok: false, error: "This email is reserved for store administration." };
         }
-        if ((password || "").length < 6) {
+        if (cleanPassword.length < 6) {
           return { ok: false, error: "Password must be at least 6 characters." };
         }
-        const exists = accounts.some((a) => a.email.toLowerCase() === cleanEmail);
+        const latestAccounts = getLatestAccountsList();
+        const exists = latestAccounts.some((a) => (a.email || "").trim().toLowerCase() === cleanEmail);
         if (exists) {
           return { ok: false, error: "An account with this email already exists. Please sign in instead." };
         }
         const newAccount = {
           name: (name || "").trim() || cleanEmail.split("@")[0],
           email: cleanEmail,
-          phone: phone || "+60 ",
-          password,
+          phone: (phone || "").trim() || "+60 ",
+          password: cleanPassword,
           address: "",
           state: "Kedah",
           createdAt: new Date().toISOString(),
         };
-        setAccounts((prev) => [newAccount, ...prev]);
+        const nextAccounts = [newAccount, ...latestAccounts];
+        setAccounts(nextAccounts);
+        try {
+          localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(nextAccounts));
+        } catch (e) {}
         // Preserve guest shopping cart items when registering; only clear transient tracking/wishlist from any previous logged-in user
         setActiveTrackingOrderId(null);
         if (user && user.email) {
@@ -1843,15 +1871,21 @@
 
       const loginCustomer = ({ email, password }) => {
         const cleanEmail = (email || "").trim().toLowerCase();
-        const found = accounts.find((a) => a.email.toLowerCase() === cleanEmail);
+        const cleanPassword = String(password || "").trim();
+        const latestAccounts = getLatestAccountsList();
+        const found = latestAccounts.find((a) => (a.email || "").trim().toLowerCase() === cleanEmail);
         if (!found) {
           return {
             ok: false,
             error: "No account found with this email. Please register an account first.",
           };
         }
-        if (found.password !== password) {
+        if (String(found.password || "").trim() !== cleanPassword) {
           return { ok: false, error: "Incorrect password. Please check your password and try again." };
+        }
+        // Keep in-memory accounts synced if found via localStorage fallback
+        if (latestAccounts.length !== accounts.length) {
+          setAccounts(latestAccounts);
         }
         // Preserve guest shopping cart when signing in; only clear cart if switching directly between two different logged-in accounts
         const prevLoggedEmail = (user && user.email ? user.email : "").trim().toLowerCase();
@@ -1873,7 +1907,6 @@
         });
         return { ok: true, account: found };
       };
-
       const resetCustomerPassword = ({ email, newPassword }) => {
         const cleanEmail = (email || "").trim().toLowerCase();
         const found = accounts.find((a) => a.email.toLowerCase() === cleanEmail);
@@ -5739,7 +5772,7 @@
                 <img
                   src={activeImage}
                   alt={activeCaption}
-                  className="max-w-full max-h-full object-contain mix-blend-multiply brightness-[1.05] contrast-[1.04] transition-all duration-300"
+                  className="w-full h-full object-contain object-center mix-blend-multiply brightness-[1.05] contrast-[1.04] transition-all duration-300"
                 />
 
                 {savings > 0 && (
@@ -5814,7 +5847,7 @@
                           <img
                             src={img.src}
                             alt={img.caption}
-                            className="w-full h-full rounded-lg object-contain"
+                            className="w-full h-full rounded-lg object-contain object-center mix-blend-multiply brightness-[1.04] contrast-[1.04]"
                           />
                         </button>
                       );
@@ -13034,15 +13067,16 @@
 
       useEffect(() => {
         setErrorMsg("");
-        setPassword("");
         setNewPassword("");
         setShowPassword(false);
         setShowGoogleStep(false);
         setResetSent(false);
         if (authModalMode === "admin") {
-          setEmail("");
+          setEmail("admin@ocevia.com");
+          setPassword("ocevia2026");
         } else {
           setEmail("");
+          setPassword("");
         }
       }, [authModalMode]);
 
@@ -14794,6 +14828,13 @@
         image: "",
         variants: [],
       });
+
+      // Auto-open Admin Login modal with pre-filled credentials on #/admin visit
+      useEffect(() => {
+        if (!user || !user.isAdmin) {
+          setAuthModalMode("admin");
+        }
+      }, []);
 
       // Require Admin Inventory Login
       if (!user || !user.isAdmin) {
