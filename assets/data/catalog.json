@@ -20,7 +20,7 @@
         "certifications": "Halal Certified (JAKIM) & Pilihan Lebih Sihat",
         "allergens": "Contains Dairy (Milk) and Sea Cucumber (Gamat). May contain traces of nuts or soy.",
         "batchId": "OCV-2026-B043",
-        "image": "assets/images/uploads/Gemini_Generated_Image_260bc5352f627c7b_6f106a.jpeg",
+        "image": "assets/images/uploads/Gemini_Generated_Image_260bc5352f627c7b_fb21a5.jpeg",
         "hoverImage": "assets/images/FB,gelatomixflavour.jpg",
         "frontLabelImage": "assets/images/FB.Gamatgelatochocolate.jpeg",
         "backLabelImage": "assets/images/gelatoback.jpeg",
@@ -32,28 +32,28 @@
                 "regularPrice": 28.9,
                 "salePrice": 24.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d__2__4fadda.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d_8ef93a.jpeg"
             },
             {
                 "label": "Vanilla (600ml Tub)",
                 "regularPrice": 28.9,
                 "salePrice": 24.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d__1__c53003.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d__1__0b9ea8.jpeg"
             },
             {
                 "label": "Strawberry (600ml Tub)",
                 "regularPrice": 28.9,
                 "salePrice": 24.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d_f59e76.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_e15e5c783d62796d__2__94edf1.jpeg"
             },
             {
                 "label": "3-Flavour Tasting Bundle (1.8L Total)",
                 "regularPrice": 86.7,
                 "salePrice": 75,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_260bc5352f627c7b_f54376.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_260bc5352f627c7b_82c7f9.jpeg"
             }
         ],
         "highlights": [
@@ -1114,21 +1114,21 @@
                 "regularPrice": 59.9,
                 "salePrice": 44.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5_553298.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5_9fd3dd.jpeg"
             },
             {
                 "label": "mango",
                 "regularPrice": 99.8,
                 "salePrice": 44.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5__2__a0c3be.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5__2__6d80a1.jpeg"
             },
             {
                 "label": "lychee",
                 "regularPrice": 149.7,
                 "salePrice": 44.9,
                 "stockQty": 25,
-                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5__1__460ed5.jpeg"
+                "image": "assets/images/uploads/Gemini_Generated_Image_3352eb13e41ab4a5__1__0c251f.jpeg"
             }
         ],
         "highlights": [
